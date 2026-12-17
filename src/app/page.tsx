@@ -398,7 +398,7 @@ export default function LandingPage() {
             )}
 
             <Link
-              href="/pricing"
+              href="/create-shop"
               className="h-10 px-4 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-1.5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
             >
               <span>{t('start')}</span>
@@ -446,7 +446,7 @@ export default function LandingPage() {
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  href="/pricing"
+                  href="/create-shop"
                   className="h-11 px-6 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
                 >
                   <span>{t('openShopNow')}</span>
@@ -824,7 +824,7 @@ export default function LandingPage() {
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
-                href="/pricing"
+                href="/create-shop"
                 className="h-11 px-6 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150"
               >
                 <span>{t('openShopNow')}</span>
