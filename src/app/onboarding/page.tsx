@@ -1,36 +1,16 @@
-'use client'
+import { redirect } from 'next/navigation'
 
-import { useEffect, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-
-function OnboardingRedirect() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-
-  useEffect(() => {
-    const query = searchParams.toString()
-    const target = query ? `/create-shop?${query}` : '/create-shop'
-    router.replace(target)
-  }, [router, searchParams])
-
-  return (
-    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
-      <div className="w-8 h-8 border-3 border-orange-600 border-t-transparent rounded-full animate-spin" />
-    </div>
-  )
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const params = await searchParams
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (Array.isArray(v)) v.forEach((item) => qs.append(k, item))
+    else if (typeof v === 'string') qs.set(k, v)
+  }
+  const query = qs.toString()
+  redirect(query ? `/create-shop?${query}` : '/create-shop')
 }
-
-export default function OnboardingPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
-          <div className="w-8 h-8 border-3 border-orange-600 border-t-transparent rounded-full animate-spin" />
-        </div>
-      }
-    >
-      <OnboardingRedirect />
-    </Suspense>
-  )
-}
-

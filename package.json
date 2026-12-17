@@ -10,11 +10,7 @@
     "audit": "eslint && tsc --noEmit",
     "docker:up": "docker compose up -d --build",
     "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f",
-    "db:start": "supabase start",
-    "db:stop": "supabase stop",
-    "db:status": "supabase status",
-    "db:reset": "supabase db reset"
+    "docker:logs": "docker compose logs -f"
   },
   "dependencies": {
     "@line/liff": "^2.32.1",

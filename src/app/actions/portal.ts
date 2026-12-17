@@ -33,4 +33,3 @@ export async function findMerchantByLineUserIdAction(lineUserId: string) {
 }
 
 export const findShopByLineUserIdAction = findMerchantByLineUserIdAction
-export const listMerchantsByLineUserIdAction = listShopsByLineUserIdAction
