@@ -55,6 +55,17 @@ function CreateShopContent() {
     name: string
   } | null>(null)
   const [copied, setCopied] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
+
+  useEffect(() => {
+    const updateScroll = () => setIsScrolled(window.scrollY > 24)
+    const raf = window.requestAnimationFrame(updateScroll)
+    window.addEventListener('scroll', updateScroll, { passive: true })
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', updateScroll)
+    }
+  }, [])
 
   const [lineAdminProfile, setLineAdminProfile] = useState<{
     displayName: string
@@ -256,12 +267,25 @@ function CreateShopContent() {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 font-sans antialiased flex flex-col">
-      {/* Quiet Top Bar */}
-      <header className="border-b border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2]/95 dark:bg-[#161412]/95 backdrop-blur-sm">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      {/* Quiet Top Bar (transparent & expanded before scroll, compact glass after scroll) */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+          isScrolled
+            ? 'border-b border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2]/92 dark:bg-[#161412]/92 backdrop-blur-md shadow-[0_4px_20px_-12px_rgba(28,25,23,0.12)]'
+            : 'border-b border-transparent bg-transparent'
+        }`}
+      >
+        <div
+          className={`max-w-7xl mx-auto px-6 flex items-center justify-between gap-4 transition-all duration-300 ${
+            isScrolled ? 'h-16' : 'h-20'
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
-            <Link href="/" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700">
-              <PawStayLogo size="md" />
+            <Link
+              href="/"
+              className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 transition-transform duration-300"
+            >
+              <PawStayLogo size={isScrolled ? 'md' : 'lg'} />
             </Link>
             <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 hidden sm:inline-block" aria-hidden="true" />
             <Link
@@ -277,7 +301,7 @@ function CreateShopContent() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-12">
         <AnimatePresence mode="wait">
           {createdMerchant ? (
             /* Success Confirmation State */
@@ -616,13 +640,35 @@ function CreateShopContent() {
                         </div>
                       </div>
 
-                      {/* Deposit Amount with 1-Click Presets */}
+                      {/* Deposit Amount with Inline 1-Click Presets */}
                       <div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                          <label htmlFor="default-deposit" className="text-sm font-medium text-stone-800 dark:text-stone-200">
-                            {t('depositLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
-                          </label>
-                          <div className="flex items-center gap-1.5">
+                        <label htmlFor="default-deposit" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
+                          {t('depositLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
+                        </label>
+                        <div className="flex flex-col sm:flex-row gap-2.5">
+                          <div className="relative flex-1 min-w-0">
+                            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
+                              ฿
+                            </span>
+                            <input
+                              id="default-deposit"
+                              type="text"
+                              inputMode="numeric"
+                              pattern="[0-9]*"
+                              required
+                              placeholder={t('depositPlaceholder')}
+                              value={formData.default_deposit}
+                              onChange={(e) =>
+                                setFormData({ ...formData, default_deposit: e.target.value.replace(/\D/g, '') })
+                              }
+                              className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums`}
+                            />
+                            <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                              {lang === 'th' ? 'บาท' : 'THB'}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-4 sm:flex items-center gap-1.5 shrink-0">
                             {DEPOSIT_PRESETS.map((amount) => {
                               const active = formData.default_deposit === amount
                               return (
@@ -630,10 +676,10 @@ function CreateShopContent() {
                                   key={amount}
                                   type="button"
                                   onClick={() => setFormData({ ...formData, default_deposit: amount })}
-                                  className={`h-7 px-2.5 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                                  className={`h-11 px-3 rounded-xl text-sm font-medium tabular-nums transition-colors cursor-pointer ${
                                     active
                                       ? 'bg-[#C2410C] text-white'
-                                      : 'bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/10 dark:border-stone-100/10'
+                                      : 'bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/12 dark:border-stone-100/12'
                                   }`}
                                 >
                                   ฿{amount}
@@ -641,27 +687,6 @@ function CreateShopContent() {
                               )
                             })}
                           </div>
-                        </div>
-                        <div className="relative">
-                          <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
-                            ฿
-                          </span>
-                          <input
-                            id="default-deposit"
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            required
-                            placeholder={t('depositPlaceholder')}
-                            value={formData.default_deposit}
-                            onChange={(e) =>
-                              setFormData({ ...formData, default_deposit: e.target.value.replace(/\D/g, '') })
-                            }
-                            className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums`}
-                          />
-                          <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                            {lang === 'th' ? 'บาท' : 'THB'}
-                          </span>
                         </div>
                         <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
                           {t('depositHint')}
