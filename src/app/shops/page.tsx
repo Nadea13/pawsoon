@@ -1,18 +1,19 @@
 'use client'
 
-import { useEffect, useState, Suspense } from 'react'
+import { useEffect, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { QFlowLogo } from '@/components/QFlowLogo'
 import { listShopsByLineUserIdAction } from '@/app/actions/portal'
 import { syncStripeSessionAction } from '@/app/actions/stripe'
 import { PRICING_PLANS } from '@/lib/stripe'
+import { resolveMediaUrl } from '@/lib/api-client'
+import { useRealtimeEvents } from '@/hooks/useRealtimeEvents'
 import { toast } from 'sonner'
 import { Plus, Sparkles, ShieldCheck } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { NavbarControls } from '@/components/NavbarControls'
 import { useLanguage } from '@/context/LanguageContext'
-import { createClient } from '@/lib/supabase/client'
 
 interface ShopItem {
   id: string
@@ -35,86 +36,77 @@ function ShopsPortalContent() {
   const sessionId = searchParams.get('session_id')
   const upgradedPlanId = searchParams.get('upgraded')
 
-  useEffect(() => {
-    async function loadShops() {
-      try {
-        let lineUid: string | null = null
+  const loadShops = useCallback(async () => {
+    try {
+      let lineUid: string | null = null
 
-        // 1. Try resolving LINE profile from LIFF SDK
+      // 1. Try resolving LINE profile from LIFF SDK
+      try {
+        const { initLiff } = await import('@/lib/liff')
+        const liffRes = await initLiff()
+        if (liffRes?.success && liffRes.profile?.userId) {
+          lineUid = liffRes.profile.userId
+          setLineProfile(liffRes.profile)
+          localStorage.setItem('qflow_admin_line_profile', JSON.stringify(liffRes.profile))
+        }
+      } catch { }
+
+      // 2. Fallback to localStorage saved profile
+      if (!lineUid) {
         try {
-          const { initLiff } = await import('@/lib/liff')
-          const liffRes = await initLiff()
-          if (liffRes?.success && liffRes.profile?.userId) {
-            lineUid = liffRes.profile.userId
-            setLineProfile(liffRes.profile)
-            localStorage.setItem('qflow_admin_line_profile', JSON.stringify(liffRes.profile))
+          const saved = localStorage.getItem('qflow_admin_line_profile')
+          if (saved) {
+            const parsed = JSON.parse(saved)
+            lineUid = parsed.userId || null
+            setLineProfile(parsed)
           }
         } catch { }
-
-        // 2. Fallback to localStorage saved profile
-        if (!lineUid) {
-          try {
-            const saved = localStorage.getItem('qflow_admin_line_profile')
-            if (saved) {
-              const parsed = JSON.parse(saved)
-              lineUid = parsed.userId || null
-              setLineProfile(parsed)
-            }
-          } catch { }
-        }
-
-        // 3. If returning from Stripe checkout, sync session
-        if (sessionId) {
-          await syncStripeSessionAction(sessionId)
-          const planName = upgradedPlanId && PRICING_PLANS[upgradedPlanId] ? PRICING_PLANS[upgradedPlanId].name : ''
-          toast.success(lang === 'th' ? `อัปเกรดเป็น ${planName || 'แพ็กเกจใหม่'} เรียบร้อยแล้ว!` : `Upgraded to ${planName || 'plan'} successfully!`)
-          router.replace('/shops')
-        } else if (upgradedPlanId) {
-          const planName = PRICING_PLANS[upgradedPlanId] ? PRICING_PLANS[upgradedPlanId].name : upgradedPlanId
-          toast.success(lang === 'th' ? `เลือกแพ็กเกจ ${planName} เรียบร้อยแล้ว!` : `Selected ${planName} plan successfully!`)
-          router.replace('/shops')
-        }
-
-        // 4. Query all shops for this LINE User ID
-        if (lineUid) {
-          const res = await listShopsByLineUserIdAction(lineUid)
-          if (res.success && res.shops) {
-            setShops(res.shops)
-          }
-          setLoading(false)
-        } else {
-          // If not logged in, immediately redirect to LINE Login
-          const { loginWithLine } = await import('@/lib/liff')
-          const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}/shops` : ''
-          if (redirectUri) {
-            await loginWithLine(redirectUri)
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load user shops:', err)
-        setLoading(false)
       }
-    }
 
-    loadShops()
+      // 3. If returning from Stripe checkout, sync session
+      if (sessionId) {
+        await syncStripeSessionAction(sessionId)
+        const planName = upgradedPlanId && PRICING_PLANS[upgradedPlanId] ? PRICING_PLANS[upgradedPlanId].name : ''
+        toast.success(lang === 'th' ? `อัปเกรดเป็น ${planName || 'แพ็กเกจใหม่'} เรียบร้อยแล้ว!` : `Upgraded to ${planName || 'plan'} successfully!`)
+        router.replace('/shops')
+      } else if (upgradedPlanId) {
+        const planName = PRICING_PLANS[upgradedPlanId] ? PRICING_PLANS[upgradedPlanId].name : upgradedPlanId
+        toast.success(lang === 'th' ? `เลือกแพ็กเกจ ${planName} เรียบร้อยแล้ว!` : `Selected ${planName} plan successfully!`)
+        router.replace('/shops')
+      }
 
-    // Real-time listener for shops updates
-    const supabase = createClient()
-    const channel = supabase
-      .channel('portal-shops-realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'shops' },
-        () => {
-          loadShops()
+      // 4. Query all shops for this LINE User ID
+      if (lineUid) {
+        const res = await listShopsByLineUserIdAction(lineUid)
+        if (res.success && res.shops) {
+          setShops(res.shops)
         }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
+        setLoading(false)
+      } else {
+        // If not logged in, immediately redirect to LINE Login
+        const { loginWithLine } = await import('@/lib/liff')
+        const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}/shops` : ''
+        if (redirectUri) {
+          await loginWithLine(redirectUri)
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load user shops:', err)
+      setLoading(false)
     }
   }, [sessionId, upgradedPlanId, router, lang])
+
+  useEffect(() => {
+    loadShops()
+  }, [loadShops])
+
+  useRealtimeEvents({
+    topics: lineProfile?.userId ? [`portal:shops:${lineProfile.userId}`] : [],
+    enabled: Boolean(lineProfile?.userId),
+    onEvent: () => {
+      loadShops()
+    },
+  })
 
   async function handleCreateNewShop() {
     router.push('/pricing')
@@ -206,7 +198,7 @@ function ShopsPortalContent() {
                   <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 group-hover:border-indigo-600 dark:group-hover:border-indigo-500 shadow-md group-hover:shadow-xl group-hover:shadow-indigo-600/15 flex items-center justify-center p-4 transition-all relative overflow-hidden">
                     {shop.logo_url ? (
                       <img
-                        src={shop.logo_url}
+                        src={resolveMediaUrl(shop.logo_url) || ''}
                         alt={shop.name}
                         className="w-full h-full object-cover rounded-2xl"
                       />

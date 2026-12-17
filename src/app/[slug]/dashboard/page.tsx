@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, use, useMemo, useRef } from 'react'
+import { useEffect, useState, useCallback, use, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
@@ -41,7 +41,8 @@ import {
 import { format, startOfToday, addDays, subDays, parseISO } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
+import { apiFetch, resolveMediaUrl } from '@/lib/api-client'
+import { useRealtimeEvents } from '@/hooks/useRealtimeEvents'
 import {
   updateBookingStatusAction,
   createBlockedSlotAction,
@@ -337,38 +338,28 @@ export default function DashboardPage({ params }: PageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
-  async function loadDashboardData() {
-    setLoading(true)
-    const supabase = createClient()
+  const refreshDashboard = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setLoading(true)
+    const res = await apiFetch<{
+      success: boolean
+      shop?: Merchant
+      branches?: Branch[]
+      staff?: Staff[]
+      services?: Service[]
+      bookings?: Booking[]
+      blockedSlots?: Slot[]
+    }>(`/api/v1/dashboard/${encodeURIComponent(slug)}/overview`)
 
-    // 1. Merchant
-    const { data: mData } = await supabase
-      .from('shops')
-      .select('*')
-      .eq('slug', slug)
-      .single()
-
-    if (!mData) {
-      setLoading(false)
+    if (!res.success || !res.shop) {
+      if (showSpinner) setLoading(false)
       return
     }
 
-    setMerchant(mData)
-
-    // Fetch all related dashboard collections in parallel
-    const [branchRes, staffRes, serviceRes, bookingRes, slotRes] = await Promise.all([
-      supabase.from('branches').select('*').eq('shop_id', mData.id).order('created_at', { ascending: true }),
-      supabase.from('staff').select('*, branch:branches(*), staff_services(*, service:services(*))').eq('shop_id', mData.id).order('created_at', { ascending: true }),
-      supabase.from('services').select('*').eq('shop_id', mData.id).order('sort_order', { ascending: true }),
-      supabase.from('bookings').select('*, services(*), branch:branches(*), staff:staff(*)').eq('shop_id', mData.id).order('start_time', { ascending: true }),
-      supabase.from('slots').select('*').eq('shop_id', mData.id).order('start_time', { ascending: true }),
-    ])
-
-    const branchData = branchRes.data || []
+    setMerchant(res.shop)
+    const branchData = res.branches || []
     setBranches(branchData)
 
-    // Synchronize selected branch filter with localStorage
-    if (branchData.length > 0) {
+    if (showSpinner && branchData.length > 0) {
       try {
         const savedBranchId = localStorage.getItem(`qflow_selected_branch_${slug}`)
         if (savedBranchId) {
@@ -386,240 +377,68 @@ export default function DashboardPage({ params }: PageProps) {
       } catch { }
     }
 
-    setStaffList((staffRes.data as unknown as Staff[]) || [])
-    setServices(serviceRes.data || [])
-    setBookings(bookingRes.data || [])
-    setSlots(slotRes.data || [])
-    setLoading(false)
+    setStaffList(res.staff || [])
+    setServices(res.services || [])
+    setBookings(res.bookings || [])
+    setSlots(res.blockedSlots || [])
+    if (showSpinner) setLoading(false)
+  }, [slug])
+
+  async function loadDashboardData() {
+    await refreshDashboard(true)
   }
 
-  // Real-time synchronization for Merchant Dashboard
-  useEffect(() => {
-    if (!isAuthenticated || !merchant?.id) return
+  function playNotificationSound() {
+    try {
+      const AudioCtxClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      const audioCtx = new AudioCtxClass()
+      const now = audioCtx.currentTime
 
-    const supabase = createClient()
+      const osc = audioCtx.createOscillator()
+      const gain = audioCtx.createGain()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(880, now)
+      osc.frequency.exponentialRampToValueAtTime(740, now + 0.04)
+      gain.gain.setValueAtTime(0.35, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28)
 
-    // Helper to play a crisp single-hit chat "ตึ้ง!" notification sound
-    function playNotificationSound() {
-      try {
-        const AudioCtxClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-        const audioCtx = new AudioCtxClass()
-        const now = audioCtx.currentTime
+      const overtone = audioCtx.createOscillator()
+      const overtoneGain = audioCtx.createGain()
+      overtone.type = 'triangle'
+      overtone.frequency.setValueAtTime(1760, now)
+      overtoneGain.gain.setValueAtTime(0.12, now)
+      overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12)
 
-        // Primary Body Oscillator (The warm percussive "ตึ้ง" body)
-        const osc = audioCtx.createOscillator()
-        const gain = audioCtx.createGain()
-        osc.type = 'sine'
+      osc.connect(gain)
+      gain.connect(audioCtx.destination)
+      overtone.connect(overtoneGain)
+      overtoneGain.connect(audioCtx.destination)
 
-        // Slight pitch drop creates the percussive "ตึ้ง" mallet strike feeling
-        osc.frequency.setValueAtTime(880, now) // A5 initial strike
-        osc.frequency.exponentialRampToValueAtTime(740, now + 0.04) // drops to warm resonance F#5
-        
-        gain.gain.setValueAtTime(0.35, now)
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28)
+      osc.start(now)
+      overtone.start(now)
+      osc.stop(now + 0.28)
+      overtone.stop(now + 0.12)
+    } catch {
+      // AudioContext not allowed or unsupported
+    }
+  }
 
-        // Harmonic overtone (adds the crisp chat shimmer to the "ตึ้ง")
-        const overtone = audioCtx.createOscillator()
-        const overtoneGain = audioCtx.createGain()
-        overtone.type = 'triangle'
-        overtone.frequency.setValueAtTime(1760, now) // Octave harmonic
-        overtoneGain.gain.setValueAtTime(0.12, now)
-        overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12)
-
-        osc.connect(gain)
-        gain.connect(audioCtx.destination)
-
-        overtone.connect(overtoneGain)
-        overtoneGain.connect(audioCtx.destination)
-
-        osc.start(now)
-        overtone.start(now)
-        osc.stop(now + 0.28)
-        overtone.stop(now + 0.12)
-      } catch {
-        // AudioContext not allowed or unsupported
+  useRealtimeEvents({
+    topics: merchant?.id ? [`dashboard:${merchant.id}`] : [],
+    slug,
+    enabled: Boolean(isAuthenticated && merchant?.id),
+    onEvent: async (ev) => {
+      if (ev.table === 'bookings' && ev.op === 'INSERT') {
+        playNotificationSound()
+        toast.success('🎉 มีการจองคิวใหม่เข้ามา!', {
+          duration: 6000,
+        })
+      } else if (ev.table === 'bookings' && ev.op === 'UPDATE') {
+        toast.info('🔄 อัปเดตสถานะคิวเรียบร้อย')
       }
-    }
-
-    const channel = supabase
-      .channel(`merchant-dashboard-realtime-${merchant.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'bookings',
-          filter: `shop_id=eq.${merchant.id}`,
-        },
-        async (payload) => {
-          // New booking arrived!
-          const newBooking = payload.new as { customer_name?: string; id: string }
-          playNotificationSound()
-          toast.success(`🎉 มีการจองคิวใหม่เข้ามา!`, {
-            description: `ลูกค้า: ${newBooking.customer_name || 'ลูกค้าใหม่'}`,
-            duration: 6000,
-          })
-
-          // Fetch fresh bookings
-          const { data: updatedBookings } = await supabase
-            .from('bookings')
-            .select('*, services(*), branch:branches(*), staff:staff(*)')
-            .eq('shop_id', merchant.id)
-            .order('start_time', { ascending: true })
-
-          if (updatedBookings) {
-            setBookings(updatedBookings)
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'bookings',
-          filter: `shop_id=eq.${merchant.id}`,
-        },
-        async (payload) => {
-          const updated = payload.new as { id: string; status?: string; customer_name?: string }
-          // If status updated to confirmed (e.g. slip paid)
-          if (updated.status === 'confirmed') {
-            toast.info(`✅ คิวได้รับการยืนยันแล้ว`, {
-              description: `ลูกค้า: ${updated.customer_name || ''}`,
-            })
-          }
-
-          const { data: updatedBookings } = await supabase
-            .from('bookings')
-            .select('*, services(*), branch:branches(*), staff:staff(*)')
-            .eq('shop_id', merchant.id)
-            .order('start_time', { ascending: true })
-
-          if (updatedBookings) {
-            setBookings(updatedBookings)
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'DELETE',
-          schema: 'public',
-          table: 'bookings',
-          filter: `shop_id=eq.${merchant.id}`,
-        },
-        async () => {
-          const { data: updatedBookings } = await supabase
-            .from('bookings')
-            .select('*, services(*), branch:branches(*), staff:staff(*)')
-            .eq('shop_id', merchant.id)
-            .order('start_time', { ascending: true })
-
-          if (updatedBookings) {
-            setBookings(updatedBookings)
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'slots',
-          filter: `shop_id=eq.${merchant.id}`,
-        },
-        async () => {
-          const { data: updatedSlots } = await supabase
-            .from('slots')
-            .select('*')
-            .eq('shop_id', merchant.id)
-            .order('start_time', { ascending: true })
-
-          if (updatedSlots) {
-            setSlots(updatedSlots)
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'services',
-          filter: `shop_id=eq.${merchant.id}`,
-        },
-        async () => {
-          const { data: updatedServices } = await supabase
-            .from('services')
-            .select('*')
-            .eq('shop_id', merchant.id)
-            .order('sort_order', { ascending: true })
-
-          if (updatedServices) {
-            setServices(updatedServices)
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'staff',
-          filter: `shop_id=eq.${merchant.id}`,
-        },
-        async () => {
-          const { data: updatedStaff } = await supabase
-            .from('staff')
-            .select('*, branch:branches(*), staff_services(*, service:services(*))')
-            .eq('shop_id', merchant.id)
-            .order('created_at', { ascending: true })
-
-          if (updatedStaff) {
-            setStaffList((updatedStaff as unknown as Staff[]) || [])
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'branches',
-          filter: `shop_id=eq.${merchant.id}`,
-        },
-        async () => {
-          const { data: updatedBranches } = await supabase
-            .from('branches')
-            .select('*')
-            .eq('shop_id', merchant.id)
-            .order('created_at', { ascending: true })
-
-          if (updatedBranches) {
-            setBranches(updatedBranches)
-          }
-        }
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'shops',
-          filter: `id=eq.${merchant.id}`,
-        },
-        (payload) => {
-          if (payload.new) {
-            setMerchant(payload.new as Merchant)
-          }
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [isAuthenticated, merchant?.id])
+      await refreshDashboard(false)
+    },
+  })
 
   // Handle PIN Login
   async function handleVerifyPin(e: React.FormEvent) {
@@ -2004,7 +1823,7 @@ export default function DashboardPage({ params }: PageProps) {
                           <div>
                             {b.slip_url && (
                               <button
-                                onClick={() => setSelectedSlipUrl(b.slip_url)}
+                                onClick={() => setSelectedSlipUrl(resolveMediaUrl(b.slip_url) || null)}
                                 className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 font-semibold active:scale-95 transition"
                               >
                                 <ImageIcon className="w-4 h-4" />

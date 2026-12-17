@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { QFlowLogo } from '@/components/QFlowLogo'
 import { listMerchantsByLineUserIdAction } from '@/app/actions/portal'
+import { resolveMediaUrl } from '@/lib/api-client'
 import { Plus, Sparkles, ShieldCheck } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { NavbarControls } from '@/components/NavbarControls'
@@ -163,7 +164,7 @@ export default function ShopSelectionPortalPage() {
                   <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 group-hover:border-indigo-600 dark:group-hover:border-indigo-500 shadow-md group-hover:shadow-xl group-hover:shadow-indigo-600/15 flex items-center justify-center p-4 transition-all relative overflow-hidden">
                     {shop.logo_url ? (
                       <img
-                        src={shop.logo_url}
+                        src={resolveMediaUrl(shop.logo_url) || ''}
                         alt={shop.name}
                         className="w-full h-full object-cover rounded-2xl"
                       />

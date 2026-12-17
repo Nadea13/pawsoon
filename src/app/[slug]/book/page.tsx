@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, use } from 'react'
+import { useEffect, useState, useCallback, use } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -24,7 +24,8 @@ import {
 } from 'lucide-react'
 import { format, startOfToday } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
-import { createClient } from '@/lib/supabase/client'
+import { apiFetch, resolveMediaUrl } from '@/lib/api-client'
+import { useRealtimeEvents } from '@/hooks/useRealtimeEvents'
 import { createBookingAction, searchCustomerBookingsAction } from '@/app/actions/booking'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
@@ -126,97 +127,31 @@ export default function BookingPage({ params }: PageProps) {
   }, [])
 
   // 1. Load Merchant, Branches, Staff & Services
-  useEffect(() => {
-    async function loadShop() {
-      const supabase = createClient()
-      const { data: mData, error: mErr } = await supabase
-        .from('shops')
-        .select('*')
-        .eq('slug', slug)
-        .single()
+  const loadShop = useCallback(async () => {
+    const res = await apiFetch<{
+      success: boolean
+      shop?: Merchant
+      services?: Service[]
+      branches?: Branch[]
+      staff?: Staff[]
+    }>(`/api/v1/shops/${encodeURIComponent(slug)}`)
 
-      if (mErr || !mData) {
-        setLoadingShop(false)
-        return
-      }
-
-      setMerchant(mData)
-
-      // Fetch branches
-      const { data: bData } = await supabase
-        .from('branches')
-        .select('*')
-        .eq('shop_id', mData.id)
-        .eq('is_active', true)
-        .order('created_at', { ascending: true })
-
-      const loadedBranches = bData || []
-      setBranches(loadedBranches)
-      if (loadedBranches.length > 0) {
-        setSelectedBranch(loadedBranches[0])
-      }
-
-      // Fetch staff with assigned services
-      const { data: stData } = await supabase
-        .from('staff')
-        .select('*, branch:branches(*), staff_services(*, service:services(*))')
-        .eq('shop_id', mData.id)
-        .eq('is_active', true)
-        .order('created_at', { ascending: true })
-
-      setStaffList((stData as unknown as Staff[]) || [])
-
-      // Fetch services
-      const { data: sData } = await supabase
-        .from('services')
-        .select('*')
-        .eq('shop_id', mData.id)
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true })
-
-      setServices(sData || [])
+    if (!res.success || !res.shop) {
       setLoadingShop(false)
+      return
     }
 
+    setMerchant(res.shop)
+    const loadedBranches = res.branches || []
+    setBranches(loadedBranches)
+    setSelectedBranch((prev) => prev || loadedBranches[0] || null)
+    setStaffList(res.staff || [])
+    setServices(res.services || [])
+    setLoadingShop(false)
+  }, [slug])
+
+  useEffect(() => {
     loadShop()
-
-    // Real-time listener for shop profile, services, and staff changes
-    const supabase = createClient()
-    const shopChannel = supabase
-      .channel(`live-shop-data-${slug}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'services' },
-        () => {
-          loadShop()
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'staff' },
-        () => {
-          loadShop()
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'branches' },
-        () => {
-          loadShop()
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'shops' },
-        () => {
-          loadShop()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(shopChannel)
-    }
 
     // 1.1 Load cached customer info from localStorage
     try {
@@ -244,66 +179,52 @@ export default function BookingPage({ params }: PageProps) {
       }
     }
     checkLiff()
-  }, [slug])
+  }, [loadShop])
 
   // 2. Fetch Slots whenever date, service, branch, or staff changes
-  useEffect(() => {
+  const loadSlots = useCallback(async () => {
     if (!selectedService || !slug) return
+    setLoadingSlots(true)
+    try {
+      const params = new URLSearchParams({
+        date: selectedDate,
+        duration: String(selectedService?.duration_min || 60),
+      })
+      if (selectedBranch) params.set('branchId', selectedBranch.id)
+      if (selectedStaff) params.set('staffId', selectedStaff.id)
 
-    let isMounted = true
-
-    async function loadSlots() {
-      setLoadingSlots(true)
-      try {
-        let url = `/api/slots?merchantSlug=${slug}&date=${selectedDate}&duration=${selectedService?.duration_min || 60}`
-        if (selectedBranch) {
-          url += `&branchId=${selectedBranch.id}`
-        }
-        if (selectedStaff) {
-          url += `&staffId=${selectedStaff.id}`
-        }
-
-        const res = await fetch(url)
-        const json = await res.json()
-        if (isMounted) {
-          setSlots(json.slots || [])
-        }
-      } catch (err) {
-        console.error('Failed to load slots', err)
-      } finally {
-        if (isMounted) {
-          setLoadingSlots(false)
-        }
-      }
-    }
-
-    loadSlots()
-
-    // Real-time slot listener: Whenever any booking or slot block is added/cancelled/updated, re-fetch slots instantly
-    const supabase = createClient()
-    const realtimeChannel = supabase
-      .channel(`live-slots-${slug}-${selectedDate}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'bookings' },
-        () => {
-          loadSlots()
-        }
+      const json = await apiFetch<{ slots?: TimeSlotOption[] }>(
+        `/api/v1/shops/${encodeURIComponent(slug)}/slots?${params.toString()}`
       )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'slots' },
-        () => {
-          loadSlots()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      isMounted = false
-      supabase.removeChannel(realtimeChannel)
+      setSlots(json.slots || [])
+    } catch (err) {
+      console.error('Failed to load slots', err)
+    } finally {
+      setLoadingSlots(false)
     }
   }, [slug, selectedDate, selectedService, selectedBranch, selectedStaff])
+
+  useEffect(() => {
+    if (selectedService && slug) {
+      loadSlots()
+    }
+  }, [loadSlots, selectedService, slug])
+
+  useRealtimeEvents({
+    topics: [
+      `shop:${slug}:meta`,
+      `shop:${slug}:slots:${selectedDate}`,
+      `shop:${slug}:slots`,
+    ],
+    enabled: Boolean(slug),
+    onEvent: (ev) => {
+      if (ev.table === 'bookings' || ev.table === 'slots') {
+        loadSlots()
+      } else {
+        loadShop()
+      }
+    },
+  })
 
   // Handle Booking Submit
   async function handleSubmitBooking(e: React.FormEvent) {
@@ -548,7 +469,7 @@ export default function BookingPage({ params }: PageProps) {
         >
           {merchant.logo_url ? (
             <img
-              src={merchant.logo_url}
+              src={resolveMediaUrl(merchant.logo_url) || ''}
               alt={merchant.name}
               className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover shadow-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md"
             />

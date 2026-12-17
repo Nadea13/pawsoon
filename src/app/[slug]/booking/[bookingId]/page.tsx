@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, use, useRef } from 'react'
+import { useEffect, useState, useCallback, use, useRef } from 'react'
 import Link from 'next/link'
 import { toPng } from 'html-to-image'
 import {
@@ -18,7 +18,8 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { motion } from 'framer-motion'
-import { createClient } from '@/lib/supabase/client'
+import { apiFetch, resolveMediaUrl } from '@/lib/api-client'
+import { useRealtimeEvents } from '@/hooks/useRealtimeEvents'
 import { generatePromptPayQR } from '@/lib/promptpay'
 import { verifyAndConfirmBookingAction, expireBookingAction } from '@/app/actions/booking'
 import { useLanguage } from '@/context/LanguageContext'
@@ -90,108 +91,83 @@ export default function BookingDetailPage({ params }: PageProps) {
   }
 
   // Load Booking Data
-  useEffect(() => {
-    const supabase = createClient()
+  const loadData = useCallback(async () => {
+    const res = await apiFetch<{ success: boolean; booking?: Booking }>(
+      `/api/v1/bookings/${encodeURIComponent(bookingId)}`
+    )
 
-    async function loadData() {
-      const { data: bData, error } = await supabase
-        .from('bookings')
-        .select('*, shops(*), services(*), branch:branches(*), staff:staff(*)')
-        .eq('id', bookingId)
-        .single()
-
-      if (error || !bData) {
-        setLoading(false)
-        return
-      }
-
-      setBooking(bData)
-      setMerchant((bData.shops || bData.merchants))
-      setService(bData.services)
-
-      // Auto-confirm 0-deposit bookings
-      const isZeroDeposit = Number(bData.deposit_amount) <= 0
-      if (bData.status === 'pending_payment' && isZeroDeposit) {
-        bData.status = 'confirmed'
-        supabase
-          .from('bookings')
-          .update({ status: 'confirmed', updated_at: new Date().toISOString() })
-          .eq('id', bookingId)
-          .then()
-      }
-
-      // Check if already expired or cancelled
-      const createdAt = new Date(bData.created_at).getTime()
-      const diff = Math.max(0, Math.floor((createdAt + 10 * 60 * 1000 - Date.now()) / 1000))
-
-      if (!isZeroDeposit && (bData.status === 'cancelled' || (bData.status === 'pending_payment' && diff <= 0))) {
-        setIsExpired(true)
-        if (bData.status === 'pending_payment') {
-          expireBookingAction(bookingId)
-          bData.status = 'cancelled'
-        }
-      }
-
-      // Generate PromptPay QR (Use branch promptpay_id if available, otherwise merchant's)
-      if (bData.status === 'pending_payment' && !isZeroDeposit && (bData.shops || bData.merchants) && diff > 0) {
-        try {
-          const branchPromptPay = bData.branch?.promptpay_id
-          const activePromptPayId = branchPromptPay || (bData.shops || bData.merchants).promptpay_id
-          const qrRes = await generatePromptPayQR(
-            activePromptPayId,
-            Number(bData.deposit_amount)
-          )
-          setQrDataUrl(qrRes.qrDataUrl)
-        } catch (qrErr) {
-          console.error('Failed to generate QR', qrErr)
-        }
-      }
-
+    if (!res.success || !res.booking) {
       setLoading(false)
+      return
     }
 
-    loadData()
+    const bData = res.booking
+    setBooking(bData)
+    setMerchant(bData.shops || bData.shop || bData.merchants || null)
+    setService(bData.services || bData.service || null)
 
-    // Real-time listener for this specific booking
-    const channel = supabase
-      .channel(`booking-live-${bookingId}`)
-      .on(
-        'postgres_changes' as const,
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'bookings',
-          filter: `id=eq.${bookingId}`,
-        },
-        async (payload: { new: Record<string, unknown> }) => {
-          const updated = payload.new as { status?: string }
-          if (updated && updated.status) {
-            setBooking((prev) => (prev ? { ...prev, ...payload.new } : null))
+    const isZeroDeposit = Number(bData.deposit_amount) <= 0
+    const createdAt = new Date(bData.created_at).getTime()
+    const diff = Math.max(0, Math.floor((createdAt + 10 * 60 * 1000 - Date.now()) / 1000))
 
-            if (updated.status === 'confirmed') {
-              try {
-                const confetti = (await import('canvas-confetti')).default
-                confetti({
-                  particleCount: 80,
-                  spread: 70,
-                  origin: { y: 0.6 },
-                  colors: ['#4F46E5', '#10B981', '#38BDF8', '#F59E0B'],
-                })
-              } catch {
-                // Ignore confetti error
-              }
-            } else if (updated.status === 'cancelled') {
-              setIsExpired(true)
-            }
-          }
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
+    if (!isZeroDeposit && (bData.status === 'cancelled' || (bData.status === 'pending_payment' && diff <= 0))) {
+      setIsExpired(true)
+      if (bData.status === 'pending_payment') {
+        expireBookingAction(bookingId)
+        bData.status = 'cancelled'
+      }
     }
+
+    // Generate PromptPay QR (Use branch promptpay_id if available, otherwise merchant's)
+    const activeShop = bData.shops || bData.shop || bData.merchants
+    if (bData.status === 'pending_payment' && !isZeroDeposit && activeShop && diff > 0) {
+      try {
+        const branchPromptPay = bData.branch?.promptpay_id
+        const activePromptPayId = branchPromptPay || activeShop.promptpay_id
+        const qrRes = await generatePromptPayQR(
+          activePromptPayId,
+          Number(bData.deposit_amount)
+        )
+        setQrDataUrl(qrRes.qrDataUrl)
+      } catch (qrErr) {
+        console.error('Failed to generate QR', qrErr)
+      }
+    }
+
+    setLoading(false)
   }, [bookingId])
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  useRealtimeEvents({
+    topics: [`booking:${bookingId}`],
+    enabled: Boolean(bookingId),
+    onEvent: async () => {
+      const res = await apiFetch<{ success: boolean; booking?: Booking }>(
+        `/api/v1/bookings/${encodeURIComponent(bookingId)}`
+      )
+      if (!res.success || !res.booking) return
+      const prevStatus = booking?.status
+      setBooking(res.booking)
+      if (res.booking.status === 'confirmed' && prevStatus !== 'confirmed') {
+        try {
+          const confetti = (await import('canvas-confetti')).default
+          confetti({
+            particleCount: 80,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#4F46E5', '#10B981', '#38BDF8', '#F59E0B'],
+          })
+        } catch {
+          // Ignore confetti error
+        }
+      } else if (res.booking.status === 'cancelled') {
+        setIsExpired(true)
+      }
+    },
+  })
 
   // 10-Minute Live Countdown Interval
   useEffect(() => {
@@ -371,7 +347,7 @@ export default function BookingDetailPage({ params }: PageProps) {
         >
           {merchant.logo_url ? (
             <img
-              src={merchant.logo_url}
+              src={resolveMediaUrl(merchant.logo_url) || ''}
               alt={merchant.name}
               className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover shadow-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md"
             />
@@ -452,7 +428,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                           <div className="flex items-center gap-2">
                             {merchant.logo_url ? (
                               <img
-                                src={merchant.logo_url}
+                                src={resolveMediaUrl(merchant.logo_url) || ''}
                                 alt={merchant.name}
                                 className="w-6 h-6 rounded-lg object-cover border border-white/20 shadow-xs"
                               />

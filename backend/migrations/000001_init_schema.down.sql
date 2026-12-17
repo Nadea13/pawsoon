@@ -1,0 +1,8 @@
+DROP TABLE IF EXISTS public.bookings CASCADE;
+DROP TABLE IF EXISTS public.slots CASCADE;
+DROP TABLE IF EXISTS public.staff_services CASCADE;
+DROP TABLE IF EXISTS public.services CASCADE;
+DROP TABLE IF EXISTS public.staff CASCADE;
+DROP TABLE IF EXISTS public.branches CASCADE;
+DROP TABLE IF EXISTS public.shops CASCADE;
+DROP TYPE IF EXISTS public.booking_status;

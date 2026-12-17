@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qflow-postgres
+    environment:
+      POSTGRES_USER: qflow
+      POSTGRES_PASSWORD: qflow_dev_password
+      POSTGRES_DB: qflow
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - qflow_pg_data:/var/lib/postgresql/data
+      - ./migrations/000001_init_schema.up.sql:/docker-entrypoint-initdb.d/01_init_schema.sql:ro
+      - ./migrations/000002_realtime_triggers.up.sql:/docker-entrypoint-initdb.d/02_realtime_triggers.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qflow -d qflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  qflow_pg_data:

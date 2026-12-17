@@ -133,7 +133,7 @@ export default function PrivacyPage() {
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-slate-600 dark:text-slate-400">
                   <li><strong>ระหว่างร้านค้าและลูกค้า:</strong> ข้อมูลการจองและสลิปจะถูกส่งให้ร้านค้าที่ลูกค้าทำการจองเพื่อให้ร้านค้าให้บริการได้</li>
-                  <li><strong>ผู้ให้บริการโครงสร้างพื้นฐานระบบ:</strong> เช่น Supabase (ฐานข้อมูล), AWS S3/Cloudflare R2 (จัดเก็บรูปสลิป), และ LINE Messaging API</li>
+                  <li><strong>ผู้ให้บริการโครงสร้างพื้นฐานระบบ:</strong> เช่น Neon PostgreSQL (ฐานข้อมูล), Cloudflare (CDN/Proxy/R2 จัดเก็บรูปสลิป), และ LINE Messaging API</li>
                   <li><strong>เจ้าหน้าที่ผู้มีอำนาจตามกฎหมาย:</strong> เมื่อมีคำสั่งศาล หรือหมายเรียกจากพนักงานสอบสวนตามกระบวนการทางกฎหมาย</li>
                 </ul>
               </section>
@@ -226,7 +226,7 @@ export default function PrivacyPage() {
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-slate-600 dark:text-slate-400">
                   <li><strong>Between Customer and Shop:</strong> Customer details are shared with the shop you book with.</li>
-                  <li><strong>Core Infrastructure Partners:</strong> Cloud hosting (Supabase), secure storage (AWS S3/R2), and messaging APIs (LINE).</li>
+                  <li><strong>Core Infrastructure Partners:</strong> Cloud hosting & database (Neon PostgreSQL & Cloudflare), secure storage (Cloudflare R2), and messaging APIs (LINE).</li>
                   <li><strong>Law Enforcement:</strong> When formally compelled by court orders or legal process.</li>
                 </ul>
               </section>

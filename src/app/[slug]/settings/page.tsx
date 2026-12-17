@@ -34,7 +34,7 @@ import { QFlowLogo } from '@/components/QFlowLogo'
 import { format } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
+import { apiFetch, resolveMediaUrl } from '@/lib/api-client'
 import {
   updateMerchantSettingsAction,
   uploadMerchantLogoAction,
@@ -303,19 +303,20 @@ export default function SettingsPage({ params }: PageProps) {
 
   async function loadSettingsData() {
     setLoading(true)
-    const supabase = createClient()
+    const res = await apiFetch<{
+      success: boolean
+      shop?: Merchant
+      branches?: Branch[]
+      staff?: Staff[]
+      bookings?: Booking[]
+    }>(`/api/v1/dashboard/${encodeURIComponent(slug)}/overview`)
 
-    const { data: mData } = await supabase
-      .from('shops')
-      .select('*')
-      .eq('slug', slug)
-      .single()
-
-    if (!mData) {
+    if (!res.success || !res.shop) {
       setLoading(false)
       return
     }
 
+    const mData = res.shop
     setMerchant(mData)
     setSettingsForm({
       name: mData.name || '',
@@ -337,15 +338,9 @@ export default function SettingsPage({ params }: PageProps) {
       line_notify_token: mData.line_notify_token || '',
     })
 
-    const [branchRes, staffRes, bookingRes] = await Promise.all([
-      supabase.from('branches').select('*').eq('shop_id', mData.id).order('created_at', { ascending: true }),
-      supabase.from('staff').select('*, branch:branches(*), staff_services(*, service:services(*))').eq('shop_id', mData.id).order('created_at', { ascending: true }),
-      supabase.from('bookings').select('*, services(*), branch:branches(*), staff:staff(*)').eq('shop_id', mData.id).order('start_time', { ascending: true }),
-    ])
-
-    setBranches(branchRes.data || [])
-    setStaffList((staffRes.data as unknown as Staff[]) || [])
-    setBookings(bookingRes.data || [])
+    setBranches(res.branches || [])
+    setStaffList(res.staff || [])
+    setBookings(res.bookings || [])
 
     // Fetch all shops for this LINE account or owner
     let lineUid = mData.line_user_id
@@ -728,7 +723,7 @@ export default function SettingsPage({ params }: PageProps) {
                   label: s.name,
                   sublabel: s.slug === slug ? (lang === 'th' ? 'ร้านปัจจุบัน' : 'Current Shop') : undefined,
                   icon: <Store className="w-4 h-4 text-indigo-500" />,
-                  avatarUrl: s.logo_url,
+                  avatarUrl: resolveMediaUrl(s.logo_url) || null,
                   avatarFallback: s.name.charAt(0),
                 }))}
               />
@@ -954,7 +949,7 @@ export default function SettingsPage({ params }: PageProps) {
                 <div className="relative group shrink-0">
                   {settingsForm.logo_url || merchant?.logo_url ? (
                     <img
-                      src={settingsForm.logo_url || merchant?.logo_url || ''}
+                      src={resolveMediaUrl(settingsForm.logo_url || merchant?.logo_url) || ''}
                       alt={settingsForm.name}
                       className="w-16 h-16 aspect-square rounded-2xl object-cover border-2 border-indigo-500/40 shadow-sm shrink-0"
                     />

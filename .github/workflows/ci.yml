@@ -7,8 +7,34 @@ on:
     branches: [main, master]
 
 jobs:
+  go-backend:
+    name: Go Backend Test & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache-dependency-path: backend/go.sum
+
+      - name: Vet Go code
+        run: go vet ./...
+
+      - name: Run Go unit tests
+        run: go test -v ./...
+
+      - name: Build Go server
+        run: go build -o /tmp/qflow-server ./cmd/server
+
   build-and-test:
-    name: Build & Type Check
+    name: Next.js Build & Type Check
     runs-on: ubuntu-latest
 
     steps:
@@ -34,6 +60,4 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_SITE_URL: https://qflow.app
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder' }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'placeholder' }}
+          NEXT_PUBLIC_API_URL: https://api.qflow.app

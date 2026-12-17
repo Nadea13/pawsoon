@@ -46,7 +46,7 @@ export default function SmartSettingsRedirect() {
           }
         }
 
-        // 3. If LINE User ID is found, query Supabase for their merchant slug
+        // 3. If LINE User ID is found, query Go API for their merchant slug
         if (lineUid) {
           const res = await findMerchantByLineUserIdAction(lineUid)
           if (res.success && res.slug) {
