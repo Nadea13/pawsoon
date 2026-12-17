@@ -10,7 +10,7 @@ import (
 
 func (s *Server) LineWebhookHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"status": "QFlow LINE Webhook Gateway is Active",
+		"status": "PawStay LINE Webhook Gateway is Active",
 		"endpoints": map[string]string{
 			"liff":    "https://liff.line.me/{LIFF_ID}",
 			"webhook": "/api/v1/webhooks/line",

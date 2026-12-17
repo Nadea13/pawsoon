@@ -70,35 +70,35 @@ export default function SmartSettingsRedirect() {
 
   return (
     <div className="min-h-screen bg-primary/10 flex flex-col items-center justify-center p-4 font-sans">
-      <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm text-center space-y-5">
+      <div className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 shadow-sm text-center space-y-5">
         <div className="flex justify-center">
-          <QFlowLogo className="h-10 w-10" />
+          <QFlowLogo size="lg" />
         </div>
 
         {loading ? (
           <div className="space-y-3 py-4">
-            <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">กำลังเข้าสู่หน้าตั้งค่าร้านค้าของคุณ...</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">ตรวจสอบข้อมูลร้านค้าผ่านบัญชี LINE อัตโนมัติ</p>
+            <div className="w-8 h-8 border-3 border-orange-600 border-t-transparent rounded-full animate-spin mx-auto" />
+            <h2 className="text-base font-bold text-stone-900 dark:text-white">กำลังเข้าสู่หน้าตั้งค่าร้านค้าของคุณ...</h2>
+            <p className="text-xs text-stone-500 dark:text-stone-400">ตรวจสอบข้อมูลร้านค้าผ่านบัญชี LINE อัตโนมัติ</p>
           </div>
         ) : (
           <div className="space-y-4 py-2">
             <div className="w-12 h-12 bg-amber-50 dark:bg-amber-950/50 text-amber-600 rounded-full flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">ยังไม่มีร้านค้าในระบบ</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{error}</p>
+            <h2 className="text-base font-bold text-stone-900 dark:text-white">ยังไม่มีร้านค้าในระบบ</h2>
+            <p className="text-xs text-stone-500 dark:text-stone-400">{error}</p>
             <div className="pt-2 flex flex-col gap-2">
               <Link
                 href="/pricing"
-                className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition"
+                className="w-full py-3 px-4 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20 flex items-center justify-center gap-2 transition"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>ดูแพ็กเกจ & สมัครเปิดร้าน</span>
               </Link>
               <Link
                 href="/"
-                className="w-full py-2.5 px-4 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold hover:bg-slate-200 transition"
+                className="w-full py-2.5 px-4 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-xl text-xs font-semibold hover:bg-stone-200 transition"
               >
                 กลับสู่หน้าหลัก
               </Link>

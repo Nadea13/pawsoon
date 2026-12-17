@@ -47,58 +47,58 @@ export default function DemoDashboardPage() {
   const [customerName, setCustomerName] = useState('')
   const [notes, setNotes] = useState('ลูกค้าโทรจอง / หน้าร้าน')
 
-  // Interactive Mock Data for Demo (Matching Screenshot)
+  // Interactive Mock Data for Pet Care Demo
   const [demoBookings, setDemoBookings] = useState([
     {
       id: 'demo-1',
-      customer_name: 'จอน',
-      customer_phone: '',
-      customer_line_id: '',
-      service_title: 'บริการทั่วไป (Standard Service)',
-      staff_name: '',
-      staff_nickname: '',
-      branch_name: 'สาขาหลัก',
+      customer_name: 'คุณมิ้นท์ (น้องโมจิ - ปอมเมอเรเนียน)',
+      customer_phone: '0891112233',
+      customer_line_id: '@mint_mochi',
+      service_title: 'อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก (<10 กก.)',
+      staff_name: 'ช่างมิ้นท์ (Senior Groomer)',
+      staff_nickname: 'ช่างมิ้นท์',
+      branch_name: 'สาขาหลัก (Siam Pet Care)',
       branch_count: 1,
       start_time: `${selectedDate}T10:00:00`,
       end_time: `${selectedDate}T11:00:00`,
-      deposit_amount: 50,
-      total_price: 500,
+      deposit_amount: 200,
+      total_price: 650,
       status: 'confirmed',
-      notes: 'โทรจอง / ลงคิวหน้าร้านโดยแอดมิน',
+      notes: 'น้องกลัวไดร์เสียงดัง รบกวนใช้ตู้เป่าลมเบาครับ',
     },
     {
       id: 'demo-2',
-      customer_name: 'ขวัญ',
-      customer_phone: '',
+      customer_name: 'คุณขวัญ (น้องลัคกี้ - สก็อตติชโฟลด์)',
+      customer_phone: '0864445566',
       customer_line_id: '',
-      service_title: 'บริการทั่วไป (Standard Service)',
-      staff_name: '',
-      staff_nickname: '',
-      branch_name: 'สาขาหลัก',
+      service_title: 'ฝากเลี้ยงห้อง VIP Cat Condo (แอร์ 24 ชม.)',
+      staff_name: 'พี่บีม (Pet Sitter)',
+      staff_nickname: 'พี่บีม',
+      branch_name: 'สาขาหลัก (Siam Pet Care)',
       branch_count: 1,
       start_time: `${selectedDate}T15:30:00`,
       end_time: `${selectedDate}T16:30:00`,
-      deposit_amount: 50,
-      total_price: 500,
+      deposit_amount: 300,
+      total_price: 590,
       status: 'confirmed',
-      notes: 'ลูกค้าโทรจอง / หน้าร้าน',
+      notes: 'เตรียมอาหารเม็ดมาเอง ทานวันละ 2 มื้อ เช้า-เย็น',
     },
     {
       id: 'demo-3',
-      customer_name: 'กรกต',
-      customer_phone: '',
+      customer_name: 'คุณกรกต (น้องโกลเด้น - โกลเด้นรีทรีฟเวอร์)',
+      customer_phone: '0819998877',
       customer_line_id: '',
-      service_title: 'บริการทั่วไป (Standard Service)',
-      staff_name: 'ช่างประจำร้าน (Master Specialist)',
-      staff_nickname: 'ช่างเอก',
-      branch_name: 'สาขาหลัก',
+      service_title: 'อาบน้ำสปาโอโซน & ผลัดขน',
+      staff_name: 'ช่างบอย (Ozone Spa Specialist)',
+      staff_nickname: 'ช่างบอย',
+      branch_name: 'สาขาหลัก (Siam Pet Care)',
       branch_count: 1,
       start_time: `${selectedDate}T17:30:00`,
       end_time: `${selectedDate}T18:30:00`,
-      deposit_amount: 50,
-      total_price: 500,
+      deposit_amount: 250,
+      total_price: 950,
       status: 'confirmed',
-      notes: 'ลูกค้าโทรจอง / หน้าร้าน',
+      notes: 'แพ้แชมพูสูตรน้ำหอม ใช้สูตรออร์แกนิก',
     },
   ])
 
@@ -186,19 +186,20 @@ export default function DemoDashboardPage() {
   }, [isManualModalOpen])
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col font-sans transition-colors duration-200">
 
       {/* Top Navbar matching the exact screenshot */}
-      <header className="bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 backdrop-blur-md">
+      <header className="bg-white/90 dark:bg-stone-900/90 border-b border-stone-200 dark:border-stone-800 sticky top-0 z-40 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-3 sm:px-8 h-16 flex items-center justify-between gap-2">
           
           {/* Logo & Shop Name */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <Link href="/" className="inline-flex items-center gap-2 group shrink-0">
-              <QFlowLogo className="h-7 w-7 sm:h-8 sm:w-8 transition-transform group-hover:scale-105" />
+            <Link href="/" className="inline-flex items-center group shrink-0">
+              <QFlowLogo size="sm" className="transition-transform group-hover:scale-105" />
             </Link>
+            <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
             <div className="min-w-0">
-              <h1 className="text-xs sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate">
+              <h1 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white tracking-tight truncate">
                 Test QC
               </h1>
             </div>
@@ -211,10 +212,10 @@ export default function DemoDashboardPage() {
               <CustomDropdown
                 value={selectedBranchFilter}
                 onChange={(val) => setSelectedBranchFilter(val)}
-                prefixIcon={<Building2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />}
+                prefixIcon={<Building2 className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />}
                 dropdownWidth="w-48"
                 options={[
-                  { value: 'all', label: 'ทุกสาขา', icon: <Building2 className="w-4 h-4 text-indigo-600" /> },
+                  { value: 'all', label: 'ทุกสาขา', icon: <Building2 className="w-4 h-4 text-orange-600" /> },
                 ]}
               />
             </div>
@@ -224,13 +225,13 @@ export default function DemoDashboardPage() {
               href="/demo/book"
               target="_blank"
               title="เปิดหน้าจองคิวฝั่งลูกค้า (Demo)"
-              className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-slate-300 dark:border-slate-800 font-semibold flex items-center justify-center transition active:scale-95 shadow-2xs aspect-square shrink-0"
+              className="w-9 h-9 rounded-xl bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-orange-700 dark:text-orange-300 border border-stone-300 dark:border-stone-800 font-semibold flex items-center justify-center transition active:scale-95 shadow-2xs aspect-square shrink-0"
             >
               <ExternalLink className="w-4 h-4" />
             </Link>
 
             {/* User Avatar */}
-            <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 flex items-center justify-center aspect-square shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 flex items-center justify-center aspect-square shadow-2xs">
               <div className="w-6 h-6 rounded-lg bg-[#06C755] text-white flex items-center justify-center font-bold text-xs shadow-xs">
                 <User className="w-3.5 h-3.5" />
               </div>
@@ -245,18 +246,18 @@ export default function DemoDashboardPage() {
 
         {/* 4 Metric Cards in 2x2 Grid on mobile (Matching Screenshot exactly) */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-1.5 mb-1">
-              <Users className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm">
+            <div className="text-stone-500 dark:text-stone-400 text-xs font-semibold flex items-center gap-1.5 mb-1">
+              <Users className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
               <span>คิวทั้งหมดวันนี้</span>
             </div>
-            <div className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <div className="text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight">
               {demoBookings.length}
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-1.5 mb-1">
+          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm">
+            <div className="text-stone-500 dark:text-stone-400 text-xs font-semibold flex items-center gap-1.5 mb-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>ยืนยันมัดจำแล้ว</span>
             </div>
@@ -265,22 +266,22 @@ export default function DemoDashboardPage() {
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-1.5 mb-1">
+          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm">
+            <div className="text-stone-500 dark:text-stone-400 text-xs font-semibold flex items-center gap-1.5 mb-1">
               <DollarSign className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
               <span>ยอดมัดจำวันนี้</span>
             </div>
-            <div className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <div className="text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight">
               ฿{totalDeposit.toLocaleString()}
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-1.5 mb-1">
+          <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm">
+            <div className="text-stone-500 dark:text-stone-400 text-xs font-semibold flex items-center gap-1.5 mb-1">
               <Clock className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
               <span>เวลาร้านเปิด</span>
             </div>
-            <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-1">
+            <div className="text-sm sm:text-base font-bold text-stone-900 dark:text-white mt-1">
               10:00 - 20:00
             </div>
             <div className="text-[10px] text-amber-600 dark:text-amber-400 font-normal flex items-center gap-1 mt-0.5">
@@ -290,13 +291,13 @@ export default function DemoDashboardPage() {
         </div>
 
         {/* Filters & Actions Bar (Matching Screenshot) */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 sm:p-5 rounded-3xl shadow-sm space-y-3">
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-3.5 sm:p-5 rounded-3xl shadow-sm space-y-3">
           
           {/* Row 1: Date Navigation Bar */}
           <div className="flex items-center gap-2 w-full">
             <button
               onClick={() => setSelectedDate(format(subDays(currentDateObj, 1), 'yyyy-MM-dd'))}
-              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700"
+              className="w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition active:scale-95 flex items-center justify-center shrink-0 border border-stone-200 dark:border-stone-700"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -311,7 +312,7 @@ export default function DemoDashboardPage() {
 
             <button
               onClick={() => setSelectedDate(format(addDays(currentDateObj, 1), 'yyyy-MM-dd'))}
-              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition active:scale-95 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700"
+              className="w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition active:scale-95 flex items-center justify-center shrink-0 border border-stone-200 dark:border-stone-700"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -333,7 +334,7 @@ export default function DemoDashboardPage() {
               <CustomDropdown
                 value={selectedBranchFilter}
                 onChange={(val) => setSelectedBranchFilter(val)}
-                prefixIcon={<Building2 className="w-3.5 h-3.5 text-indigo-600" />}
+                prefixIcon={<Building2 className="w-3.5 h-3.5 text-orange-600" />}
                 className="w-full"
                 dropdownWidth="w-48"
                 options={[
@@ -346,7 +347,7 @@ export default function DemoDashboardPage() {
               <CustomDropdown
                 value={selectedStaffFilter}
                 onChange={(val) => setSelectedStaffFilter(val)}
-                prefixIcon={<Users className="w-3.5 h-3.5 text-indigo-600" />}
+                prefixIcon={<Users className="w-3.5 h-3.5 text-orange-600" />}
                 className="w-full"
                 dropdownWidth="w-48"
                 options={[
@@ -356,14 +357,14 @@ export default function DemoDashboardPage() {
               />
             </div>
 
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+            <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800 p-0.5 rounded-xl border border-stone-200 dark:border-stone-700 shrink-0">
               <button
                 type="button"
                 onClick={() => setBookingsViewMode('timeline')}
                 className={`w-8 h-8 rounded-lg flex items-center justify-center transition cursor-pointer ${
                   bookingsViewMode === 'timeline'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-stone-900 text-orange-600 shadow-2xs'
+                    : 'text-stone-500 hover:text-stone-900 dark:hover:text-white'
                 }`}
               >
                 <LayoutGrid className="w-4 h-4" />
@@ -373,8 +374,8 @@ export default function DemoDashboardPage() {
                 onClick={() => setBookingsViewMode('list')}
                 className={`w-8 h-8 rounded-lg flex items-center justify-center transition cursor-pointer ${
                   bookingsViewMode === 'list'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-stone-900 text-orange-600 shadow-2xs'
+                    : 'text-stone-500 hover:text-stone-900 dark:hover:text-white'
                 }`}
               >
                 <List className="w-4 h-4" />
@@ -384,7 +385,7 @@ export default function DemoDashboardPage() {
 
           {/* Row 4: Status Segmented Filter Bar - Only visible in List view */}
           {bookingsViewMode === 'list' && (
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto">
+            <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800/80 p-0.5 rounded-xl border border-stone-200 dark:border-stone-700/60 overflow-x-auto">
               {[
                 { id: 'all', label: 'ทั้งหมด' },
                 { id: 'confirmed', label: 'ยืนยันสลิปแล้ว' },
@@ -397,8 +398,8 @@ export default function DemoDashboardPage() {
                   onClick={() => setStatusFilter(st.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0 cursor-pointer ${
                     statusFilter === st.id
-                      ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-stone-900 text-orange-600 dark:text-orange-400 shadow-2xs'
+                      : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
                   {st.label}
@@ -413,13 +414,13 @@ export default function DemoDashboardPage() {
         {bookingsViewMode === 'timeline' ? (
           <div className="space-y-4">
             {/* Timeline Summary Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-4 rounded-2xl shadow-2xs">
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                <span className="text-xs font-bold text-stone-900 dark:text-white">
                   ตารางรอบเวลาว่าง (60 นาที) • ประจำวันที่ {selectedDate}
                 </span>
-                <span className="text-xs text-slate-500 font-medium hidden sm:inline">
+                <span className="text-xs text-stone-500 font-medium hidden sm:inline">
                   (บริการทั่วไป Standard Service)
                 </span>
               </div>
@@ -429,8 +430,8 @@ export default function DemoDashboardPage() {
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>ว่าง {mockSlots.filter((s) => s.isAvailable).length} รอบ</span>
                 </div>
-                <div className="flex items-center gap-1.5 px-3 py-1 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 rounded-xl border border-indigo-200 dark:border-indigo-800/80 font-bold">
-                  <span className="w-2 h-2 rounded-full bg-indigo-500" />
+                <div className="flex items-center gap-1.5 px-3 py-1 bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-400 rounded-xl border border-orange-200 dark:border-orange-800/80 font-bold">
+                  <span className="w-2 h-2 rounded-full bg-orange-500" />
                   <span>จองแล้ว {demoBookings.length} คิว</span>
                 </div>
               </div>
@@ -448,22 +449,22 @@ export default function DemoDashboardPage() {
                     key={i}
                     className={`p-3.5 rounded-2xl border transition-colors flex flex-col justify-between min-h-[82px] ${
                       slot.isAvailable
-                        ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 shadow-2xs hover:shadow-sm'
+                        ? 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-orange-400 dark:hover:border-orange-600 shadow-2xs hover:shadow-sm'
                         : isBreak
-                        ? 'bg-slate-100/60 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/60 opacity-60'
+                        ? 'bg-stone-100/60 dark:bg-stone-900/40 border-stone-200/60 dark:border-stone-800/60 opacity-60'
                         : isBooked
-                        ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/80'
-                        : 'bg-slate-100/60 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/60 opacity-60'
+                        ? 'bg-orange-50/80 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800/80'
+                        : 'bg-stone-100/60 dark:bg-stone-900/40 border-stone-200/60 dark:border-stone-800/60 opacity-60'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span
                         className={`font-mono text-xs font-bold ${
                           slot.isAvailable
-                            ? 'text-slate-900 dark:text-white'
+                            ? 'text-stone-900 dark:text-white'
                             : isBooked
-                            ? 'text-indigo-950 dark:text-indigo-200'
-                            : 'text-slate-600 dark:text-slate-300'
+                            ? 'text-orange-950 dark:text-orange-200'
+                            : 'text-stone-600 dark:text-stone-300'
                         }`}
                       >
                         {slot.time}
@@ -472,7 +473,7 @@ export default function DemoDashboardPage() {
                       {slot.isAvailable ? (
                         <span className="w-2 h-2 rounded-full bg-emerald-500" />
                       ) : isBooked ? (
-                        <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400" />
+                        <span className="w-2 h-2 rounded-full bg-orange-600 dark:bg-orange-400" />
                       ) : isBreak ? (
                         <span className="w-2 h-2 rounded-full bg-amber-400" />
                       ) : (
@@ -494,28 +495,28 @@ export default function DemoDashboardPage() {
                               setManualDate(selectedDate)
                               setIsManualModalOpen(true)
                             }}
-                            className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 dark:text-indigo-300 dark:hover:text-white rounded-lg text-[10px] font-bold border border-indigo-200 dark:border-indigo-800/80 transition active:scale-95 cursor-pointer flex items-center gap-1"
+                            className="px-2.5 py-1 bg-orange-50 hover:bg-orange-600 text-orange-700 hover:text-white dark:bg-orange-950/60 dark:hover:bg-orange-600 dark:text-orange-300 dark:hover:text-white rounded-lg text-[10px] font-bold border border-orange-200 dark:border-orange-800/80 transition active:scale-95 cursor-pointer flex items-center gap-1"
                           >
                             <Plus className="w-3 h-3" />
                             <span>ลงคิว</span>
                           </button>
                         </>
                       ) : isBreak ? (
-                        <span className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
+                        <span className="text-[11px] text-stone-600 dark:text-stone-300 flex items-center gap-1 font-medium">
                           <Coffee className="w-3 h-3 text-amber-500" />
                           <span>เวลาพักร้าน</span>
                         </span>
                       ) : isBooked ? (
                         <div className="text-left truncate w-full">
-                          <span className="text-[11px] font-bold text-indigo-900 dark:text-indigo-200 block truncate">
+                          <span className="text-[11px] font-bold text-orange-900 dark:text-orange-200 block truncate">
                             👤 {matchedBooking?.customer_name || 'มีลูกค้าจองแล้ว'}
                           </span>
-                          <span className="text-[10px] text-indigo-600 dark:text-indigo-400 block truncate">
+                          <span className="text-[10px] text-orange-600 dark:text-orange-400 block truncate">
                             ✂️ {matchedBooking?.service_title || 'บริการทั่วไป'}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1 font-medium">
+                        <span className="text-[11px] text-stone-600 dark:text-stone-300 flex items-center gap-1 font-medium">
                           <Lock className="w-3 h-3" />
                           <span>{slot.reason || 'ไม่พร้อมให้บริการ'}</span>
                         </span>
@@ -532,25 +533,25 @@ export default function DemoDashboardPage() {
             {filteredBookings.map((b) => (
               <div
                 key={b.id}
-                className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"
+                className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-sm space-y-3"
               >
                 {/* Header: Time, Status Badge & Deposit */}
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-base font-extrabold text-slate-900 dark:text-white">
+                      <span className="text-base font-extrabold text-stone-900 dark:text-white">
                         {b.start_time.slice(11, 16)} - {b.end_time.slice(11, 16)} น.
                       </span>
                       <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80">
                         ยืนยันสลิปแล้ว
                       </span>
                     </div>
-                    <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-1 flex items-center gap-2 flex-wrap">
+                    <div className="text-xs font-bold text-orange-600 dark:text-orange-400 mt-1 flex items-center gap-2 flex-wrap">
                       <span>{b.service_title}</span>
-                      <span className="text-[11px] text-slate-400 font-normal flex items-center gap-1">
+                      <span className="text-[11px] text-stone-400 font-normal flex items-center gap-1">
                         <span>🏢 {b.branch_count}</span>
                         {b.staff_name && (
-                          <span className="bg-indigo-50 dark:bg-indigo-950/60 px-1.5 py-0.5 rounded text-indigo-700 dark:text-indigo-300 font-medium">
+                          <span className="bg-orange-50 dark:bg-orange-950/60 px-1.5 py-0.5 rounded text-orange-700 dark:text-orange-300 font-medium">
                             👤 {b.staff_name} ({b.staff_nickname})
                           </span>
                         )}
@@ -559,7 +560,7 @@ export default function DemoDashboardPage() {
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">มัดจำ: </span>
+                    <span className="text-[11px] text-stone-500 dark:text-stone-400">มัดจำ: </span>
                     <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
                       ฿{b.deposit_amount}
                     </span>
@@ -567,21 +568,21 @@ export default function DemoDashboardPage() {
                 </div>
 
                 {/* Inner Customer Gray Card */}
-                <div className="p-3 bg-slate-50 dark:bg-slate-950/70 rounded-2xl space-y-1.5 text-xs border border-slate-100 dark:border-slate-850">
+                <div className="p-3 bg-stone-50 dark:bg-stone-950/70 rounded-2xl space-y-1.5 text-xs border border-stone-100 dark:border-stone-850">
                   <div>
-                    <span className="text-[10px] text-slate-400 block">ลูกค้า</span>
-                    <span className="font-bold text-slate-900 dark:text-white text-xs">{b.customer_name}</span>
+                    <span className="text-[10px] text-stone-400 block">ลูกค้า</span>
+                    <span className="font-bold text-stone-900 dark:text-white text-xs">{b.customer_name}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block">เบอร์โทร</span>
-                    <span className="text-slate-500 font-mono">-</span>
+                    <span className="text-[10px] text-stone-400 block">เบอร์โทร</span>
+                    <span className="text-stone-500 font-mono">-</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block">LINE ID</span>
-                    <span className="text-slate-500 font-mono">-</span>
+                    <span className="text-[10px] text-stone-400 block">LINE ID</span>
+                    <span className="text-stone-500 font-mono">-</span>
                   </div>
                   {b.notes && (
-                    <div className="border-t border-slate-200/60 dark:border-slate-800 pt-1.5 mt-1 text-[11px] text-slate-600 dark:text-slate-400">
+                    <div className="border-t border-stone-200/60 dark:border-stone-800 pt-1.5 mt-1 text-[11px] text-stone-600 dark:text-stone-400">
                       หมายเหตุ: {b.notes}
                     </div>
                   )}
@@ -613,17 +614,17 @@ export default function DemoDashboardPage() {
       </main>
 
       {/* Bottom Mobile Navigation Bar (Matching Screenshot Exactly) */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 backdrop-blur-md px-2 py-1.5 flex items-center justify-around shadow-lg">
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-stone-900/95 border-t border-stone-200 dark:border-stone-800 backdrop-blur-md px-2 py-1.5 flex items-center justify-around shadow-lg">
         
         {/* Tab 1: คิวงาน */}
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex flex-col items-center justify-center py-1 px-3 text-indigo-600 font-bold transition cursor-pointer relative"
+          className="flex flex-col items-center justify-center py-1 px-3 text-orange-600 font-bold transition cursor-pointer relative"
         >
           <div className="relative">
             <CalendarIcon className="w-5 h-5" />
-            <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] bg-indigo-600 text-white rounded-full text-[9px] font-bold flex items-center justify-center px-0.5">
+            <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] bg-orange-600 text-white rounded-full text-[9px] font-bold flex items-center justify-center px-0.5">
               3
             </span>
           </div>
@@ -634,7 +635,7 @@ export default function DemoDashboardPage() {
         <button
           type="button"
           onClick={() => toast.info('ในระบบจริงสามารถล็อคเวลาพักและปิดรับคิวได้อิสระ')}
-          className="flex flex-col items-center justify-center py-1 px-3 text-slate-400 hover:text-slate-700 transition cursor-pointer relative"
+          className="flex flex-col items-center justify-center py-1 px-3 text-stone-400 hover:text-stone-700 transition cursor-pointer relative"
         >
           <Lock className="w-5 h-5" />
           <span className="text-[10px] mt-0.5 leading-tight">บล็อกเวลา</span>
@@ -644,7 +645,7 @@ export default function DemoDashboardPage() {
         <button
           type="button"
           onClick={() => toast.info('ในระบบจริงสามารถเพิ่ม/ลบ/แก้ไขช่างและบริการได้')}
-          className="flex flex-col items-center justify-center py-1 px-3 text-slate-400 hover:text-slate-700 transition cursor-pointer relative"
+          className="flex flex-col items-center justify-center py-1 px-3 text-stone-400 hover:text-stone-700 transition cursor-pointer relative"
         >
           <div className="relative">
             <Users className="w-5 h-5" />
@@ -658,7 +659,7 @@ export default function DemoDashboardPage() {
         {/* Tab 4: ตั้งค่าร้าน */}
         <Link
           href="/pricing"
-          className="flex flex-col items-center justify-center py-1 px-3 text-slate-400 hover:text-slate-700 transition cursor-pointer"
+          className="flex flex-col items-center justify-center py-1 px-3 text-stone-400 hover:text-stone-700 transition cursor-pointer"
         >
           <Settings className="w-5 h-5" />
           <span className="text-[10px] mt-0.5 leading-tight">ตั้งค่าร้าน</span>
@@ -683,19 +684,19 @@ export default function DemoDashboardPage() {
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSaveManualBooking}
-              className="w-full sm:max-w-md bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
+              className="w-full sm:max-w-md bg-white dark:bg-stone-900 border-t sm:border border-stone-200 dark:border-stone-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
             >
               {/* Modal Header */}
-              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs">
+              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800 shrink-0 bg-white/80 dark:bg-stone-900/80 backdrop-blur-xs">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/60 font-bold">
                     <PhoneCall className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white">
                       ลงคิวจองด้วยตนเอง
                     </h3>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+                    <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400 leading-tight">
                       ลงตารางนัดหมายสำหรับลูกค้าที่โทรจอง หรือจองหน้าร้าน
                     </p>
                   </div>
@@ -703,7 +704,7 @@ export default function DemoDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setIsManualModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition active:scale-95 text-xs font-bold cursor-pointer"
+                  className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500 hover:text-stone-800 dark:hover:text-white flex items-center justify-center transition active:scale-95 text-xs font-bold cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -713,7 +714,7 @@ export default function DemoDashboardPage() {
               <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
                 {/* 1. เลือกสาขา */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
                     เลือกสาขา
                   </label>
                   <CustomDropdown
@@ -730,7 +731,7 @@ export default function DemoDashboardPage() {
 
                 {/* 2. เลือกช่าง / ผู้ให้บริการ */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
                     เลือกช่าง / ผู้ให้บริการ
                   </label>
                   <CustomDropdown
@@ -741,14 +742,14 @@ export default function DemoDashboardPage() {
                     className="w-full"
                     options={[
                       { value: 'any', label: 'ช่างท่านใดก็ได้ (เร็วที่สุด)', icon: <Users className="w-4 h-4 text-emerald-600" /> },
-                      { value: 'st1', label: 'ช่างเอก (Master Specialist)', icon: <User className="w-4 h-4 text-slate-400" /> },
+                      { value: 'st1', label: 'ช่างเอก (Master Specialist)', icon: <User className="w-4 h-4 text-stone-400" /> },
                     ]}
                   />
                 </div>
 
                 {/* 3. เลือกบริการ */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
                     เลือกบริการ *
                   </label>
                   <CustomDropdown
@@ -770,7 +771,7 @@ export default function DemoDashboardPage() {
 
                 {/* 4. วันที่ */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
                     วันที่นัดหมาย *
                   </label>
                   <FormattedDateInput
@@ -785,7 +786,7 @@ export default function DemoDashboardPage() {
                 {/* 5. เลือกรอบเวลาว่าง */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <label className="text-xs font-bold text-stone-800 dark:text-stone-200 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>เลือกรอบเวลาว่าง (60 นาที) *</span>
                     </label>
@@ -796,19 +797,19 @@ export default function DemoDashboardPage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto p-1.5 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-slate-950/40 custom-scrollbar">
+                  <div className="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto p-1.5 border border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-950/40 custom-scrollbar">
                     {mockSlots.map((slot) => {
                       const isSelected = selectedSlot === slot.time
                       if (!slot.isAvailable) {
                         return (
                           <div
                             key={slot.time}
-                            className="p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white/40 dark:bg-slate-900/40 text-center opacity-40 cursor-not-allowed select-none flex flex-col items-center justify-center min-h-[48px]"
+                            className="p-2.5 rounded-xl border border-stone-200/60 dark:border-stone-800/60 bg-white/40 dark:bg-stone-900/40 text-center opacity-40 cursor-not-allowed select-none flex flex-col items-center justify-center min-h-[48px]"
                           >
-                            <p className="text-xs font-semibold text-slate-400 dark:text-slate-600 line-through">
+                            <p className="text-xs font-semibold text-stone-400 dark:text-stone-600 line-through">
                               {slot.time}
                             </p>
-                            <p className="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5 truncate max-w-full">
+                            <p className="text-[9px] text-stone-400 dark:text-stone-500 mt-0.5 truncate max-w-full">
                               {slot.reason}
                             </p>
                           </div>
@@ -823,7 +824,7 @@ export default function DemoDashboardPage() {
                           className={`p-2.5 rounded-xl border text-center transition active:scale-95 flex flex-col items-center justify-center min-h-[48px] cursor-pointer ${
                             isSelected
                               ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs font-bold ring-2 ring-emerald-500/20'
-                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30'
+                              : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30'
                           }`}
                         >
                           <span className="text-xs font-semibold">{slot.time}</span>
@@ -835,7 +836,7 @@ export default function DemoDashboardPage() {
 
                 {/* 6. ข้อมูลลูกค้า */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
                     ชื่อลูกค้า *
                   </label>
                   <input
@@ -844,13 +845,13 @@ export default function DemoDashboardPage() {
                     placeholder="เช่น คุณสมศรี (โทรจอง)"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   />
                 </div>
 
                 {/* 7. หมายเหตุ / บันทึกเพิ่มเติม */}
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
                     หมายเหตุ / บันทึกเพิ่มเติม (ถ้ามี)
                   </label>
                   <input
@@ -858,17 +859,17 @@ export default function DemoDashboardPage() {
                     placeholder="เช่น ลูกค้าโทรจอง / หน้าร้าน"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                   />
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-950/60 safe-area-bottom">
+              <div className="flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-stone-100 dark:border-stone-800 shrink-0 bg-stone-50/70 dark:bg-stone-950/60 safe-area-bottom">
                 <button
                   type="button"
                   onClick={() => setIsManualModalOpen(false)}
-                  className="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold active:scale-95 transition cursor-pointer shadow-2xs"
+                  className="px-4 py-2.5 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold active:scale-95 transition cursor-pointer shadow-2xs"
                 >
                   ยกเลิก
                 </button>

@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Sparkles, Zap, Shield, ArrowRight, CreditCard, AlertCircle, X } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { Check, Shield, ArrowRight, CreditCard, AlertCircle, X } from 'lucide-react'
 import { PRICING_PLANS } from '@/lib/stripe'
 import { createStripeCheckoutSessionAction } from '@/app/actions/stripe'
 import { toast } from 'sonner'
@@ -35,7 +34,6 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
     setShowFreeConfirmModal(false)
     setLoadingPlan(planId)
 
-    // 1. Check if LIFF profile is already present
     let lineUserId: string | undefined = undefined
     let lineDisplayName: string | undefined = undefined
     let linePictureUrl: string | undefined = undefined
@@ -50,7 +48,6 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
       }
     } catch { }
 
-    // 2. Check localStorage
     if (!lineUserId) {
       try {
         const cached = localStorage.getItem('qflow_admin_line_profile')
@@ -65,7 +62,6 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
       } catch { }
     }
 
-    // 3. If no LINE profile and creating a new shop, trigger LINE Login first
     if (!lineUserId && !merchantSlug) {
       try {
         const { loginWithLine } = await import('@/lib/liff')
@@ -75,7 +71,7 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
         await loginWithLine(redirectUri)
         return
       } catch {
-        // LIFF login fallback (e.g. dev environment without LIFF ID)
+        // Fallback when LIFF ID is unset in local dev
       }
     }
 
@@ -97,7 +93,6 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
     const isBasicOrFree = planId === 'basic' || planId === 'free'
 
     if (merchantSlug) {
-      // If merchant is updating plan from settings
       toast.success(
         lang === 'th'
           ? `เปลี่ยนเป็นแพ็กเกจ ${PRICING_PLANS[planId].name} สำเร็จแล้ว`
@@ -110,9 +105,8 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
         window.location.assign(res.url)
       }
     } else if (res.url) {
-      // Public user creating new shop
       if (res.simulated || isBasicOrFree) {
-        toast.success(`กำลังพาคุณไปหน้าสร้างร้านพร้อมแพ็กเกจ ${PRICING_PLANS[planId].name}...`)
+        toast.success(`กำลังพาคุณไปหน้าสร้างร้านพร้อมแพ็กเกจ ${PRICING_PLANS[planId].name}`)
         router.push(res.url)
       } else {
         window.location.assign(res.url)
@@ -124,44 +118,51 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
 
   return (
     <div className="w-full space-y-8">
-      <div className="text-center max-w-2xl mx-auto space-y-3">
-        <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          {lang === 'th' ? 'เลือกระดับพลังที่เหมาะกับธุรกิจคุณ' : 'Choose the Perfect Plan for Your Business'}
-        </h2>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 max-w-7xl mx-auto">
+        <div className="space-y-2 max-w-xl">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-stone-900 dark:text-stone-100 tracking-[-0.015em] font-heading leading-[1.25]">
+            {lang === 'th' ? 'แพ็กเกจสำหรับร้านอาบน้ำและโรงแรมสัตว์เลี้ยง' : 'Plans for pet grooming and boarding shops'}
+          </h2>
+          <p className="text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">
+            {lang === 'th'
+              ? 'เริ่มต้นใช้งานฟรีสำหรับร้านขนาดเล็ก หรือขยับแผนเมื่อขยายสาขาและทีมช่าง'
+              : 'Start free for solo groomers or scale as you add branches and sitters.'}
+          </p>
+        </div>
 
-        {/* Billing Cycle Switcher: Monthly vs Yearly */}
-        <div className="pt-2 flex items-center justify-center">
-          <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-2xs">
-            <button
-              type="button"
-              onClick={() => setBillingCycle('monthly')}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer ${billingCycle === 'monthly'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-            >
-              {lang === 'th' ? 'รายเดือน (Monthly)' : 'Monthly'}
-            </button>
+        {/* Billing Cycle Switcher */}
+        <div className="inline-flex items-center p-1 rounded-xl bg-stone-900/5 dark:bg-stone-100/5 border border-stone-900/10 dark:border-stone-100/10 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setBillingCycle('monthly')}
+            className={`h-9 px-4 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
+              billingCycle === 'monthly'
+                ? 'bg-white dark:bg-[#26221E] text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+            }`}
+          >
+            {lang === 'th' ? 'รายเดือน' : 'Monthly'}
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setBillingCycle('yearly')}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer ${billingCycle === 'yearly'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-            >
-              <span>{lang === 'th' ? 'รายปี (Yearly)' : 'Yearly'}</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 text-[10px] font-extrabold animate-pulse">
-                {lang === 'th' ? 'ประหยัด 2 เดือน' : 'Save 17%'}
-              </span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setBillingCycle('yearly')}
+            className={`h-9 flex items-center gap-2 px-4 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
+              billingCycle === 'yearly'
+                ? 'bg-white dark:bg-[#26221E] text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+            }`}
+          >
+            <span>{lang === 'th' ? 'รายปี' : 'Yearly'}</span>
+            <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium tabular-nums">
+              {lang === 'th' ? 'ลด 2 เดือน' : '-17%'}
+            </span>
+          </button>
         </div>
       </div>
 
-      {/* Pricing Grid (4-Tier with Free Plan) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 max-w-7xl mx-auto items-stretch">
+      {/* Pricing Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-7xl mx-auto items-stretch">
         {plans.map((p) => {
           const isPopular = p.popular
           const isCurrent = currentPlan === p.id
@@ -170,78 +171,73 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
           const monthlyEquivalent = billingCycle === 'yearly' ? Math.round(p.priceYearlyTHB / 12) : p.priceTHB
 
           return (
-            <motion.div
+            <div
               key={p.id}
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.2 }}
-              className={`relative flex flex-col justify-between rounded-3xl p-5 sm:p-6 transition-all ${isPopular
-                  ? 'bg-white dark:bg-slate-900 border-2 border-indigo-600 dark:border-indigo-500 shadow-xl shadow-indigo-600/10 ring-2 ring-indigo-500/20'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm'
-                }`}
+              className={`flex flex-col justify-between rounded-2xl p-6 transition-colors duration-150 ${
+                isPopular
+                  ? 'bg-white dark:bg-[#1E1B18] border border-orange-700/50 dark:border-orange-500/50 shadow-sm'
+                  : 'bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10'
+              }`}
             >
-              {isPopular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[10px] font-extrabold rounded-full shadow-md tracking-wider uppercase flex items-center gap-1">
-                  <Zap className="w-3 h-3 fill-current" />
-                  <span>{lang === 'th' ? 'แนะนำ / ยอดนิยม' : 'Most Popular'}</span>
-                </div>
-              )}
-
               <div>
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">{p.name}</h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 min-h-[30px] line-clamp-2">{p.tagline}</p>
+                <div className="flex items-start justify-between gap-2 mb-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-lg font-medium text-stone-900 dark:text-stone-100 font-heading">{p.name}</h3>
+                      {isPopular && (
+                        <span className="text-xs font-medium text-orange-700 dark:text-orange-400">
+                          {lang === 'th' ? 'แนะนำ' : 'Recommended'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed min-h-[36px]">{p.tagline}</p>
                   </div>
                   {isCurrent && (
-                    <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80 rounded-full text-[10px] font-bold shrink-0">
-                      {lang === 'th' ? 'แพ็กเกจปัจจุบัน' : 'Current Plan'}
+                    <span className="text-xs font-medium text-teal-700 dark:text-teal-400 shrink-0">
+                      {lang === 'th' ? 'แผนปัจจุบัน' : 'Active'}
                     </span>
                   )}
                 </div>
 
-                {/* Price Display */}
-                <div className="my-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                {/* Price Block */}
+                <div className="py-4 my-4 border-y border-stone-900/10 dark:border-stone-100/10 space-y-1">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                    <span className="text-3xl font-semibold text-stone-900 dark:text-stone-100 tracking-tight tabular-nums font-heading">
                       {isFree ? (lang === 'th' ? 'ฟรี' : 'Free') : `฿${currentPrice.toLocaleString()}`}
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                      {isFree ? '' : `/${billingCycle === 'yearly' ? (lang === 'th' ? 'ปี' : 'year') : (lang === 'th' ? 'เดือน' : 'month')}`}
-                    </span>
+                    {!isFree && (
+                      <span className="text-xs text-stone-500 dark:text-stone-400">
+                        /{billingCycle === 'yearly' ? (lang === 'th' ? 'ปี' : 'yr') : (lang === 'th' ? 'เดือน' : 'mo')}
+                      </span>
+                    )}
                   </div>
 
-                  {!isFree && billingCycle === 'yearly' && (
-                    <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">
-                      {lang === 'th' ? `เฉลี่ยเพียงเดือนละ ฿${monthlyEquivalent.toLocaleString()}` : `Equivalent to ฿${monthlyEquivalent.toLocaleString()}/mo`}
+                  {!isFree && billingCycle === 'yearly' ? (
+                    <div className="text-xs text-teal-700 dark:text-teal-400 tabular-nums">
+                      {lang === 'th' ? `เฉลี่ย ฿${monthlyEquivalent.toLocaleString()} ต่อเดือน` : `฿${monthlyEquivalent.toLocaleString()}/mo billed yearly`}
                     </div>
-                  )}
-
-                  {isFree && (
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1">
-                      {lang === 'th' ? 'ใช้งานได้ตลอดไป ไม่มีค่าบริการ' : 'Free forever, no credit card needed'}
+                  ) : isFree ? (
+                    <div className="text-xs text-stone-500 dark:text-stone-400">
+                      {lang === 'th' ? 'ไม่จำกัดระยะเวลา ไม่ต้องผูกบัตร' : 'Free forever, no card required'}
                     </div>
-                  )}
+                  ) : null}
 
-                  <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold mt-1.5 flex items-center gap-1 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
-                    <Zap className="w-3.5 h-3.5 text-amber-500" />
-                    <span>{lang === 'th' ? `โควตา ${p.quota.toLocaleString()} คิว/เดือน` : `${p.quota.toLocaleString()} queues/mo`}</span>
+                  <div className="text-xs text-stone-600 dark:text-stone-300 pt-2 tabular-nums">
+                    {lang === 'th' ? `โควตา ${p.quota.toLocaleString()} คิวต่อเดือน` : `${p.quota.toLocaleString()} bookings/month`}
                   </div>
                 </div>
 
                 {/* Features List */}
-                <div className="space-y-2 mb-6 text-xs text-slate-700 dark:text-slate-300">
+                <ul className="space-y-2.5 mb-6 text-sm text-stone-600 dark:text-stone-300">
                   {p.features.map((feat, idx) => (
-                    <div key={idx} className="flex items-start gap-2">
-                      <div className={`mt-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 ${isPopular
-                          ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400'
-                          : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
-                        }`}>
-                        <Check className="w-2.5 h-2.5 stroke-[3]" />
-                      </div>
-                      <span className="leading-tight text-[11px]">{feat}</span>
-                    </div>
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="w-4 h-4 flex items-center justify-center shrink-0 mt-0.5 text-stone-500 dark:text-stone-400">
+                        <Check className="w-4 h-4" strokeWidth={1.5} />
+                      </span>
+                      <span className="leading-relaxed">{feat}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
 
               {/* Action CTA */}
@@ -249,118 +245,115 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
                 {isCurrent ? (
                   <button
                     disabled
-                    className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 font-bold text-xs cursor-default flex items-center justify-center gap-1.5"
+                    className="w-full h-11 rounded-lg bg-stone-900/5 dark:bg-stone-100/5 text-stone-400 dark:text-stone-500 font-medium text-xs cursor-default flex items-center justify-center gap-2"
                   >
-                    <Check className="w-4 h-4" />
-                    <span>{lang === 'th' ? 'ใช้งานแพ็กเกจนี้อยู่' : 'Active Plan'}</span>
+                    <Check className="w-4 h-4" strokeWidth={1.5} />
+                    <span>{lang === 'th' ? 'ใช้งานแพ็กเกจนี้อยู่' : 'Active plan'}</span>
                   </button>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => handleSelectPlan(p.id)}
                     disabled={loadingPlan !== null}
-                    className={`w-full py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-md active:scale-98 cursor-pointer ${isPopular
-                        ? 'bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white shadow-indigo-600/20'
-                        : 'bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900'
-                      } disabled:opacity-50`}
+                    className={`w-full h-11 rounded-lg font-medium text-xs flex items-center justify-center gap-2 transition-colors duration-150 active:scale-[0.99] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 ${
+                      isPopular
+                        ? 'bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white'
+                        : 'bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-stone-900'
+                    } disabled:opacity-50`}
                   >
                     {loadingPlan === p.id ? (
                       <span>{t('loading')}</span>
                     ) : (
                       <>
-                        {isFree ? <Sparkles className="w-3.5 h-3.5" /> : <CreditCard className="w-3.5 h-3.5" />}
+                        {!isFree && <CreditCard className="w-4 h-4" strokeWidth={1.5} />}
                         <span>
                           {merchantSlug
                             ? (isFree
-                              ? (lang === 'th' ? 'เปลี่ยนเป็นแพ็กเกจฟรี' : 'Switch to Free')
+                              ? (lang === 'th' ? 'เปลี่ยนเป็นแพ็กเกจฟรี' : 'Switch to free')
                               : (lang === 'th' ? `อัปเกรดเป็น ${p.name}` : `Upgrade to ${p.name}`))
                             : (isFree
-                              ? (lang === 'th' ? 'เริ่มใช้งานฟรี' : 'Start Free')
+                              ? (lang === 'th' ? 'เริ่มใช้งานฟรี' : 'Start free')
                               : (lang === 'th' ? `เลือก ${p.name}` : `Choose ${p.name}`))}
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                       </>
                     )}
                   </button>
                 )}
               </div>
-            </motion.div>
+            </div>
           )
         })}
       </div>
 
-      <div className="text-center pt-2">
-        <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1.5">
-          <Shield className="w-3.5 h-3.5 text-emerald-500" />
-          <span>{lang === 'th' ? 'ชำระเงินรายเดือนปลอดภัย • รองรับบัตรเครดิต/เดบิต ทุกธนาคาร • ยกเลิกได้ตลอดเวลา' : 'Secured monthly billing via Stripe • Credit/Debit Cards accepted • Cancel anytime'}</span>
-        </p>
+      <div className="pt-2 flex items-center justify-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+        <Shield className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+        <span>
+          {lang === 'th'
+            ? 'ชำระเงินผ่าน Stripe รองรับบัตรเครดิตและเดบิต ยกเลิกได้ตลอดเวลา'
+            : 'Billed securely via Stripe. Cancel anytime.'}
+        </span>
       </div>
 
       {/* Confirmation Modal for Free Plan */}
-      <AnimatePresence>
-        {showFreeConfirmModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ duration: 0.2 }}
-              className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 relative"
+      {showFreeConfirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="max-w-md w-full bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl p-6 shadow-xl space-y-4 relative">
+            <button
+              type="button"
+              aria-label={lang === 'th' ? 'ปิดหน้าต่าง' : 'Close dialog'}
+              onClick={() => setShowFreeConfirmModal(false)}
+              className="absolute top-4 right-4 p-2 rounded-lg text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 transition-colors cursor-pointer"
             >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+
+            <div className="w-10 h-10 rounded-lg bg-stone-900/5 dark:bg-stone-100/5 text-stone-700 dark:text-stone-300 flex items-center justify-center">
+              <AlertCircle className="w-4 h-4" strokeWidth={1.5} />
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-base font-medium text-stone-900 dark:text-stone-100 font-display">
+                {lang === 'th' ? 'ยืนยันการเลือกแพ็กเกจ PawStay Basic' : 'Confirm PawStay Basic selection'}
+              </h3>
+              <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                {lang === 'th'
+                  ? 'แพ็กเกจฟรีรองรับ 30 คิวต่อเดือน, 1 ร้านค้า, 1 สาขา และ 1 ช่างอาบน้ำหรือพี่เลี้ยง'
+                  : 'The free plan includes 30 bookings per month, 1 shop, 1 branch, and 1 groomer or sitter.'}
+              </p>
+            </div>
+
+            <div className="p-4 bg-[#FAF7F2] dark:bg-[#161412] rounded-xl border border-stone-900/10 dark:border-stone-100/10 text-xs space-y-2 text-stone-700 dark:text-stone-300">
+              <div className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" strokeWidth={1.5} />
+                <span className="tabular-nums">โควตา 30 คิวต่อเดือน ไม่มีค่าบริการรายเดือน</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" strokeWidth={1.5} />
+                <span>1 ร้านเพ็ทแคร์ • 1 สาขา • 1 ช่างอาบน้ำ/พี่เลี้ยง</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setShowFreeConfirmModal(false)}
-                className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                className="w-full h-11 rounded-lg bg-stone-900/5 dark:bg-stone-100/5 hover:bg-stone-900/10 dark:hover:bg-stone-100/10 text-stone-700 dark:text-stone-300 font-medium text-xs transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                {lang === 'th' ? 'ยกเลิก' : 'Cancel'}
               </button>
-
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
-                <AlertCircle className="w-6 h-6" />
-              </div>
-
-              <div className="text-center space-y-1.5">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {lang === 'th' ? 'ยืนยันการเลือกแพ็กเกจ QFlow Basic?' : 'Confirm QFlow Basic Selection?'}
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {lang === 'th'
-                    ? 'แพ็กเกจ QFlow Basic (ฟรี) จะรองรับโควตา 30 คิว/เดือน, 1 ร้านค้า, 1 สาขา และ 1 ผู้ให้บริการ คุณต้องการดำเนินการต่อหรือไม่?'
-                    : 'The QFlow Basic Plan includes 30 bookings/month, 1 shop, 1 branch, and 1 staff member. Do you wish to proceed?'}
-                </p>
-              </div>
-
-              <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs space-y-1.5 text-slate-600 dark:text-slate-400">
-                <div className="flex items-center gap-2">
-                  <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>โควตารองรับ 30 คิว/เดือน (ฟรีตลอดไป)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>1 ร้านค้า • 1 สาขา • 1 ผู้ให้บริการ</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowFreeConfirmModal(false)}
-                  className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
-                >
-                  {lang === 'th' ? 'ยกเลิก' : 'Cancel'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeSelectPlan('basic')}
-                  disabled={loadingPlan !== null}
-                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs transition shadow-md cursor-pointer disabled:opacity-50"
-                >
-                  {lang === 'th' ? 'ยืนยันเลือกแพ็กเกจ Basic' : 'Confirm Basic Plan'}
-                </button>
-              </div>
-            </motion.div>
+              <button
+                type="button"
+                onClick={() => executeSelectPlan('basic')}
+                disabled={loadingPlan !== null}
+                className="w-full h-11 rounded-lg bg-orange-700 hover:bg-orange-800 text-white font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {lang === 'th' ? 'ยืนยันแพ็กเกจ Basic' : 'Confirm Basic plan'}
+              </button>
+            </div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   )
 }

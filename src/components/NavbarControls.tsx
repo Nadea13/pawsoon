@@ -9,15 +9,15 @@ export function NavbarControls() {
   const { lang, toggleLang } = useLanguage()
 
   return (
-    <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-1 rounded-xl shadow-xs">
+    <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-900/80 border border-stone-200 dark:border-stone-800 p-1 rounded-xl shadow-xs">
       {/* Language Switcher */}
       <button
         onClick={toggleLang}
         type="button"
         aria-label="Toggle language"
-        className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+        className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800 transition"
       >
-        <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+        <Globe className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
         <span>{lang === 'th' ? 'TH' : 'EN'}</span>
       </button>
 
@@ -26,12 +26,12 @@ export function NavbarControls() {
         onClick={toggleTheme}
         type="button"
         aria-label="Toggle theme"
-        className="p-1.5 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition"
+        className="p-1.5 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-800 rounded-lg transition"
       >
         {theme === 'dark' ? (
           <Sun className="w-3.5 h-3.5 text-amber-400" />
         ) : (
-          <Moon className="w-3.5 h-3.5 text-indigo-600" />
+          <Moon className="w-3.5 h-3.5 text-orange-600" />
         )}
       </button>
     </div>

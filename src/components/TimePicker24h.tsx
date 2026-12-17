@@ -172,17 +172,17 @@ export function TimePicker24h({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs group ${
+        className={`w-full flex items-center justify-between px-3 py-2 bg-stone-50 hover:bg-stone-100 dark:bg-stone-950 dark:hover:bg-stone-900 border rounded-xl text-xs font-mono font-bold text-stone-900 dark:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs group ${
           isOpen
-            ? 'border-indigo-500 ring-2 ring-indigo-500/20'
-            : 'border-slate-300 dark:border-slate-800'
+            ? 'border-orange-500 ring-2 ring-orange-500/20'
+            : 'border-stone-300 dark:border-stone-800'
         }`}
       >
         <div className="flex items-center gap-2">
-          <Clock className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors" />
+          <Clock className="w-3.5 h-3.5 text-stone-400 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors" />
           <span className="tracking-wide text-xs">{normalizedValue}</span>
         </div>
-        <span className="text-[10px] font-sans text-slate-400 dark:text-slate-500 font-semibold">
+        <span className="text-[10px] font-sans text-stone-400 dark:text-stone-500 font-semibold">
           น.
         </span>
       </button>
@@ -197,33 +197,33 @@ export function TimePicker24h({
             transition={{ duration: 0.15, ease: 'easeOut' }}
             className={`absolute ${
               align === 'right' ? 'right-0' : 'left-0'
-            } top-full mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 p-3 overflow-hidden select-none`}
+            } top-full mt-1.5 w-64 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl z-50 p-3 overflow-hidden select-none`}
           >
             {/* Header / Current Time Preview */}
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-              <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-stone-100 dark:border-stone-800">
+              <div className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
                 <span>เลือกเวลา (24 ชั่วโมง)</span>
               </div>
-              <div className="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-800/80 rounded-lg text-xs font-mono font-extrabold text-indigo-600 dark:text-indigo-300">
+              <div className="px-2.5 py-1 bg-orange-50 dark:bg-orange-950/80 border border-orange-200 dark:border-orange-800/80 rounded-lg text-xs font-mono font-extrabold text-orange-600 dark:text-orange-300">
                 {selectedH}:{selectedM} น.
               </div>
             </div>
 
             {/* Column Headers */}
-            <div className="grid grid-cols-2 text-center text-[10px] font-bold text-slate-400 dark:text-slate-500 mb-1.5 uppercase tracking-wider">
+            <div className="grid grid-cols-2 text-center text-[10px] font-bold text-stone-400 dark:text-stone-500 mb-1.5 uppercase tracking-wider">
               <span>ชั่วโมง</span>
               <span>นาที</span>
             </div>
 
             {/* Dual Scroll Wheel Area */}
             <div
-              className="relative grid grid-cols-2 gap-2 overflow-hidden rounded-xl bg-slate-50/50 dark:bg-slate-950/40"
+              className="relative grid grid-cols-2 gap-2 overflow-hidden rounded-xl bg-stone-50/50 dark:bg-stone-950/40"
               style={{ height: `${CONTAINER_HEIGHT}px` }}
             >
               {/* Highlight selection bar in center */}
               <div
-                className="absolute left-1 right-1 pointer-events-none rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/70 z-0 shadow-2xs"
+                className="absolute left-1 right-1 pointer-events-none rounded-xl bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/70 z-0 shadow-2xs"
                 style={{
                   top: `${PADDING_OFFSET}px`,
                   height: `${ITEM_HEIGHT}px`,
@@ -234,7 +234,7 @@ export function TimePicker24h({
               <div
                 ref={hourScrollRef}
                 onScroll={handleHourScroll}
-                className="relative z-10 overflow-y-auto pr-1 border-r border-slate-100 dark:border-slate-800/80 snap-y snap-mandatory"
+                className="relative z-10 overflow-y-auto pr-1 border-r border-stone-100 dark:border-stone-800/80 snap-y snap-mandatory"
                 style={{
                   paddingTop: `${PADDING_OFFSET}px`,
                   paddingBottom: `${PADDING_OFFSET}px`,
@@ -252,8 +252,8 @@ export function TimePicker24h({
                       style={{ height: `${ITEM_HEIGHT}px` }}
                       className={`w-full flex items-center justify-center text-xs font-mono transition-all duration-150 snap-center cursor-pointer ${
                         isSelected
-                          ? 'text-indigo-600 dark:text-indigo-400 font-extrabold text-sm scale-110'
-                          : 'text-slate-400 dark:text-slate-500 font-medium hover:text-slate-800 dark:hover:text-slate-200'
+                          ? 'text-orange-600 dark:text-orange-400 font-extrabold text-sm scale-110'
+                          : 'text-stone-400 dark:text-stone-500 font-medium hover:text-stone-800 dark:hover:text-stone-200'
                       }`}
                     >
                       {h}
@@ -284,8 +284,8 @@ export function TimePicker24h({
                       style={{ height: `${ITEM_HEIGHT}px` }}
                       className={`w-full flex items-center justify-center text-xs font-mono transition-all duration-150 snap-center cursor-pointer ${
                         isSelected
-                          ? 'text-indigo-600 dark:text-indigo-400 font-extrabold text-sm scale-110'
-                          : 'text-slate-400 dark:text-slate-500 font-medium hover:text-slate-800 dark:hover:text-slate-200'
+                          ? 'text-orange-600 dark:text-orange-400 font-extrabold text-sm scale-110'
+                          : 'text-stone-400 dark:text-stone-500 font-medium hover:text-stone-800 dark:hover:text-stone-200'
                       }`}
                     >
                       {m}
@@ -296,14 +296,14 @@ export function TimePicker24h({
             </div>
 
             {/* Footer Confirm Action */}
-            <div className="pt-2 mt-2 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <div className="pt-2 mt-2 border-t border-stone-100 dark:border-stone-800 flex justify-end">
               <button
                 type="button"
                 onClick={() => {
                   onChange(`${selectedH}:${selectedM}`)
                   setIsOpen(false)
                 }}
-                className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white rounded-xl text-xs font-bold transition active:scale-98 cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                className="w-full py-2 bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition active:scale-98 cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>ตกลง ({selectedH}:{selectedM} น.)</span>

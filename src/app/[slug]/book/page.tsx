@@ -286,9 +286,9 @@ export default function BookingPage({ params }: PageProps) {
 
   if (loadingShop) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
-          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
+        <div className="flex flex-col items-center gap-3 text-stone-500 dark:text-stone-400">
+          <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-sm">{t('loading')}</p>
         </div>
       </div>
@@ -297,11 +297,11 @@ export default function BookingPage({ params }: PageProps) {
 
   if (!merchant) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 text-center">
-        <div className="max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-xs">
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4 text-center">
+        <div className="max-w-md bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 shadow-xs">
           <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white mb-1">ไม่พบร้านค้านี้</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
+          <h1 className="text-xl font-bold text-stone-900 dark:text-white mb-1">ไม่พบร้านค้านี้</h1>
+          <p className="text-xs text-stone-500 dark:text-stone-400 mb-6">
             Shop not found or inactive.
           </p>
         </div>
@@ -310,9 +310,9 @@ export default function BookingPage({ params }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-primary/10 text-slate-900 dark:text-slate-100 flex flex-col font-sans antialiased">
+    <div className="min-h-screen bg-primary/10 text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
       <nav
-        className={`w-full sticky top-0 z-40 bg-[#e7e8fa] dark:bg-[#0c102d] transition-all duration-200 ${
+        className={`w-full sticky top-0 z-40 bg-[#FFF3E6] dark:bg-[#1E1916] transition-all duration-200 ${
           isScrolled
             ? 'border-b border-primary/20 shadow-xs'
             : 'border-b border-transparent shadow-none'
@@ -324,27 +324,23 @@ export default function BookingPage({ params }: PageProps) {
               <button
                 type="button"
                 onClick={() => setStep((s) => (s - 1) as 1 | 2)}
-                className="w-9 h-9 rounded-xl bg-white/60 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-white flex items-center justify-center transition active:scale-95 shrink-0 backdrop-blur-md border border-slate-200/60 dark:border-slate-700/60 shadow-xs"
+                className="w-9 h-9 rounded-xl bg-white/60 dark:bg-stone-800/60 hover:bg-white dark:hover:bg-stone-800 text-stone-700 dark:text-white flex items-center justify-center transition active:scale-95 shrink-0 backdrop-blur-md border border-stone-200/60 dark:border-stone-700/60 shadow-xs"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
             ) : (
-              <Link href="/" className="w-9 h-9 text-primary shrink-0 transition-transform active:scale-95">
-                <QFlowLogo className="w-full h-full" />
+              <Link href="/" className="shrink-0 transition-transform active:scale-95">
+                <QFlowLogo size="sm" />
               </Link>
             )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight">
-                  QFlow
-                </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-bold">
-                  Queue
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
+            <div className="min-w-0 flex items-center gap-1.5">
+              <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 truncate">
                 {merchant.name}
-              </p>
+              </span>
+              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-semibold shrink-0">
+                Pet Care
+              </span>
             </div>
           </div>
 
@@ -368,13 +364,13 @@ export default function BookingPage({ params }: PageProps) {
                         if (searchError) setSearchError(null)
                       }}
                       placeholder="ค้นหาคิว (เบอร์โทร/#รหัส)..."
-                      className="w-full h-9 pl-3.5 pr-8 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 shadow-xs box-border transition"
+                      className="w-full h-9 pl-3.5 pr-8 bg-white/90 dark:bg-stone-800/90 backdrop-blur-md border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 shadow-xs box-border transition"
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -397,7 +393,7 @@ export default function BookingPage({ params }: PageProps) {
                   className={`w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-95 shrink-0 backdrop-blur-md border shadow-xs cursor-pointer ${
                     isSearchOpen
                       ? 'bg-primary text-white border-primary shadow-primary/20'
-                      : 'bg-white/60 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-white border-slate-200/60 dark:border-slate-700/60'
+                      : 'bg-white/60 dark:bg-stone-800/60 hover:bg-white dark:hover:bg-stone-800 text-stone-700 dark:text-white border-stone-200/60 dark:border-stone-700/60'
                   }`}
                 >
                   {isSearching ? (
@@ -424,7 +420,7 @@ export default function BookingPage({ params }: PageProps) {
             >
               <form onSubmit={handleSearchQueue} className="relative w-full flex items-center gap-2">
                 <div className="relative grow h-10 flex items-center">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
@@ -434,13 +430,13 @@ export default function BookingPage({ params }: PageProps) {
                       if (searchError) setSearchError(null)
                     }}
                     placeholder="ค้นหาคิวของคุณ (เบอร์โทร หรือ รหัสคิว #...)"
-                    className="w-full h-10 pl-9 pr-8 bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 shadow-xs transition"
+                    className="w-full h-10 pl-9 pr-8 bg-white/95 dark:bg-stone-800/95 backdrop-blur-md border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 shadow-xs transition"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-0.5 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -471,17 +467,17 @@ export default function BookingPage({ params }: PageProps) {
             <img
               src={resolveMediaUrl(merchant.logo_url) || ''}
               alt={merchant.name}
-              className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover shadow-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md"
+              className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover shadow-xl border border-stone-200 dark:border-stone-700 bg-white/80 dark:bg-stone-800/80 backdrop-blur-md"
             />
           ) : (
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-slate-200 dark:border-slate-700 shadow-xl flex items-center justify-center text-primary">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/80 dark:bg-stone-800/80 backdrop-blur-md border border-stone-200 dark:border-stone-700 shadow-xl flex items-center justify-center text-primary">
               <Store className="w-12 h-12" />
             </div>
           )}
-          <h2 className="mt-3.5 text-lg sm:text-xl font-black text-slate-900 dark:text-white drop-shadow-xs text-center px-4 tracking-tight">
+          <h2 className="mt-3.5 text-lg sm:text-xl font-black text-stone-900 dark:text-white drop-shadow-xs text-center px-4 tracking-tight">
             {merchant.name}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 text-center">
+          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 text-center">
             {merchant.open_time.slice(0, 5)} - {merchant.close_time.slice(0, 5)} น.
           </p>
         </div>
@@ -506,15 +502,15 @@ export default function BookingPage({ params }: PageProps) {
             damping: 28,
             stiffness: 280,
           }}
-          className="w-full max-w-md bg-white dark:bg-slate-900 border-t sm:border border-slate-200/90 dark:border-slate-800 rounded-t-[2.5rem] sm:rounded-3xl shadow-2xl h-[90vh] sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden will-change-transform z-10"
+          className="w-full max-w-md bg-white dark:bg-stone-900 border-t sm:border border-stone-200/90 dark:border-stone-800 rounded-t-[2.5rem] sm:rounded-3xl shadow-2xl h-[90vh] sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden will-change-transform z-10"
         >
           {/* Mobile Pull Indicator / Drag Handle */}
           <div
             onClick={() => setIsCollapsed(!isCollapsed)}
             className="flex flex-col items-center justify-center pt-3 pb-2 shrink-0 cursor-grab active:cursor-grabbing select-none group"
           >
-            <div className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full group-hover:bg-indigo-500 transition-colors" />
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 font-medium sm:hidden">
+            <div className="w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full group-hover:bg-orange-500 transition-colors" />
+            <span className="text-[10px] text-stone-400 dark:text-stone-500 mt-1 font-medium sm:hidden">
               {isCollapsed ? 'แตะหรือลากขึ้นเพื่อเปิด' : 'ลากลงหรือแตะเพื่อพับ'}
             </span>
           </div>
@@ -527,9 +523,9 @@ export default function BookingPage({ params }: PageProps) {
           <div className="space-y-2.5 pt-1">
             {/* Search Results Display */}
             {searchResults !== null && (
-              <div className="bg-slate-50 dark:bg-slate-850/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2.5 shadow-2xs">
+              <div className="bg-stone-50 dark:bg-stone-850/80 border border-stone-200 dark:border-stone-800 rounded-2xl p-3.5 space-y-2.5 shadow-2xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
                     <Ticket className="w-3.5 h-3.5 text-primary" />
                     <span>ผลการค้นหาคิว ({searchResults.length})</span>
                   </span>
@@ -539,15 +535,15 @@ export default function BookingPage({ params }: PageProps) {
                       setSearchResults(null)
                       setSearchError(null)
                     }}
-                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 cursor-pointer"
+                    className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-0.5 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
                 {searchResults.length === 0 ? (
-                  <div className="text-center py-3 text-xs text-slate-500 dark:text-slate-400">
-                    <p className="font-semibold text-slate-700 dark:text-slate-300">ไม่พบคิวที่ตรงกับข้อมูล</p>
+                  <div className="text-center py-3 text-xs text-stone-500 dark:text-stone-400">
+                    <p className="font-semibold text-stone-700 dark:text-stone-300">ไม่พบคิวที่ตรงกับข้อมูล</p>
                     <p className="text-[11px] mt-0.5">กรุณาตรวจสอบเบอร์โทรศัพท์หรือรหัสคิวอีกครั้ง</p>
                   </div>
                 ) : (
@@ -561,7 +557,7 @@ export default function BookingPage({ params }: PageProps) {
                       return (
                         <div
                           key={b.id}
-                          className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3 shadow-2xs"
+                          className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-xl p-3 flex items-center justify-between gap-3 shadow-2xs"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
@@ -580,10 +576,10 @@ export default function BookingPage({ params }: PageProps) {
                                 {isCompleted ? 'เสร็จสิ้น' : isConfirmed ? 'ยืนยันแล้ว' : isCancelled ? 'ยกเลิก' : 'รอชำระ'}
                               </span>
                             </div>
-                            <div className="font-bold text-xs text-slate-900 dark:text-white truncate mt-1">
+                            <div className="font-bold text-xs text-stone-900 dark:text-white truncate mt-1">
                               {b.services?.title || 'บริการ'}
                             </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                               📅 {formatBangkokDateTime(startTime)} น.
                             </div>
                           </div>
@@ -624,18 +620,18 @@ export default function BookingPage({ params }: PageProps) {
         {/* Progress Bar & Step Subtitle */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold">
-            <span className="text-slate-800 dark:text-slate-200">
+            <span className="text-stone-800 dark:text-stone-200">
               {step === 1 && t('step1Title')}
               {step === 2 && t('step2Title')}
               {step === 3 && t('step3Title')}
             </span>
-            <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+            <span className="text-[11px] font-bold text-orange-600 dark:text-orange-400">
               {t('stepOf', { step })}
             </span>
           </div>
-          <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+          <div className="w-full bg-stone-100 dark:bg-stone-800 h-1.5 rounded-full overflow-hidden">
             <div
-              className="bg-indigo-600 dark:bg-indigo-500 h-full rounded-full transition-all duration-300"
+              className="bg-orange-600 dark:bg-orange-500 h-full rounded-full transition-all duration-300"
               style={{ width: `${(step / 3) * 100}%` }}
             />
           </div>
@@ -656,9 +652,9 @@ export default function BookingPage({ params }: PageProps) {
               >
                 {/* Branch Selector (Directly from branches table) */}
                 {branches.length > 0 && (
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
-                    <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
+                    <label className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
                       <span>{t('selectBranch')}</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -673,12 +669,12 @@ export default function BookingPage({ params }: PageProps) {
                               setSelectedStaff(null)
                             }}
                             className={`p-2.5 rounded-xl border text-left text-xs transition active:scale-98 ${isSel
-                                ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 font-bold text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500'
-                                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                                ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/40 font-bold text-orange-700 dark:text-orange-300 ring-1 ring-orange-500'
+                                : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-300'
                               }`}
                           >
                             <div className="font-semibold">{b.name}</div>
-                            {b.address && <div className="text-[10px] text-slate-400 mt-0.5 truncate">{b.address}</div>}
+                            {b.address && <div className="text-[10px] text-stone-400 mt-0.5 truncate">{b.address}</div>}
                           </button>
                         )
                       })}
@@ -688,9 +684,9 @@ export default function BookingPage({ params }: PageProps) {
 
                 {/* Staff / Provider Selector (if staff exist) */}
                 {staffList.length > 0 && (
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
-                    <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                  <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
+                    <label className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
                       <span>{t('selectStaff')}</span>
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -698,8 +694,8 @@ export default function BookingPage({ params }: PageProps) {
                         type="button"
                         onClick={() => setSelectedStaff(null)}
                         className={`p-2.5 rounded-xl border text-center text-xs transition active:scale-98 flex flex-col items-center justify-center min-h-[52px] ${selectedStaff === null
-                            ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 font-bold text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500'
-                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                            ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/40 font-bold text-orange-700 dark:text-orange-300 ring-1 ring-orange-500'
+                            : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-300'
                           }`}
                       >
                         <Sparkles className="w-4 h-4 text-amber-500 mb-1" />
@@ -715,17 +711,17 @@ export default function BookingPage({ params }: PageProps) {
                               type="button"
                               onClick={() => setSelectedStaff(stf)}
                               className={`p-2 rounded-xl border text-center text-xs transition active:scale-98 flex flex-col items-center justify-center min-h-[52px] ${isSel
-                                  ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 font-bold text-indigo-700 dark:text-indigo-300 ring-1 ring-indigo-500'
-                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                                  ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/40 font-bold text-orange-700 dark:text-orange-300 ring-1 ring-orange-500'
+                                  : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-300'
                                 }`}
                             >
-                              <div className="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 font-bold flex items-center justify-center text-[10px] mb-1">
+                              <div className="w-7 h-7 rounded-full bg-orange-100 dark:bg-orange-900/60 text-orange-600 dark:text-orange-300 font-bold flex items-center justify-center text-[10px] mb-1">
                                 {stf.nickname ? stf.nickname.charAt(0) : stf.name.charAt(0)}
                               </div>
                               <span className="font-semibold truncate max-w-full">
                                 {stf.nickname || stf.name}
                               </span>
-                              <span className="text-[9px] text-slate-400 truncate max-w-full">
+                              <span className="text-[9px] text-stone-400 truncate max-w-full">
                                 {stf.role_title || 'ช่าง'}
                               </span>
                             </button>
@@ -737,7 +733,7 @@ export default function BookingPage({ params }: PageProps) {
 
                 {/* Service list (filtered by selected staff if any) */}
                 <div className="space-y-3">
-                  <label className="text-xs font-bold text-slate-900 dark:text-white block px-1">
+                  <label className="text-xs font-bold text-stone-900 dark:text-white block px-1">
                     {t('selectService')} ({
                       services.filter((s) => {
                         if (!selectedStaff) return true
@@ -762,34 +758,34 @@ export default function BookingPage({ params }: PageProps) {
                             setStep(2)
                           }}
                           className={`p-4 rounded-2xl border transition-all cursor-pointer relative active:scale-[0.99] ${isSelected
-                              ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-500 ring-1 ring-indigo-500'
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-2xs'
+                              ? 'bg-orange-50/70 dark:bg-orange-950/40 border-orange-500 ring-1 ring-orange-500'
+                              : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 shadow-2xs'
                             }`}
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
-                                <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                                <h3 className="font-bold text-stone-900 dark:text-white text-base">
                                   {service.title}
                                 </h3>
                                 {isSelected && (
-                                  <span className="w-5 h-5 rounded-full bg-indigo-600 dark:bg-indigo-500 text-white flex items-center justify-center">
+                                  <span className="w-5 h-5 rounded-full bg-orange-600 dark:bg-orange-500 text-white flex items-center justify-center">
                                     <Check className="w-3 h-3 stroke-[3]" />
                                   </span>
                                 )}
                               </div>
                               {service.description && (
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
                                   {service.description}
                                 </p>
                               )}
 
                               <div className="flex items-center gap-3 mt-3 text-xs">
-                                <span className="flex items-center gap-1 text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800/60 font-semibold">
+                                <span className="flex items-center gap-1 text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/60 px-2 py-0.5 rounded-md border border-orange-200 dark:border-orange-800/60 font-semibold">
                                   <Clock className="w-3 h-3" />
                                   {service.duration_min} {t('minutes')}
                                 </span>
-                                <span className="font-bold text-slate-800 dark:text-slate-200">
+                                <span className="font-bold text-stone-800 dark:text-stone-200">
                                   ฿{Number(service.price).toLocaleString()}
                                 </span>
                                 <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -798,7 +794,7 @@ export default function BookingPage({ params }: PageProps) {
                               </div>
                             </div>
 
-                            <div className="self-center text-slate-400 dark:text-slate-500">
+                            <div className="self-center text-stone-400 dark:text-stone-500">
                               <ChevronRight className="w-5 h-5" />
                             </div>
                           </div>
@@ -820,14 +816,14 @@ export default function BookingPage({ params }: PageProps) {
                 className="space-y-5"
               >
                 {/* Selected Service Recap */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex items-center justify-between shadow-2xs">
+                <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3 flex items-center justify-between shadow-2xs">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-indigo-600 dark:text-indigo-400 tracking-wider">
+                    <span className="text-[10px] uppercase font-bold text-orange-600 dark:text-orange-400 tracking-wider">
                       {t('selectedService')}
                     </span>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">{selectedService.title}</p>
+                    <p className="text-sm font-bold text-stone-900 dark:text-white">{selectedService.title}</p>
                     {(selectedBranch || selectedStaff) && (
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                         {selectedBranch ? `สาขา: ${selectedBranch.name}` : ''}
                         {selectedBranch && selectedStaff ? ' • ' : ''}
                         {selectedStaff ? `ช่าง: ${selectedStaff.nickname || selectedStaff.name}` : ''}
@@ -836,7 +832,7 @@ export default function BookingPage({ params }: PageProps) {
                   </div>
                   <button
                     onClick={() => setStep(1)}
-                    className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                    className="text-xs text-orange-600 dark:text-orange-400 hover:underline font-semibold"
                   >
                     {t('change')}
                   </button>
@@ -844,7 +840,7 @@ export default function BookingPage({ params }: PageProps) {
 
                 {/* Interactive Month & Date Calendar */}
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2">
+                  <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-2">
                     {t('selectDate')}
                   </label>
                   <BookingCalendar
@@ -858,11 +854,11 @@ export default function BookingPage({ params }: PageProps) {
                 {/* Time Slot Picker */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                       {t('selectTimeSlot')} ({selectedService.duration_min} {t('minutes')})
                     </label>
                     {loadingSlots && (
-                      <span className="text-[11px] text-indigo-600 dark:text-indigo-400 animate-pulse font-medium">
+                      <span className="text-[11px] text-orange-600 dark:text-orange-400 animate-pulse font-medium">
                         {t('calculatingSlots')}
                       </span>
                     )}
@@ -871,15 +867,15 @@ export default function BookingPage({ params }: PageProps) {
                   {loadingSlots ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {[1, 2, 3, 4, 5, 6].map((i) => (
-                        <div key={i} className="h-11 bg-slate-200 dark:bg-slate-900 rounded-xl animate-pulse" />
+                        <div key={i} className="h-11 bg-stone-200 dark:bg-stone-900 rounded-xl animate-pulse" />
                       ))}
                     </div>
                   ) : slots.length === 0 ? (
-                    <div className="p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{t('noAvailableSlots')}</p>
+                    <div className="p-8 text-center bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl">
+                      <p className="text-xs text-stone-500 dark:text-stone-400">{t('noAvailableSlots')}</p>
                     </div>
                   ) : (
-                    <div className="p-2 sm:p-3 border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-slate-950/40">
+                    <div className="p-2 sm:p-3 border border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-950/40">
                       <SegmentedTimeSlotPicker
                         slots={slots}
                         selectedSlot={selectedSlot}
@@ -896,7 +892,7 @@ export default function BookingPage({ params }: PageProps) {
                 <button
                   disabled={!selectedSlot}
                   onClick={() => setStep(3)}
-                  className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition disabled:opacity-40 active:scale-98"
+                  className="w-full py-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-semibold text-sm shadow-md shadow-orange-600/20 flex items-center justify-center gap-2 transition disabled:opacity-40 active:scale-98"
                 >
                   <span>{t('nextCustomerInfo')}</span>
                   <ChevronRight className="w-4 h-4" />
@@ -916,39 +912,39 @@ export default function BookingPage({ params }: PageProps) {
                 className="space-y-4"
               >
                 {/* Booking Summary Box */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
-                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
+                <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
+                  <div className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-1">
                     {t('bookingSummary')}
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-600 dark:text-slate-400">{t('service')}:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{selectedService.title}</span>
+                    <span className="text-stone-600 dark:text-stone-400">{t('service')}:</span>
+                    <span className="font-bold text-stone-900 dark:text-white">{selectedService.title}</span>
                   </div>
                   {selectedBranch && (
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-600 dark:text-slate-400">{t('selectBranch')}:</span>
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">{selectedBranch.name}</span>
+                      <span className="text-stone-600 dark:text-stone-400">{t('selectBranch')}:</span>
+                      <span className="font-semibold text-stone-800 dark:text-stone-200">{selectedBranch.name}</span>
                     </div>
                   )}
                   {selectedStaff && (
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-600 dark:text-slate-400">{t('selectStaff')}:</span>
-                      <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                      <span className="text-stone-600 dark:text-stone-400">{t('selectStaff')}:</span>
+                      <span className="font-semibold text-orange-600 dark:text-orange-400">
                         {selectedStaff.nickname || selectedStaff.name} ({selectedStaff.role_title})
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-600 dark:text-slate-400">{t('dateTime')}:</span>
-                    <span className="font-bold text-indigo-600 dark:text-indigo-300">
+                    <span className="text-stone-600 dark:text-stone-400">{t('dateTime')}:</span>
+                    <span className="font-bold text-orange-600 dark:text-orange-300">
                       {formatBangkokDate(selectedSlot.startTime)} ({selectedSlot.displayTime} น.)
                     </span>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-600 dark:text-slate-400">{t('fullPrice')}:</span>
-                    <span className="text-slate-800 dark:text-slate-200">฿{Number(selectedService.price).toLocaleString()}</span>
+                    <span className="text-stone-600 dark:text-stone-400">{t('fullPrice')}:</span>
+                    <span className="text-stone-800 dark:text-stone-200">฿{Number(selectedService.price).toLocaleString()}</span>
                   </div>
-                  <div className="border-t border-slate-200 dark:border-slate-800 pt-2 flex justify-between text-sm font-bold">
+                  <div className="border-t border-stone-200 dark:border-stone-800 pt-2 flex justify-between text-sm font-bold">
                     <span className="text-emerald-600 dark:text-emerald-400">{t('depositToPay')}:</span>
                     <span className="text-emerald-600 dark:text-emerald-400">
                       {Number(selectedService.deposit_amount ?? merchant.default_deposit) > 0
@@ -981,11 +977,11 @@ export default function BookingPage({ params }: PageProps) {
                         </div>
                       )}
                       <div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1">
+                        <div className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1">
                           <span>{lineCustomerProfile.displayName}</span>
                           <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">(LINE Profile)</span>
                         </div>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[10px] text-stone-500 dark:text-stone-400">
                           {lang === 'th' ? 'ดึงข้อมูลและเชื่อมต่อตั๋วคิวเข้า LINE อัตโนมัติ' : 'Linked for instant LINE booking passes'}
                         </p>
                       </div>
@@ -997,11 +993,11 @@ export default function BookingPage({ params }: PageProps) {
                 {/* Input Fields */}
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                       {t('customerName')} <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                         <User className="w-4 h-4" />
                       </div>
                       <input
@@ -1010,17 +1006,17 @@ export default function BookingPage({ params }: PageProps) {
                         placeholder={t('customerNamePlaceholder')}
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                       {t('customerPhone')} <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                         <Phone className="w-4 h-4" />
                       </div>
                       <input
@@ -1029,17 +1025,17 @@ export default function BookingPage({ params }: PageProps) {
                         placeholder={t('customerPhonePlaceholder')}
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                       {t('customerLineId')}
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                         <MessageSquare className="w-4 h-4" />
                       </div>
                       <input
@@ -1047,17 +1043,17 @@ export default function BookingPage({ params }: PageProps) {
                         placeholder={t('customerLineIdPlaceholder')}
                         value={customerLineId}
                         onChange={(e) => setCustomerLineId(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                       {t('customerNotes')}
                     </label>
                     <div className="relative">
-                      <div className="absolute top-2.5 left-0 pl-3 pointer-events-none text-slate-400 dark:text-slate-500">
+                      <div className="absolute top-2.5 left-0 pl-3 pointer-events-none text-stone-400 dark:text-stone-500">
                         <FileText className="w-4 h-4" />
                       </div>
                       <textarea
@@ -1065,7 +1061,7 @@ export default function BookingPage({ params }: PageProps) {
                         placeholder={t('customerNotesPlaceholder')}
                         value={customerNotes}
                         onChange={(e) => setCustomerNotes(e.target.value)}
-                        className="resize-none w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                        className="resize-none w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                       />
                     </div>
                   </div>
@@ -1094,7 +1090,7 @@ export default function BookingPage({ params }: PageProps) {
                       disabled={isSubmitDisabled}
                       className={`w-full py-3.5 rounded-xl font-semibold text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-98 ${
                         isSubmitDisabled
-                          ? 'bg-slate-300 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed shadow-none'
+                          ? 'bg-stone-300 dark:bg-stone-800 text-stone-500 dark:text-stone-400 cursor-not-allowed shadow-none'
                           : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 cursor-pointer'
                       }`}
                     >
@@ -1118,15 +1114,15 @@ export default function BookingPage({ params }: PageProps) {
           </AnimatePresence>
         </main>
 
-        {/* Powered by QFlow & Legal Links Footer */}
-        <div className="flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500 pt-1">
-          <span>Powered by <span className='font-bold'>QFlow</span></span>
+        {/* Powered by PawStay & Legal Links Footer */}
+        <div className="flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-stone-400 dark:text-stone-500 pt-1">
+          <span>Powered by <span className='font-bold'>PawStay</span></span>
           <div className="flex items-center gap-2">
-            <Link href="/terms" target="_blank" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
+            <Link href="/terms" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
               {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms of Service'}
             </Link>
             <span>•</span>
-            <Link href="/privacy" target="_blank" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
+            <Link href="/privacy" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
               {lang === 'th' ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
             </Link>
           </div>

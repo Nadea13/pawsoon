@@ -238,10 +238,10 @@ function CreateShopContent() {
 
   if (!validPlan) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-slate-500">{lang === 'th' ? 'กำลังนำคุณไปเลือกแพ็กเกจ...' : 'Redirecting to pricing plans...'}</p>
+          <div className="w-8 h-8 border-3 border-orange-600 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs text-stone-500">{lang === 'th' ? 'กำลังนำคุณไปเลือกแพ็กเกจ...' : 'Redirecting to pricing plans...'}</p>
         </div>
       </div>
     )
@@ -268,14 +268,17 @@ function CreateShopContent() {
   ]
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center p-3 sm:p-6 font-sans antialiased">
-      <div className="max-w-lg w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col items-center justify-center p-3 sm:p-6 font-sans antialiased">
+      <div className="max-w-lg w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
 
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <QFlowLogo className="h-7 w-7" />
-            <span className="font-bold text-lg text-slate-900 dark:text-white">QFlow Shop Setup</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <QFlowLogo size="md" />
+            <span className="h-4 w-px bg-stone-200 dark:bg-stone-800" aria-hidden="true" />
+            <span className="font-heading font-semibold text-sm sm:text-base text-stone-700 dark:text-stone-300">
+              Pet Care Setup
+            </span>
           </div>
           <NavbarControls />
         </div>
@@ -284,9 +287,9 @@ function CreateShopContent() {
         {!createdMerchant && (
           <div className="pt-1">
             <div className="flex items-center justify-between relative mb-2">
-              <div className="absolute top-4 left-6 right-6 h-0.5 bg-slate-200 dark:bg-slate-800 -translate-y-1/2 z-0" />
+              <div className="absolute top-4 left-6 right-6 h-0.5 bg-stone-200 dark:bg-stone-800 -translate-y-1/2 z-0" />
               <div
-                className="absolute top-4 left-6 h-0.5 bg-indigo-600 dark:bg-indigo-500 -translate-y-1/2 z-0 transition-all duration-300"
+                className="absolute top-4 left-6 h-0.5 bg-orange-600 dark:bg-orange-500 -translate-y-1/2 z-0 transition-all duration-300"
                 style={{ width: currentStep === 1 ? '0%' : currentStep === 2 ? 'calc(50% - 12px)' : 'calc(100% - 48px)' }}
               />
 
@@ -303,13 +306,13 @@ function CreateShopContent() {
                       className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${isDone
                         ? 'bg-emerald-600 text-white shadow-sm'
                         : isActive
-                          ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-950/60 shadow-md'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700'
+                          ? 'bg-orange-600 text-white ring-4 ring-orange-100 dark:ring-orange-950/60 shadow-md'
+                          : 'bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500 border border-stone-200 dark:border-stone-700'
                         }`}
                     >
                       {isDone ? <Check className="w-4 h-4 stroke-[3]" /> : s.num}
                     </button>
-                    <span className={`text-[10px] font-bold mt-1.5 transition-colors ${isActive ? 'text-indigo-600 dark:text-indigo-400' : isDone ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400'
+                    <span className={`text-[10px] font-bold mt-1.5 transition-colors ${isActive ? 'text-orange-600 dark:text-orange-400' : isDone ? 'text-stone-700 dark:text-stone-300' : 'text-stone-400'
                       }`}>
                       {s.title}
                     </span>
@@ -335,26 +338,26 @@ function CreateShopContent() {
                 <CheckCircle2 className="w-7 h-7" />
               </div>
 
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-bold text-stone-900 dark:text-white">
                 {t('onboardingSuccessTitle')}
               </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-stone-600 dark:text-stone-400">
                 <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">{createdMerchant.name}</strong> {t('onboardingSuccessDesc')}
               </p>
 
               <div className="space-y-3 pt-2">
-                <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 text-left">
-                  <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
+                <div className="bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-2xl p-3.5 text-left">
+                  <label className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 block mb-1">
                     {t('yourBookingLink')}
                   </label>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-indigo-600 dark:text-indigo-400 font-mono truncate font-medium">
+                    <span className="text-xs text-orange-600 dark:text-orange-400 font-mono truncate font-medium">
                       {bookingUrl}
                     </span>
                     <button
                       onClick={copyLink}
                       type="button"
-                      className="shrink-0 text-xs bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 font-medium transition shadow-2xs active:scale-95 cursor-pointer"
+                      className="shrink-0 text-xs bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 flex items-center gap-1.5 font-medium transition shadow-2xs active:scale-95 cursor-pointer"
                     >
                       {copied ? (
                         <>
@@ -363,7 +366,7 @@ function CreateShopContent() {
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5 text-slate-500" />
+                          <Copy className="w-3.5 h-3.5 text-stone-500" />
                           <span>{t('copy')}</span>
                         </>
                       )}
@@ -374,14 +377,14 @@ function CreateShopContent() {
                 <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <Link
                     href={`/${createdMerchant.slug}/book`}
-                    className="w-full py-3 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/20 transition text-center active:scale-98"
+                    className="w-full py-3 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-orange-600/20 transition text-center active:scale-98"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     {t('testBookingBtn')}
                   </Link>
                   <Link
                     href={`/${createdMerchant.slug}/dashboard`}
-                    className="w-full py-3 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700 transition text-center shadow-2xs active:scale-98"
+                    className="w-full py-3 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-semibold flex items-center justify-center gap-1.5 border border-stone-200 dark:border-stone-700 transition text-center shadow-2xs active:scale-98"
                   >
                     {t('gotoDashboardBtn')}
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -409,11 +412,11 @@ function CreateShopContent() {
                       </div>
                     )}
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1">
+                      <div className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1">
                         <span>{lineAdminProfile.displayName}</span>
                         <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">(LINE Owner)</span>
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      <p className="text-[10px] text-stone-500 dark:text-stone-400">
                         {lang === 'th' ? 'เชื่อมต่อบัญชี LINE เป็นเจ้าของร้านอัตโนมัติ' : 'Linked as Merchant Admin'}
                       </p>
                     </div>
@@ -439,21 +442,21 @@ function CreateShopContent() {
                   className="space-y-4"
                 >
                   <div>
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-xs font-bold text-stone-900 dark:text-white">
                       {lang === 'th' ? 'ข้อมูลร้านค้า & ลิงก์ URL' : 'Shop Profile & URL'}
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
                       {lang === 'th' ? 'กำหนดชื่อร้าน URL และบัญชีพร้อมเพย์สำหรับรับเงินมัดจำ' : 'Set your store name, booking URL, and PromptPay details'}
                     </p>
                   </div>
 
                   {/* Shop Name */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                       {t('shopNameLabel')} <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                         <Store className="w-4 h-4" />
                       </div>
                       <input
@@ -462,29 +465,29 @@ function CreateShopContent() {
                         placeholder={t('shopNamePlaceholder')}
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                       />
                     </div>
                   </div>
 
                   {/* Custom Slug / URL */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                       {lang === 'th' ? 'URL ร้านค้า (Slug)' : 'Shop URL (Slug)'}
                     </label>
                     <div className="flex items-center">
-                      <span className="px-3 py-2.5 bg-slate-100 dark:bg-slate-800 border border-r-0 border-slate-300 dark:border-slate-800 rounded-l-xl text-xs text-slate-500 dark:text-slate-400 font-mono select-none">
-                        qflow.app/
+                      <span className="px-3 py-2.5 bg-stone-100 dark:bg-stone-800 border border-r-0 border-stone-300 dark:border-stone-800 rounded-l-xl text-xs text-stone-500 dark:text-stone-400 font-mono select-none">
+                        pawstay.app/
                       </span>
                       <input
                         type="text"
                         placeholder="my-shop"
                         value={formData.slug}
                         onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                        className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-r-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition font-mono"
+                        className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-r-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition font-mono"
                       />
                     </div>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
                       {lang === 'th' ? 'ลิงก์ที่ลูกค้าใช้เข้าจองคิว (หากไม่ระบุ ระบบจะสร้างให้อัตโนมัติ)' : 'Link for booking (auto-generated if left empty)'}
                     </p>
                   </div>
@@ -492,11 +495,11 @@ function CreateShopContent() {
                   {/* PromptPay ID & PromptPay Account Name (Same Row) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                         {t('promptpayLabel')} <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                           <QrCode className="w-4 h-4" />
                         </div>
                         <input
@@ -505,20 +508,20 @@ function CreateShopContent() {
                           placeholder={t('promptpayPlaceholder')}
                           value={formData.promptpay_id}
                           onChange={(e) => setFormData({ ...formData, promptpay_id: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition font-mono"
+                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition font-mono"
                         />
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                      <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
                         {t('promptpayHint')}
                       </p>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                         {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์รับเงิน' : 'PromptPay Account Name'} <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                           <User className="w-4 h-4" />
                         </div>
                         <input
@@ -527,10 +530,10 @@ function CreateShopContent() {
                           placeholder={lang === 'th' ? 'เช่น นาย สมชาย ใจดี, ร้าน นวดแผนไทย' : 'e.g. Somchai Jaidee, Thai Massage Shop'}
                           value={formData.promptpay_name}
                           onChange={(e) => setFormData({ ...formData, promptpay_name: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                         />
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                      <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
                         {lang === 'th' ? 'แสดงให้ลูกค้าตรวจสอบชื่อบัญชีก่อนสแกนโอนเงิน' : 'Display account holder name for customers to verify'}
                       </p>
                     </div>
@@ -538,11 +541,11 @@ function CreateShopContent() {
 
                   {/* Deposit Amount */}
                   <div>
-                    <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                       {t('depositLabel')} <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                         <DollarSign className="w-4 h-4" />
                       </div>
                       <input
@@ -553,10 +556,10 @@ function CreateShopContent() {
                         placeholder={t('depositPlaceholder')}
                         value={formData.default_deposit}
                         onChange={(e) => setFormData({ ...formData, default_deposit: e.target.value.replace(/\D/g, '') })}
-                        className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                       />
                     </div>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
                       {t('depositHint')}
                     </p>
                   </div>
@@ -566,7 +569,7 @@ function CreateShopContent() {
                     <button
                       type="button"
                       onClick={handleNextStep}
-                      className="w-full py-3.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-md flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer"
+                      className="w-full py-3.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900 font-bold text-xs shadow-md flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer"
                     >
                       <span>{lang === 'th' ? 'ถัดไป (ตั้งค่าสาขา)' : 'Next (Branch Setup)'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -586,10 +589,10 @@ function CreateShopContent() {
                   className="space-y-4"
                 >
                   <div>
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-xs font-bold text-stone-900 dark:text-white">
                       {lang === 'th' ? 'ข้อมูลสาขาแรก & เวลาทำการ' : 'First Branch & Operating Hours'}
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
                       {lang === 'th' ? 'ตั้งค่าสาขาแรกและเวลาเปิด-ปิดร้านเพื่อเปิดรอบคิว' : 'Configure first branch location and daily operating hours'}
                     </p>
                   </div>
@@ -597,11 +600,11 @@ function CreateShopContent() {
                   {/* Branch Name & Branch Phone (Same Row) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                         {lang === 'th' ? 'ชื่อสาขา' : 'Branch Name'} <span className="text-rose-500">*</span>
                       </label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                           <Building2 className="w-4 h-4" />
                         </div>
                         <input
@@ -610,17 +613,17 @@ function CreateShopContent() {
                           placeholder="เช่น สาขาหลัก, สาขาสยามสแควร์"
                           value={formData.branch_name}
                           onChange={(e) => setFormData({ ...formData, branch_name: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
                         {lang === 'th' ? 'เบอร์โทรศัพท์สาขา (ถ้ามี)' : 'Branch Phone (Optional)'}
                       </label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
                           <Phone className="w-3.5 h-3.5" />
                         </div>
                         <input
@@ -628,7 +631,7 @@ function CreateShopContent() {
                           placeholder="เช่น 02-123-4567, 081-234-5678"
                           value={formData.branch_phone}
                           onChange={(e) => setFormData({ ...formData, branch_phone: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition font-mono"
+                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition font-mono"
                         />
                       </div>
                     </div>
@@ -637,7 +640,7 @@ function CreateShopContent() {
                   {/* Branch Operating Hours (Open / Close Time) */}
                   <div className="grid grid-cols-2 gap-3 pt-1">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1 flex items-center gap-1">
+                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1 flex items-center gap-1">
                         <span>{lang === 'th' ? 'เวลาเปิดร้าน' : 'Opening Time'}</span>
                       </label>
                       <TimePicker24h
@@ -646,7 +649,7 @@ function CreateShopContent() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1 flex items-center gap-1">
+                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1 flex items-center gap-1">
                         <span>{lang === 'th' ? 'เวลาปิดร้าน' : 'Closing Time'}</span>
                       </label>
                       <TimePicker24h
@@ -657,15 +660,15 @@ function CreateShopContent() {
                   </div>
 
                   {/* Branch PromptPay (Optional) - Matching รูปที่ 3 */}
-                  <div className="p-4 bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 rounded-2xl space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                      <CreditCard className="w-4 h-4 text-indigo-500" />
+                  <div className="p-4 bg-stone-50/70 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800/80 rounded-2xl space-y-3">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
+                      <CreditCard className="w-4 h-4 text-orange-500" />
                       <span>{lang === 'th' ? 'บัญชีพร้อมเพย์เฉพาะสาขานี้ (ไม่บังคับ)' : 'Branch PromptPay Account (Optional)'}</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        <label className="block text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1">
                           {lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
                         </label>
                         <input
@@ -673,12 +676,12 @@ function CreateShopContent() {
                           placeholder={lang === 'th' ? 'เว้นว่างไว้หากใช้บัญชีหลักร้าน' : 'Leave empty to use main shop account'}
                           value={formData.branch_promptpay_id}
                           onChange={(e) => setFormData({ ...formData, branch_promptpay_id: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition font-mono"
+                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition font-mono"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        <label className="block text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1">
                           {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch PromptPay Name'}
                         </label>
                         <input
@@ -686,7 +689,7 @@ function CreateShopContent() {
                           placeholder={lang === 'th' ? 'เช่น ร้าน... สาขา 2' : 'e.g. Shop Branch 2'}
                           value={formData.branch_promptpay_name}
                           onChange={(e) => setFormData({ ...formData, branch_promptpay_name: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                         />
                       </div>
                     </div>
@@ -704,7 +707,7 @@ function CreateShopContent() {
                     <button
                       type="button"
                       onClick={handlePrevStep}
-                      className="py-3 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
+                      className="py-3 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>{lang === 'th' ? 'ย้อนกลับ' : 'Back'}</span>
@@ -712,7 +715,7 @@ function CreateShopContent() {
                     <button
                       type="button"
                       onClick={handleNextStep}
-                      className="py-3 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs shadow-md flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
+                      className="py-3 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900 font-bold text-xs shadow-md flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
                     >
                       <span>{lang === 'th' ? 'ถัดไป (ช่าง & บริการ)' : 'Next (Staff & Service)'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -732,26 +735,26 @@ function CreateShopContent() {
                   className="space-y-4"
                 >
                   <div>
-                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-xs font-bold text-stone-900 dark:text-white">
                       {lang === 'th' ? 'ตั้งค่าช่าง & บริการแรก' : 'Staff Specialist & First Service'}
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
                       {lang === 'th' ? 'เพิ่มผู้ให้บริการและบริการแรกของคุณ (เพิ่มหรือแก้ไขเพิ่มเติมได้ใน Dashboard)' : 'Add your first service specialist and service catalog item'}
                     </p>
                   </div>
 
                   {/* Section A: Staff Specialist */}
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 space-y-3">
+                  <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800/80 space-y-3">
                     <div className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-indigo-500" />
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                      <User className="w-4 h-4 text-orange-500" />
+                      <h4 className="text-xs font-bold text-stone-900 dark:text-white">
                         {lang === 'th' ? 'ข้อมูลผู้ให้บริการ / ช่างคนแรก' : 'First Staff / Specialist'}
                       </h4>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
                           {lang === 'th' ? 'ชื่อช่าง / ผู้ให้บริการ' : 'Staff Name'}
                         </label>
                         <input
@@ -759,11 +762,11 @@ function CreateShopContent() {
                           placeholder="เช่น ช่างเอก, หมอแอน"
                           value={formData.staff_name}
                           onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
                           {lang === 'th' ? 'ตำแหน่ง / ความเชี่ยวชาญ' : 'Role / Specialist Title'}
                         </label>
                         <input
@@ -771,23 +774,23 @@ function CreateShopContent() {
                           placeholder="เช่น Senior Stylist, ช่างเล็บ"
                           value={formData.staff_role}
                           onChange={(e) => setFormData({ ...formData, staff_role: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Section B: Service Details */}
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 space-y-3">
+                  <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800/80 space-y-3">
                     <div className="flex items-center gap-2">
-                      <Scissors className="w-4 h-4 text-indigo-500" />
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                      <Scissors className="w-4 h-4 text-orange-500" />
+                      <h4 className="text-xs font-bold text-stone-900 dark:text-white">
                         {lang === 'th' ? 'ข้อมูลบริการแรก' : 'First Service'}
                       </h4>
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
                         {lang === 'th' ? 'ชื่อบริการ' : 'Service Title'}
                       </label>
                       <input
@@ -795,13 +798,13 @@ function CreateShopContent() {
                         placeholder="เช่น ตัดผม + สระไดร์, ทำสีผม, ทำเล็บเจล"
                         value={formData.service_title}
                         onChange={(e) => setFormData({ ...formData, service_title: e.target.value })}
-                        className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                        className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
                           {lang === 'th' ? 'ระยะเวลา (นาที)' : 'Duration (mins)'}
                         </label>
                         <input
@@ -811,11 +814,11 @@ function CreateShopContent() {
                           placeholder="60"
                           value={formData.service_duration}
                           onChange={(e) => setFormData({ ...formData, service_duration: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                        <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
                           {lang === 'th' ? 'ราคาบริการ (บาท)' : 'Price (THB)'}
                         </label>
                         <input
@@ -825,7 +828,7 @@ function CreateShopContent() {
                           placeholder="300"
                           value={formData.service_price}
                           onChange={(e) => setFormData({ ...formData, service_price: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
+                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
                         />
                       </div>
                     </div>
@@ -837,7 +840,7 @@ function CreateShopContent() {
                       type="button"
                       onClick={handlePrevStep}
                       disabled={loading}
-                      className="py-3 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer disabled:opacity-50"
+                      className="py-3 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer disabled:opacity-50"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>{lang === 'th' ? 'ย้อนกลับ' : 'Back'}</span>
@@ -846,7 +849,7 @@ function CreateShopContent() {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-bold text-xs shadow-md shadow-indigo-600/25 flex items-center justify-center gap-1.5 transition disabled:opacity-50 active:scale-98 cursor-pointer"
+                      className="py-3.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-bold text-xs shadow-md shadow-orange-600/25 flex items-center justify-center gap-1.5 transition disabled:opacity-50 active:scale-98 cursor-pointer"
                     >
                       {loading ? (
                         <span>{t('creatingShop')}</span>
@@ -866,15 +869,15 @@ function CreateShopContent() {
           )}
         </AnimatePresence>
 
-        {/* Powered by QFlow & Legal Links Footer */}
-        <div className="flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500 pt-1">
-          <span>Powered by <span className='font-bold'>QFlow</span></span>
+        {/* Powered by PawStay & Legal Links Footer */}
+        <div className="flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-stone-400 dark:text-stone-500 pt-1">
+          <span>Powered by <span className='font-bold'>PawStay</span></span>
           <div className="flex items-center gap-2">
-            <Link href="/terms" target="_blank" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
+            <Link href="/terms" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
               {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms of Service'}
             </Link>
             <span>•</span>
-            <Link href="/privacy" target="_blank" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
+            <Link href="/privacy" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
               {lang === 'th' ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
             </Link>
           </div>
@@ -888,8 +891,8 @@ export default function CreateShopPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
-          <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
+          <div className="w-8 h-8 border-3 border-orange-600 border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

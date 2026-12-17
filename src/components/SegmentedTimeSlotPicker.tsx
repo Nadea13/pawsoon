@@ -123,7 +123,7 @@ export function SegmentedTimeSlotPicker({
           title: lang === 'th' ? 'รอบค่ำ' : 'Night',
           timeRange: lang === 'th' ? '19:00 น. เป็นต้นไป' : '19:00 onwards',
           icon: Moon,
-          colorClass: 'text-indigo-400',
+          colorClass: 'text-orange-400',
           slots: nightSlots,
           availableCount: nightAvail,
         })
@@ -137,19 +137,19 @@ export function SegmentedTimeSlotPicker({
   const isEmerald = accentColor === 'emerald'
   const activeBtnClass = isEmerald
     ? 'border-emerald-600 bg-emerald-600 dark:bg-emerald-600 text-white shadow-md shadow-emerald-600/20 ring-2 ring-emerald-500/30'
-    : 'border-indigo-600 bg-indigo-600 dark:bg-indigo-600 text-white shadow-md shadow-indigo-600/20 ring-2 ring-indigo-500/30'
+    : 'border-orange-600 bg-orange-600 dark:bg-orange-600 text-white shadow-md shadow-orange-600/20 ring-2 ring-orange-500/30'
 
   const activeTabClass = isEmerald
     ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-bold shadow-2xs'
-    : 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700 font-bold shadow-2xs'
+    : 'bg-orange-50 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 border-orange-300 dark:border-orange-700 font-bold shadow-2xs'
 
   const hoverBtnClass = isEmerald
     ? 'hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30'
-    : 'hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30'
+    : 'hover:border-orange-500 hover:bg-orange-50/50 dark:hover:bg-orange-950/30'
 
   const subtextSelectedClass = isEmerald
     ? 'text-emerald-100 dark:text-emerald-100 font-medium'
-    : 'text-indigo-100 dark:text-indigo-100 font-medium'
+    : 'text-orange-100 dark:text-orange-100 font-medium'
 
   return (
     <div className="space-y-3.5">
@@ -162,7 +162,7 @@ export function SegmentedTimeSlotPicker({
             className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
               activePeriod === 'all'
                 ? activeTabClass
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
             }`}
           >
             {lang === 'th' ? 'ทั้งหมด' : 'All'} ({totalAvail})
@@ -175,7 +175,7 @@ export function SegmentedTimeSlotPicker({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
                 activePeriod === 'morning'
                   ? activeTabClass
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
               }`}
             >
               <Sun className="w-3.5 h-3.5 text-amber-500" />
@@ -191,7 +191,7 @@ export function SegmentedTimeSlotPicker({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
                 activePeriod === 'afternoon'
                   ? activeTabClass
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
               }`}
             >
               <CloudSun className="w-3.5 h-3.5 text-orange-500" />
@@ -207,7 +207,7 @@ export function SegmentedTimeSlotPicker({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
                 activePeriod === 'evening'
                   ? activeTabClass
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
               }`}
             >
               <Sunset className="w-3.5 h-3.5 text-rose-500" />
@@ -223,10 +223,10 @@ export function SegmentedTimeSlotPicker({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
                 activePeriod === 'night'
                   ? activeTabClass
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
               }`}
             >
-              <Moon className="w-3.5 h-3.5 text-indigo-400" />
+              <Moon className="w-3.5 h-3.5 text-orange-400" />
               <span>{lang === 'th' ? 'รอบค่ำ' : 'Night'}</span>
               <span className="text-[10px] opacity-80 font-bold">({nightAvail})</span>
             </button>
@@ -242,10 +242,10 @@ export function SegmentedTimeSlotPicker({
             <div key={section.id} className="space-y-2">
               {/* Section Header */}
               <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800 dark:text-stone-200">
                   <SectionIcon className={`w-3.5 h-3.5 ${section.colorClass}`} />
                   <span>{section.title}</span>
-                  <span className="text-[10px] font-normal text-slate-400 dark:text-slate-500">
+                  <span className="text-[10px] font-normal text-stone-400 dark:text-stone-500">
                     ({section.timeRange})
                   </span>
                 </div>
@@ -253,7 +253,7 @@ export function SegmentedTimeSlotPicker({
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                     section.availableCount > 0
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 border-stone-200 dark:border-stone-700'
                   }`}
                 >
                   {section.availableCount > 0
@@ -278,13 +278,13 @@ export function SegmentedTimeSlotPicker({
                     return (
                       <div
                         key={slot.startTime}
-                        className="p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/30 text-center opacity-40 select-none flex flex-col items-center justify-center min-h-[54px]"
+                        className="p-2.5 rounded-xl border border-stone-200/60 dark:border-stone-800/60 bg-stone-50/50 dark:bg-stone-900/30 text-center opacity-40 select-none flex flex-col items-center justify-center min-h-[54px]"
                       >
-                        <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 line-through">
+                        <span className="text-xs font-semibold text-stone-400 dark:text-stone-500 line-through">
                           {startTimeStr} น.
                         </span>
                         {slot.reason && (
-                          <span className="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5">
+                          <span className="text-[9px] text-stone-400 dark:text-stone-500 mt-0.5">
                             {slot.reason}
                           </span>
                         )}
@@ -300,7 +300,7 @@ export function SegmentedTimeSlotPicker({
                       className={`p-2.5 rounded-xl border text-center transition-all active:scale-95 flex flex-col items-center justify-center min-h-[54px] cursor-pointer relative ${
                         isSelected
                           ? activeBtnClass
-                          : `bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 shadow-2xs ${hoverBtnClass}`
+                          : `bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 shadow-2xs ${hoverBtnClass}`
                       }`}
                     >
                       <div className="flex items-center gap-1">
@@ -313,7 +313,7 @@ export function SegmentedTimeSlotPicker({
                             className={`text-[10px] ${
                               isSelected
                                 ? subtextSelectedClass
-                                : 'text-slate-400 dark:text-slate-500'
+                                : 'text-stone-400 dark:text-stone-500'
                             }`}
                           >
                             เสร็จ ~{endTimeStr} น.
@@ -326,7 +326,7 @@ export function SegmentedTimeSlotPicker({
                                 ? 'bg-white/20 text-white'
                                 : (slot.bookedCount || 0) > 0
                                 ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
                             }`}
                           >
                             {(slot.bookedCount || 0) > 0

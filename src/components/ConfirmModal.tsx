@@ -42,13 +42,13 @@ export function ConfirmModal({
     ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
     : isWarning
       ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
-      : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
+      : 'bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400'
 
   const confirmBtnClass = isDanger
     ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-600/20'
     : isWarning
       ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/20'
-      : 'bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900'
+      : 'bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900'
 
   return (
     <AnimatePresence>
@@ -59,14 +59,14 @@ export function ConfirmModal({
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
           transition={{ duration: 0.2 }}
           onClick={(e) => e.stopPropagation()}
-          className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 relative"
+          className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 shadow-2xl space-y-4 relative"
         >
           {/* Close button */}
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="absolute top-4 right-4 p-1.5 rounded-full text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -83,17 +83,17 @@ export function ConfirmModal({
                 {badgeText}
               </span>
             )}
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-bold text-stone-900 dark:text-white">
               {title}
             </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
               {description}
             </p>
           </div>
 
           {/* Optional Details container */}
           {details && (
-            <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+            <div className="p-3 bg-stone-50 dark:bg-stone-950 rounded-2xl border border-stone-100 dark:border-stone-800 text-xs text-stone-600 dark:text-stone-400">
               {details}
             </div>
           )}
@@ -104,7 +104,7 @@ export function ConfirmModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
+              className="w-full py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
             >
               {cancelText}
             </button>

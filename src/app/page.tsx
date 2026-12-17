@@ -1,753 +1,859 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { 
-  Sparkles, 
-  CheckCircle2, 
-  ArrowRight, 
-  Smartphone, 
-  ShieldCheck, 
-  Calendar, 
-  Zap, 
-  Clock, 
-  HelpCircle,
+import {
+  PawPrint,
+  ShowerHead,
+  Home,
+  CalendarCheck,
   QrCode,
-  Store,
-  Layers,
+  ShieldCheck,
+  Clock,
+  CheckCircle2,
+  ArrowRight,
   ChevronRight,
-  MessageSquare,
-  Scissors,
-  Camera,
-  Heart,
-  Smile
+  ChevronDown,
+  MessageCircle,
+  Building2,
+  HeartHandshake,
+  Store,
+  User,
+  LogOut,
+  AlertCircle,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
+import { PawStayLogo } from '@/components/QFlowLogo'
 import { PricingSection } from '@/components/PricingSection'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { toast } from 'sonner'
 
-export default function Home() {
-  const router = useRouter()
+export default function LandingPage() {
   const { t, lang } = useLanguage()
-  const [howItWorksTab, setHowItWorksTab] = useState<'merchant' | 'customer'>('merchant')
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [previewMode, setPreviewMode] = useState<'grooming' | 'boarding'>('grooming')
+  const [selectedSlotTime, setSelectedSlotTime] = useState<'10:00' | '13:30' | '15:30'>('13:30')
+  const [selectedNights, setSelectedNights] = useState<1 | 2 | 3>(2)
+  const [loggingInLine, setLoggingInLine] = useState(false)
+  const [userProfile, setUserProfile] = useState<{
+    displayName: string
+    pictureUrl?: string
+    userId: string
+  } | null>(null)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
+  const userMenuRef = useRef<HTMLDivElement>(null)
 
-  const merchantSteps = [
-    {
-      step: '01',
-      title: lang === 'th' ? 'ตั้งค่าร้าน' : 'Setup Shop',
-      desc: lang === 'th' 
-        ? 'กรอกชื่อร้าน เลขพร้อมเพย์รับเงิน และยอดมัดจำที่ต้องการ ไม่ต้องเขียนโค้ด ไม่ต้องโหลดแอป'
-        : 'Enter your shop name, PromptPay ID, and deposit amount. No coding or app downloads needed.',
-      icon: Store,
-      badge: lang === 'th' ? 'เริ่มต้นฟรี' : 'Free Setup'
-    },
-    {
-      step: '02',
-      title: lang === 'th' ? 'นำลิงก์ไปแปะใน LINE / Social' : 'Place Link in LINE OA & Social',
-      desc: lang === 'th'
-        ? 'นำลิงก์ Booking URL ไปตั้งในปุ่ม LINE Rich Menu หรือแชร์ให้ลูกค้าในเพจ Instagram/Facebook'
-        : 'Attach your Booking URL to your LINE Rich Menu or bio link on IG/Facebook.',
-      icon: MessageSquare,
-      badge: lang === 'th' ? 'เชื่อมต่อ LINE LIFF' : 'LINE LIFF Ready'
-    },
-    {
-      step: '03',
-      title: lang === 'th' ? 'รับคิว & เงินมัดจำอัตโนมัติ 24 ชม.' : 'Automated Bookings & Deposits 24/7',
-      desc: lang === 'th'
-        ? 'ระบบตรวจสลิปให้ทันที และส่งการแจ้งเตือนเข้า LINE เจ้าของร้านสามารถดูตารางงานผ่าน Dashboard ได้ทุกที่'
-        : 'Auto-verify slips via SlipOK. Get instant LINE notifications and manage schedules on the Dashboard.',
-      icon: CheckCircle2,
-      badge: lang === 'th' ? 'ตรวจสลิปอัตโนมัติ' : 'Auto Verification'
+  useEffect(() => {
+    const updateScroll = () => {
+      setIsScrolled(window.scrollY > 24)
     }
-  ]
-
-  const customerSteps = [
-    {
-      step: '01',
-      title: lang === 'th' ? 'เลือกรอบเวลาว่างใน 3 คลิก' : 'Pick Open Slot in 3 Clicks',
-      desc: lang === 'th'
-        ? 'แตะเลือกบริการ วันที่ในปฏิทิน และรอบเวลาที่สะดวก ระบบตัดรอบคิวซ้อนและเวลาพักเที่ยงให้อัตโนมัติ'
-        : 'Select service, calendar date, and open slot. Overlapping slots and break hours are filtered automatically.',
-      icon: Calendar,
-      badge: lang === 'th' ? 'เช็คคิวแบบ Real-time' : 'Real-time Slots'
-    },
-    {
-      step: '02',
-      title: lang === 'th' ? 'สแกนพร้อมเพย์ & แนบสลิป' : 'Scan PromptPay & Attach Slip',
-      desc: lang === 'th'
-        ? 'สแกน QR Code พร้อมเพย์ที่ระบุยอดมัดจำพอดี แล้วอัปโหลดสลิป ระบบตรวจสอบความถูกต้องทันทีใน 1 วินาที'
-        : 'Scan the exact-amount PromptPay QR and upload slip. SlipOK verifies bank details in 1 second.',
-      icon: QrCode,
-      badge: lang === 'th' ? 'แม่นยำ ปลอดภัย' : 'Fast & Secure'
-    },
-    {
-      step: '03',
-      title: lang === 'th' ? 'รับตั๋วคิวเข้า LINE ทันที' : 'Instant Booking Pass to LINE',
-      desc: lang === 'th'
-        ? 'ได้รับบัตรคิวยืนยันนัดหมายพร้อมสรุปรายการ สามารถกดแชร์หรือบันทึกลง LINE ได้ทันที'
-        : 'Receive an instant digital appointment voucher with booking details and LINE share shortcut.',
-      icon: Sparkles,
-      badge: lang === 'th' ? 'ได้ตั๋วคิวทันที' : 'Instant Pass'
+    const raf = window.requestAnimationFrame(updateScroll)
+    window.addEventListener('scroll', updateScroll, { passive: true })
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', updateScroll)
     }
-  ]
+  }, [])
 
-  const targetAudiences = [
-    {
-      icon: Scissors,
-      title: lang === 'th' ? 'ร้านทำผม & ซาลอน' : 'Hair Salons & Barbers',
-      desc: lang === 'th' ? 'จัดรอบคิวตัด ดัด ทำสี ไม่ชนกัน' : 'Smooth scheduling for hair styling & cuts'
-    },
-    {
-      icon: Sparkles,
-      title: lang === 'th' ? 'ทำเล็บ & ต่อขนตา' : 'Nail & Lash Studios',
-      desc: lang === 'th' ? 'ล็อกคิวพร้อมมัดจำ ลดลูกค้าเทคิว' : 'Guaranteed deposits to eliminate no-shows'
-    },
-    {
-      icon: Heart,
-      title: lang === 'th' ? 'คลินิกความงาม & ฟัน' : 'Aesthetic Clinics',
-      desc: lang === 'th' ? 'นัดหมายคุณหมอและหัตถการล่วงหน้า' : 'Streamlined doctor & treatment bookings'
-    },
-    {
-      icon: Camera,
-      title: lang === 'th' ? 'สตูดิโอ & ห้องซ้อม' : 'Photo & Music Studios',
-      desc: lang === 'th' ? 'จองรอบเช่าสถานที่ตามชั่วโมง' : 'Hourly studio & space reservations'
-    },
-    {
-      icon: Smile,
-      title: lang === 'th' ? 'นวดแผนไทย & สปา' : 'Massage & Spas',
-      desc: lang === 'th' ? 'จัดคิวหมอนวดและห้องบริการต่อเนื่อง' : 'Manage therapist slots and treatment rooms'
-    },
-    {
-      icon: Zap,
-      title: lang === 'th' ? 'บริการส่วนตัว & โค้ช' : 'Personal Coaches & Tutors',
-      desc: lang === 'th' ? 'นัดเวลาปรึกษาหรือสอน 1 ต่อ 1' : '1-on-1 consultation & coaching slots'
-    }
-  ]
-
-  const faqs = [
-    {
-      q: lang === 'th' ? 'ลูกค้าและร้านค้าต้องดาวน์โหลดแอปพลิเคชันไหม?' : 'Do customers or merchants need to download an app?',
-      a: lang === 'th' 
-        ? 'ไม่ต้องดาวน์โหลดแอปใดๆ ทั้งสิ้นครับ! ลูกค้าสามารถเปิดจองผ่านแอป LINE (LINE LIFF) หรือผ่านเว็บบราวเซอร์ได้ทันที ส่วนร้านค้าสามารถจัดการหลังบ้านผ่านมือถือหรือคอมพิวเตอร์ได้เลย'
-        : 'No downloads needed! Customers book directly inside the LINE app (LIFF) or standard web browsers, and merchants manage everything from mobile or desktop.'
-    },
-    {
-      q: lang === 'th' ? 'ระบบตรวจสลิปอย่างไร ป้องกันสลิปปลอมได้จริงไหม?' : 'How does slip verification work? Does it prevent fake slips?',
-      a: lang === 'th'
-        ? 'QFlow เชื่อมต่อกับระบบ SlipOK API ซึ่งตรวจสอบข้อมูลกับระบบธนาคารโดยตรง โดยตรวจเช็คยอดเงิน บัญชีปลายทาง และเลขอ้างอิงสลิป (transRef) แบบเรียลไทม์ ป้องกันสลิปปลอม สลิปยอดไม่ตรง และสลิปที่ใช้ซ้ำ 100%'
-        : 'QFlow connects directly with SlipOK API to verify real bank transfer metadata, exact amounts, receiver accounts, and duplicate transaction references.'
-    },
-    {
-      q: lang === 'th' ? 'สามารถตั้งเวลาพักเที่ยง หรือบล็อกเวลาไม่ว่างได้ไหม?' : 'Can I set lunch breaks or quickly block busy hours?',
-      a: lang === 'th'
-        ? 'ทำได้ง่ายมากครับ! ในหน้า Dashboard มีระบบตั้งเวลาพักประจำวัน (เช่น 12:00 - 13:00 น.) ซึ่งจะตัดรอบว่างออกให้อัตโนมัติ และมีปุ่ม Quick Block เพื่อล็อกเวลาฉุกเฉินได้ใน 2 วินาที'
-        : 'Yes! Configure daily lunch breaks (e.g. 12:00-13:00) to auto-exclude slots, or use Quick Block to lock specific hours in 2 seconds.'
-    },
-    {
-      q: lang === 'th' ? 'มีระบบแจ้งเตือนเข้า LINE ไหม?' : 'Does it send instant LINE notifications?',
-      a: lang === 'th'
-        ? 'มีครบทั้ง 2 ฝั่งครับ! ฝั่งลูกค้าจะได้รับ Flex Message ตั๋วคิวยืนยันเข้าแชท LINE ทันที และฝั่งเจ้าของร้านจะได้รับแจ้งเตือน Flex Alert หรือ LINE Notify เมื่อมีคิวใหม่ที่ตรวจสลิปผ่านแล้ว'
-        : 'Yes! Customers receive instant booking confirmation Flex Messages, and merchants receive instant push alerts when a booking is verified.'
-    }
-  ]
-
-  async function handleStartLogin() {
-    try {
-      const { initLiff, loginWithLine } = await import('@/lib/liff')
-      const redirectUri = `${window.location.origin}/pricing`
-
-      // 1. Check if LIFF profile is already present / logged in
-      const liffRes = await initLiff()
-      if (liffRes?.success && liffRes.profile?.userId) {
-        localStorage.setItem('qflow_admin_line_profile', JSON.stringify(liffRes.profile))
-        router.push('/pricing')
-        return
+  useEffect(() => {
+    if (!userMenuOpen) return
+    function handleOutside(e: MouseEvent) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false)
       }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setUserMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [userMenuOpen])
 
-      // 2. Check cached profile in localStorage
+  useEffect(() => {
+    try {
+      const cached = localStorage.getItem('qflow_admin_line_profile')
+      if (cached) {
+        const parsed = JSON.parse(cached)
+        if (parsed?.userId) setUserProfile(parsed)
+      }
+    } catch { }
+
+    async function checkLiff() {
       try {
-        const cached = localStorage.getItem('qflow_admin_line_profile')
-        if (cached) {
-          const parsed = JSON.parse(cached)
-          if (parsed.userId) {
-            router.push('/pricing')
-            return
+        const { initLiff } = await import('@/lib/liff')
+        const res = await initLiff()
+        if (res.success && res.profile?.userId) {
+          const prof = {
+            displayName: res.profile.displayName,
+            pictureUrl: res.profile.pictureUrl,
+            userId: res.profile.userId,
           }
+          setUserProfile(prof)
+          localStorage.setItem('qflow_admin_line_profile', JSON.stringify(prof))
         }
       } catch { }
+    }
+    checkLiff()
+  }, [])
 
-      // 3. Trigger LINE Login redirecting to /pricing
+  async function handleLineLogin() {
+    try {
+      setLoggingInLine(true)
+      const { loginWithLine } = await import('@/lib/liff')
+      const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}/shops` : undefined
       await loginWithLine(redirectUri)
     } catch (err: unknown) {
+      setLoggingInLine(false)
       const msg = err instanceof Error ? err.message : String(err)
-      alert('ไม่สามารถเปิด LINE Login ได้: ' + msg)
+      toast.error((lang === 'th' ? 'ไม่สามารถเปิดหน้า LINE Login ได้: ' : 'Unable to open LINE Login: ') + msg)
     }
   }
 
+  function handleLogout() {
+    localStorage.removeItem('qflow_admin_line_profile')
+    setUserProfile(null)
+    setUserMenuOpen(false)
+    toast.success(lang === 'th' ? 'ออกจากระบบเรียบร้อย' : 'Logged out')
+  }
+
+  const painPoints = lang === 'th'
+    ? [
+        {
+          icon: MessageCircle,
+          problem: 'ตอบแชทซ้ำทั้งวัน แต่คิวอาบน้ำกับห้องฝากเลี้ยงยังจองซ้อนกัน',
+          solution: 'ปฏิทินคำนวณเวลาว่างของช่างกรูมมิ่งและห้องพักตามจริง ป้องกันคิวชนกัน',
+        },
+        {
+          icon: AlertCircle,
+          problem: 'ลูกค้าจองแล้วไม่พาน้องมาตามนัด เสียรอบเวลาว่างของวันนั้น',
+          solution: 'เก็บมัดจำผ่าน PromptPay QR ล่วงหน้า พร้อมคืนรอบว่างอัตโนมัติหากไม่โอนภายใน 10 นาที',
+        },
+        {
+          icon: QrCode,
+          problem: 'ต้องเปิดแอปธนาคารเทียบสลิปทีละใบ เสี่ยงสลิปยอดไม่ตรงหรือใช้ซ้ำ',
+          solution: 'ตรวจสอบสลิปผ่าน SlipOK ใน 1 วินาที ตรวจยอด บัญชีปลายทาง และเลขอ้างอิงซ้ำอัตโนมัติ',
+        },
+      ]
+    : [
+        {
+          icon: MessageCircle,
+          problem: 'Chat back-and-forth leads to double-booked groomers and suites',
+          solution: 'Live slot engine tracks groomer availability and boarding capacity automatically.',
+        },
+        {
+          icon: AlertCircle,
+          problem: 'Last-minute no-shows leave open gaps in your grooming schedule',
+          solution: 'Exact-amount PromptPay deposits with automatic 10-minute unpaid reservation expiry.',
+        },
+        {
+          icon: QrCode,
+          problem: 'Manual bank slip checking slows down reception and misses reused slips',
+          solution: 'Instant SlipOK verification validates amount, receiver account, and reference IDs.',
+        },
+      ]
+
+  const steps = lang === 'th'
+    ? [
+        {
+          num: '01',
+          icon: PawPrint,
+          title: 'เลือกบริการอาบน้ำหรือห้องพักรับฝาก',
+          desc: 'เจ้าของสัตว์เลี้ยงกดลิงก์จาก LINE OA เลือกขนาดน้อง บริการอาบน้ำ-ตัดขน หรือห้องพักโรงแรมแมวและสุนัข',
+        },
+        {
+          num: '02',
+          icon: CalendarCheck,
+          title: 'เลือกช่างหรือพี่เลี้ยง และรอบเวลาว่าง',
+          desc: 'ระบบคำนวณรอบว่างตามจำนวนช่าง เวลาพักทำความสะอาดร้าน และวันหยุดประจำสัปดาห์โดยอัตโนมัติ',
+        },
+        {
+          num: '03',
+          icon: ShieldCheck,
+          title: 'สแกนจ่ายมัดจำและรับบัตรคิวสัตว์เลี้ยง',
+          desc: 'แนบสลิปโอนเงินแล้วระบบตรวจยืนยันทันที พร้อมออกบัตร PawStay Pet Pass และแจ้งเตือนทางร้าน',
+        },
+      ]
+    : [
+        {
+          num: '01',
+          icon: PawPrint,
+          title: 'Select grooming or boarding stay',
+          desc: 'Pet parents open your LINE OA link and choose bath, trim, or overnight boarding suites.',
+        },
+        {
+          num: '02',
+          icon: CalendarCheck,
+          title: 'Choose groomer and open slot',
+          desc: 'Availability updates automatically around staff schedules, cleaning breaks, and closed days.',
+        },
+        {
+          num: '03',
+          icon: ShieldCheck,
+          title: 'Pay deposit and receive Pet Pass',
+          desc: 'Upload transfer slip for instant verification and receive a LINE confirmation pass.',
+        },
+      ]
+
+  const audiences = lang === 'th'
+    ? [
+        {
+          icon: ShowerHead,
+          title: 'ร้านอาบน้ำ-ตัดขนสุนัขและแมว',
+          desc: 'แยกตารางนัดตามช่างกรูมมิ่งแต่ละคน กำหนดระยะเวลาและค่ามัดจำต่างกันตามขนาดน้อง',
+          meta: 'Grooming salon',
+        },
+        {
+          icon: Home,
+          title: 'โรงแรมแมวและรับฝากสุนัข',
+          desc: 'บันทึกตารางอาหาร นิสัยน้อง และอาการแพ้ไว้ในใบจอง พร้อมล็อกห้องพักด้วยเงินมัดจำ',
+          meta: 'Pet hotel',
+        },
+        {
+          icon: HeartHandshake,
+          title: 'เพ็ทสปาและรับเลี้ยงรายวัน',
+          desc: 'จัดการรอบสปาโอโซน ว่ายน้ำ และ Daycare โดยไม่ต้องคอยตอบแชทถามรอบว่างทีละคน',
+          meta: 'Spa & daycare',
+        },
+        {
+          icon: Building2,
+          title: 'ร้านเพ็ทแคร์หลายสาขา',
+          desc: 'รวมทุกสาขาไว้ในหน้าจัดการเดียว แยกเลขบัญชีพร้อมเพย์และทีมช่างรายสาขาได้อิสระ',
+          meta: 'Multi-branch',
+        },
+      ]
+    : [
+        {
+          icon: ShowerHead,
+          title: 'Dog and cat grooming salons',
+          desc: 'Manage individual groomer schedules with breed and coat-specific service durations.',
+          meta: 'Grooming salon',
+        },
+        {
+          icon: Home,
+          title: 'Cat hotels and dog boarding',
+          desc: 'Capture feeding notes, temperament, and allergies while locking rooms with verified deposits.',
+          meta: 'Pet hotel',
+        },
+        {
+          icon: HeartHandshake,
+          title: 'Pet spa and daycare',
+          desc: 'Schedule ozone baths, hydrotherapy, and daycare passes without manual chat coordination.',
+          meta: 'Spa & daycare',
+        },
+        {
+          icon: Building2,
+          title: 'Multi-branch pet care chains',
+          desc: 'Operate multiple locations from one workspace with per-branch PromptPay accounts.',
+          meta: 'Multi-branch',
+        },
+      ]
+
+  const faqs = lang === 'th'
+    ? [
+        {
+          q: 'เงินมัดจำอาบน้ำหรือค่าฝากเลี้ยงโอนเข้าบัญชีใคร',
+          a: 'โอนเข้าบัญชีพร้อมเพย์ของร้านค้าโดยตรง 100% PawStay ไม่หักค่าคอมมิชชันจากยอดจองและไม่พักเงินไว้ที่ตัวกลาง',
+        },
+        {
+          q: 'รองรับทั้งงานอาบน้ำ-ตัดขนและรับฝากเลี้ยงหลายสาขาไหม',
+          a: 'รองรับครบทั้งสองรูปแบบ สามารถเพิ่มบริการอาบน้ำและห้องพักรับฝาก แยกสาขา แยกช่างกรูมมิ่งหรือพี่เลี้ยง และแยกบัญชีพร้อมเพย์รายสาขาได้',
+        },
+        {
+          q: 'เจ้าของสัตว์เลี้ยงต้องติดตั้งแอปเพิ่มหรือไม่',
+          a: 'ไม่ต้องติดตั้งแอปเพิ่มเติม ลูกค้าจองผ่านลิงก์เว็บหรือเปิดใน LINE OA ของร้านได้ทันที พร้อมกรอกข้อมูลสายพันธุ์และคำขอพิเศษในใบจอง',
+        },
+        {
+          q: 'ใช้เวลาตั้งค่าร้านนานแค่ไหน',
+          a: 'ตั้งค่าได้ภายใน 1 นาที เพียงกรอกชื่อร้าน หมายเลขพร้อมเพย์ และบริการเริ่มต้น ก็ได้ลิงก์พร้อมรับคิวทันที',
+        },
+      ]
+    : [
+        {
+          q: 'Where do customer deposit payments go',
+          a: 'Directly to your shop PromptPay account with zero booking commission.',
+        },
+        {
+          q: 'Does it support both grooming and boarding across branches',
+          a: 'Yes. Configure grooming services, boarding rooms, staff capacity, and per-branch PromptPay accounts.',
+        },
+        {
+          q: 'Do pet parents need to download an app',
+          a: 'No app required. Customers book directly from your web link or inside LINE OA.',
+        },
+        {
+          q: 'How long does shop setup take',
+          a: 'Under a minute. Add your shop name, PromptPay ID, and initial service to publish your booking page.',
+        },
+      ]
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors">
-      {/* Navigation */}
-      <nav className="border-b border-slate-200/80 dark:border-slate-850/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <QFlowLogo className="h-9 w-9 transition-transform" />
-            <div className="flex flex-col">
-              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                {t('appName')}
-              </span>
-            </div>
+    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 font-sans antialiased">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-orange-700 focus:text-white focus:text-sm focus:font-medium"
+      >
+        {lang === 'th' ? 'ข้ามไปยังเนื้อหาหลัก' : 'Skip to main content'}
+      </a>
+
+      {/* Quiet Header (transparent & expanded before scroll, compact glass after scroll) */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+          isScrolled
+            ? 'border-b border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2]/92 dark:bg-[#161412]/92 backdrop-blur-md shadow-[0_4px_20px_-12px_rgba(28,25,23,0.12)]'
+            : 'border-b border-transparent bg-transparent'
+        }`}
+      >
+        <div
+          className={`max-w-7xl mx-auto px-6 flex items-center justify-between gap-4 transition-all duration-300 ${
+            isScrolled ? 'h-16' : 'h-20'
+          }`}
+        >
+          <Link
+            href="/"
+            className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded-lg transition-transform duration-300"
+          >
+            <PawStayLogo size={isScrolled ? 'md' : 'lg'} />
           </Link>
 
-          {/* Nav Links (Desktop) */}
-          <div className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-600 dark:text-slate-400">
-            <a href="#how-it-works" className="hover:text-slate-900 dark:hover:text-white transition">
-              {lang === 'th' ? 'วิธีใช้งาน' : 'How It Works'}
-            </a>
-            <a href="#features" className="hover:text-slate-900 dark:hover:text-white transition">
+          <nav
+            className={`hidden lg:flex items-center text-sm font-medium transition-all duration-300 ${
+              isScrolled
+                ? 'gap-6 text-stone-600 dark:text-stone-300'
+                : 'gap-7 text-stone-800 dark:text-stone-200'
+            }`}
+          >
+            <a href="#features" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors duration-150">
               {lang === 'th' ? 'จุดเด่น' : 'Features'}
             </a>
-            <a href="#audiences" className="hover:text-slate-900 dark:hover:text-white transition">
-              {lang === 'th' ? 'เหมาะกับใคร' : 'For Who'}
+            <a href="#how-it-works" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors duration-150">
+              {lang === 'th' ? 'ขั้นตอนการจอง' : 'How it works'}
             </a>
-            <a href="#pricing" className="hover:text-slate-900 dark:hover:text-white transition font-bold text-indigo-600 dark:text-indigo-400">
-              {lang === 'th' ? 'แพ็กเกจราคา' : 'Pricing'}
+            <a href="#audiences" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors duration-150">
+              {lang === 'th' ? 'เหมาะกับร้านไหน' : 'For pet shops'}
             </a>
-            <a href="#faq" className="hover:text-slate-900 dark:hover:text-white transition">
-              {lang === 'th' ? 'คำถามที่พบบ่อย' : 'FAQ'}
+            <a href="#pricing" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors duration-150">
+              {lang === 'th' ? 'แพ็กเกจ' : 'Pricing'}
             </a>
-          </div>
+          </nav>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <NavbarControls />
 
-            <button
-              onClick={handleStartLogin}
-              className="text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-95 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white px-3.5 sm:px-4 py-2 rounded-xl shadow-sm shadow-indigo-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <span>{t('openShopNow')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* HERO SECTION */}
-      <section className="pt-14 sm:pt-20 pb-16 px-4 sm:px-6 max-w-6xl mx-auto">
-        <div className="text-center max-w-3xl mx-auto">
-          <motion.div 
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/80 text-indigo-700 dark:text-indigo-300 text-xs font-semibold mb-6 shadow-2xs"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span>{lang === 'th' ? 'ระบบจองคิว & ตรวจสลิปมัดจำอัตโนมัติ 100%' : '100% Automated Queue & Deposit Slip Verification'}</span>
-          </motion.div>
-
-          <motion.h1 
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.08 }}
-            className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.15]"
-          >
-            {lang === 'th' ? 'หมดปัญหาจองคิวซ้อน ลูกค้าเบี้ยวคิว' : 'End Double Bookings & No-Shows'} <br />
-            <span className="text-indigo-600 dark:text-indigo-400">
-              {lang === 'th' ? 'ตรวจสลิปมัดจำทันทีผ่าน LINE & Web' : 'Instant Deposit Checks via LINE & Web'}
-            </span>
-          </motion.h1>
-
-          <motion.p 
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.16 }}
-            className="mt-6 text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed font-normal"
-          >
-            {lang === 'th'
-              ? 'โซลูชัน Micro-SaaS สำหรับร้านทำผม คลินิก ทำเล็บ สตูดิโอ นวดสปา ลูกค้าจองได้ใน 3 คลิก ไม่ต้องโหลดแอป พร้อมตัดรอบชนและเวลาพักเที่ยงอัตโนมัติ'
-              : 'The streamlined booking engine for salons, clinics, studios, and spas. 3-click booking via LINE LIFF with real-time slip verification.'}
-          </motion.p>
-
-          {/* Hero CTAs */}
-          <motion.div 
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.24 }}
-            className="mt-8 flex items-center justify-center"
-          >
-            <button
-              onClick={handleStartLogin}
-              className="w-full sm:w-auto px-8 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 active:scale-98 flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <Zap className="w-4 h-4 fill-white" />
-              {t('start')}
-            </button>
-          </motion.div>
-        </div>
-
-        {/* Stats Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto mt-16 pt-8 border-t border-slate-200 dark:border-slate-800/80">
-          <div className="text-center p-3">
-            <div className="text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 tracking-tight">3 {lang === 'th' ? 'คลิก' : 'Clicks'}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{lang === 'th' ? 'ลูกค้าจองเสร็จใน 30 วิ' : 'Fast booking flow'}</div>
-          </div>
-          <div className="text-center p-3">
-            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">0 {lang === 'th' ? 'วิ' : 'Sec'}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{lang === 'th' ? 'ตรวจสลิปอัตโนมัติไม่ต้องรอแอดมิน' : 'Instant SlipOK check'}</div>
-          </div>
-          <div className="text-center p-3">
-            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">24 {lang === 'th' ? 'ชม.' : 'Hours'}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{lang === 'th' ? 'รับคิวตลอดเวลา แม้ร้านปิด' : 'Always online booking'}</div>
-          </div>
-          <div className="text-center p-3">
-            <div className="text-2xl sm:text-3xl font-extrabold text-cyan-600 dark:text-cyan-400 tracking-tight">100%</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{lang === 'th' ? 'รองรับ LINE OA & ทุกมือถือ' : 'LINE OA & Web ready'}</div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION: HOW IT WORKS / วิธีใช้งานเบื้องต้น */}
-      <section id="how-it-works" className="py-16 sm:py-24 bg-white dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-850">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold mb-3">
-              <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>{lang === 'th' ? 'ขั้นตอนง่ายๆ ใน 3 สเต็ป' : 'Simple 3-Step Process'}</span>
-            </div>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {lang === 'th' ? 'วิธีใช้งานเบื้องต้น' : 'How QFlow Works'}
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2">
-              {lang === 'th' ? 'ระบบที่ออกแบบมาให้ใช้งานง่ายที่สุดทั้งสำหรับร้านค้าและลูกค้าผู้จอง' : 'Engineered for seamless experience on both sides.'}
-            </p>
-
-            {/* Switch View Tabs */}
-            <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mt-6 border border-slate-200 dark:border-slate-700">
-              <button
-                onClick={() => setHowItWorksTab('merchant')}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
-                  howItWorksTab === 'merchant'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Store className="w-4 h-4" />
-                <span>{lang === 'th' ? 'สำหรับเจ้าของร้าน (Merchant)' : 'For Shop Owners'}</span>
-              </button>
-              <button
-                onClick={() => setHowItWorksTab('customer')}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
-                  howItWorksTab === 'customer'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Smartphone className="w-4 h-4" />
-                <span>{lang === 'th' ? 'สำหรับลูกค้าผู้จอง (Customer)' : 'For Customers'}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Step Cards Grid */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={howItWorksTab}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-8"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {(howItWorksTab === 'merchant' ? merchantSteps : customerSteps).map((item, idx) => {
-                  const IconComponent = item.icon
-                  return (
-                    <div
-                      key={idx}
-                      className="p-6 sm:p-7 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-2xs relative hover:border-indigo-500/40 dark:hover:border-indigo-500/40 transition-all flex flex-col justify-between"
+            {userProfile ? (
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((prev) => !prev)}
+                  aria-expanded={userMenuOpen}
+                  aria-haspopup="menu"
+                  className="h-10 px-3 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 flex items-center gap-2 text-sm font-medium cursor-pointer hover:border-stone-900/20 dark:hover:border-stone-100/20 transition-colors duration-150"
+                >
+                  {userProfile.pictureUrl ? (
+                    <img src={userProfile.pictureUrl} alt={userProfile.displayName} className="w-5 h-5 rounded-full object-cover" />
+                  ) : (
+                    <User className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                  )}
+                  <span className="hidden sm:inline max-w-[100px] truncate">{userProfile.displayName}</span>
+                </button>
+                {userMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-48 bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-xl shadow-lg p-1.5 z-50"
+                  >
+                    <Link
+                      href="/shops"
+                      role="menuitem"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium hover:bg-stone-900/5 dark:hover:bg-stone-100/5 text-stone-700 dark:text-stone-200 transition-colors"
                     >
-                      <div>
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                            <IconComponent className="w-5 h-5" />
-                          </div>
-                          <span className="font-mono text-2xl font-extrabold text-slate-300 dark:text-slate-700">
-                            {item.step}
-                          </span>
-                        </div>
-
-                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block mb-1">
-                          {item.badge}
-                        </span>
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
-                          {item.desc}
-                        </p>
-                      </div>
-
-                      <div className="pt-5 mt-5 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
-                        <span>{lang === 'th' ? `สเต็ปที่ ${idx + 1}` : `Step ${idx + 1}`}</span>
-                        <ChevronRight className="w-3.5 h-3.5 ml-1" />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-
-              {/* Demo Action Button for specific tab */}
-              <div className="flex justify-center pt-2">
-                {howItWorksTab === 'merchant' ? (
-                  <Link
-                    href="/demo/dashboard"
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-600/20 transition active:scale-95 group"
-                  >
-                    <Store className="w-4 h-4" />
-                    <span>{lang === 'th' ? 'ทดลองใช้งานแดชบอร์ดหลังร้าน (Demo Dashboard)' : 'Try Merchant Dashboard Demo'}</span>
-                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                  </Link>
-                ) : (
-                  <Link
-                    href="/demo/book"
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition active:scale-95 group"
-                  >
-                    <Smartphone className="w-4 h-4" />
-                    <span>{lang === 'th' ? 'ทดลองจองคิวมุมมองลูกค้า (Demo Booking)' : 'Try Customer Booking Demo'}</span>
-                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                  </Link>
+                      <Store className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                      <span>{lang === 'th' ? 'ร้านค้าของฉัน' : 'My pet shops'}</span>
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium hover:bg-stone-900/5 dark:hover:bg-stone-100/5 text-rose-700 dark:text-rose-400 cursor-pointer transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                      <span>{lang === 'th' ? 'ออกจากระบบ' : 'Log out'}</span>
+                    </button>
+                  </div>
                 )}
               </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </section>
+            ) : (
+              <button
+                type="button"
+                onClick={handleLineLogin}
+                disabled={loggingInLine}
+                className="h-10 px-2.5 text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors duration-150 cursor-pointer disabled:opacity-50"
+              >
+                {lang === 'th' ? 'เข้าสู่ระบบร้านค้า' : 'Sign in'}
+              </button>
+            )}
 
-      {/* SECTION: CORE FEATURES (BENTO GRID) */}
-      <section id="features" className="py-16 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-xs font-semibold mb-3 border border-emerald-200 dark:border-emerald-800/80">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{lang === 'th' ? 'ครบเครื่องเรื่องระบบจองคิว' : 'All-in-One Engine'}</span>
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {lang === 'th' ? 'ฟีเจอร์เด่นเพื่อธุรกิจบริการ' : 'Powerful Features for Services'}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2">
-            {lang === 'th' ? 'พัฒนาขึ้นเพื่อแก้ปัญหาการจัดการคิวของร้านค้า SME โดยเฉพาะ' : 'Built specifically to eliminate friction and missed appointments.'}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-          {/* Bento Feature 1 */}
-          <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {lang === 'th' ? 'อัลกอริทึม Slot Engine คำนวณคิวแม่นยำ 100%' : 'Smart Slot Engine & Break Times'}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
-              {lang === 'th' 
-                ? 'คำนวณรอบเวลาว่างอัตโนมัติตามระยะเวลาบริการ (Duration) ช่วงความถี่ (Interval) พร้อมตัดรอบชนและล็อกเวลาพักเที่ยงของร้านให้อัตโนมัติ'
-                : 'Calculates open time slots dynamically based on service duration, intervals, and merchant daily break hours.'}
-            </p>
-          </div>
-
-          {/* Bento Feature 2 */}
-          <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {lang === 'th' ? 'สร้าง PromptPay QR & ตรวจสลิป SlipOK อัตโนมัติ' : 'PromptPay QR & Instant SlipOK Verification'}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
-              {lang === 'th'
-                ? 'สร้าง PromptPay QR Code ฝังยอดมัดจำเป๊ะๆ ตรวจสอบสลิปธนาคารจริง ป้องกันสลิปปลอม สลิปยอดไม่ตรง และสลิปซ้ำทันที'
-                : 'Generates EMVCo PromptPay QR with exact deposit amounts. Verifies bank slip validity, receiver account, and prevents duplicate slips.'}
-            </p>
-          </div>
-
-          {/* Bento Feature 3 */}
-          <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
-              <MessageSquare className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {lang === 'th' ? 'เชื่อมต่อ LINE OA & LINE LIFF ไร้รอยต่อ' : 'LINE OA & LIFF Native Integration'}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
-              {lang === 'th'
-                ? 'ดึงชื่อและโปรไฟล์ LINE ของลูกค้ามากรอกให้อัตโนมัติ ส่งตั๋วคิว Flex Message เข้าแชทลูกค้า และแจ้งเตือนแอดมินร้านทันที'
-                : 'Auto-fills customer LINE profiles inside LIFF, delivers Flex Message booking passes to customers, and alerts merchants instantly.'}
-            </p>
-          </div>
-
-          {/* Bento Feature 4 */}
-          <div className="p-6 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <Layers className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {lang === 'th' ? 'Dashboard บริหารจัดการตารางงาน & บล็อกคิวด่วน' : 'Merchant Dashboard & Quick Slot Block'}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
-              {lang === 'th'
-                ? 'ดูสถิติคิวประจำวัน จัดการสถานะคิว ดูรูปสลิปขยายเต็มจอ และกดล็อกเวลาที่ไม่สะดวกรับลูกค้าฉุกเฉินได้ในคลิกเดียว'
-                : 'Track daily metrics, review full-size payment slips, manage service catalogs, and lock emergency off-hours effortlessly.'}
-            </p>
+            <Link
+              href="/pricing"
+              className="h-10 px-4 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-1.5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
+            >
+              <span>{t('start')}</span>
+            </Link>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* SECTION: WHO IS IT FOR / เหมาะกับใคร */}
-      <section id="audiences" className="py-16 bg-slate-100/70 dark:bg-slate-900/40 border-y border-slate-200 dark:border-slate-850">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {lang === 'th' ? 'เหมาะสำหรับธุรกิจบริการทุกรูปแบบ' : 'Built for All Service Businesses'}
+      <main id="main-content">
+        {/* Scene + Product Hero */}
+        <section className="relative overflow-hidden border-b border-stone-900/10 dark:border-stone-100/10">
+          {/* Editorial Scene Background */}
+          <div className="absolute inset-0 pointer-events-none select-none">
+            <img
+              src="/images/pawstay-hero.jpg"
+              alt={lang === 'th' ? 'บรรยากาศร้านอาบน้ำและรับฝากสัตว์เลี้ยง PawStay' : 'Warm sunlit boutique pet grooming and boarding studio'}
+              fetchPriority="high"
+              className="w-full h-full object-cover object-[75%_40%] sm:object-right opacity-95 dark:opacity-35"
+            />
+            {/* Calm space mask so left typography always sits on unobstructed ground */}
+            <div className="absolute inset-0 bg-[#FAF7F2]/88 sm:bg-transparent dark:bg-[#161412]/88 sm:dark:bg-transparent" />
+            <div
+              className="
+                absolute inset-0
+                bg-[linear-gradient(90deg,#FAF7F2_0%,rgba(250,247,242,0.92)_38%,rgba(250,247,242,0.28)_68%,rgba(250,247,242,0.08)_100%)]
+                dark:bg-[linear-gradient(90deg,#161412_0%,rgba(22,20,18,0.94)_45%,rgba(22,20,18,0.68)_78%,rgba(22,20,18,0.52)_100%)]
+              "
+            />
+            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#FAF7F2]/80 via-[#FAF7F2]/30 to-transparent dark:from-[#161412]/80 dark:via-[#161412]/30 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF7F2] dark:from-[#161412] to-transparent" />
+          </div>
+
+          <div className="relative max-w-7xl mx-auto px-6 pt-28 sm:pt-36 pb-0">
+            <div className="max-w-3xl space-y-5 pb-10 sm:pb-12">
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-[-0.02em] text-stone-900 dark:text-stone-100 leading-[1.2] font-heading [text-wrap:normal]">
+                <span className="block sm:whitespace-nowrap">{t('heroTitle1')}</span>
+                <span className="block text-orange-700 dark:text-orange-400 mt-1.5">
+                  {t('heroTitle2')}
+                </span>
+              </h1>
+
+              <p className="text-base sm:text-[1.0625rem] text-stone-700 dark:text-stone-300 leading-[1.7] max-w-xl">
+                {t('heroDesc')}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/pricing"
+                  className="h-11 px-6 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
+                >
+                  <span>{t('openShopNow')}</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                </Link>
+
+                <Link
+                  href="/demo/book"
+                  className="h-11 px-5 rounded-lg bg-white/95 dark:bg-[#1E1B18]/95 hover:bg-white dark:hover:bg-[#26221E] border border-stone-900/15 dark:border-stone-100/15 text-stone-800 dark:text-stone-100 text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150"
+                >
+                  <span>{t('viewDemo')}</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Product Preview Rising From the Bottom Edge (single elevation) */}
+            <div className="max-w-3xl bg-white dark:bg-[#1E1B18] rounded-t-2xl p-6 shadow-[0_20px_44px_-18px_rgba(28,25,23,0.14)] dark:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.5)] space-y-5">
+              {/* Preview Header + Signature Live Availability Dot */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-900/10 dark:border-stone-100/10">
+                <div className="flex items-center gap-3">
+                  <PawStayLogo variant="monogram" size="md" />
+                  <div>
+                    <div className="text-sm font-semibold text-stone-900 dark:text-stone-100 font-heading">
+                      Paws &amp; Bubbles Pet Hotel
+                    </div>
+                    <div className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-2">
+                      <span className="inline-block w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400" aria-hidden="true" />
+                      <span className="tabular-nums">
+                        {lang === 'th' ? 'เปิดรับคิวอาบน้ำและห้องพักวันนี้ 10:00 - 20:00' : 'Open today 10:00 - 20:00'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Toggle Grooming vs Boarding */}
+                <div className="inline-flex p-1 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] self-start sm:self-auto">
+                  <button
+                    type="button"
+                    aria-pressed={previewMode === 'grooming'}
+                    onClick={() => setPreviewMode('grooming')}
+                    className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                      previewMode === 'grooming'
+                        ? 'bg-white dark:bg-[#26221E] text-stone-900 dark:text-stone-100 shadow-xs'
+                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                    }`}
+                  >
+                    <ShowerHead className="w-4 h-4" strokeWidth={1.5} />
+                    <span>{lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={previewMode === 'boarding'}
+                    onClick={() => setPreviewMode('boarding')}
+                    className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                      previewMode === 'boarding'
+                        ? 'bg-white dark:bg-[#26221E] text-stone-900 dark:text-stone-100 shadow-xs'
+                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                    }`}
+                  >
+                    <Home className="w-4 h-4" strokeWidth={1.5} />
+                    <span>{lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Boarding'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Preview Body */}
+              <AnimatePresence mode="wait">
+                {previewMode === 'grooming' ? (
+                  <motion.div
+                    key="grooming"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+                  >
+                    <div className="md:col-span-7 p-4 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium text-stone-900 dark:text-stone-100">
+                          {lang === 'th' ? 'อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก (<10 กก.)' : 'Small dog bath & full groom (<10kg)'}
+                        </div>
+                        <div className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-2 tabular-nums">
+                          <Clock className="w-4 h-4" strokeWidth={1.5} />
+                          <span>{lang === 'th' ? '60 นาที • ช่างมิ้นท์' : '60 mins • Groomer Mint'}</span>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <div className="text-base font-semibold text-stone-900 dark:text-stone-100">฿650</div>
+                        <div className="text-xs text-stone-500 dark:text-stone-400">{lang === 'th' ? 'มัดจำ ฿200' : 'Deposit ฿200'}</div>
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-5 grid grid-cols-3 gap-2">
+                      {(['10:00', '13:30', '15:30'] as const).map((time) => {
+                        const active = selectedSlotTime === time
+                        return (
+                          <button
+                            key={time}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSelectedSlotTime(time)}
+                            className={`h-11 rounded-lg border text-xs font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
+                              active
+                                ? 'bg-orange-700 dark:bg-orange-600 text-white border-orange-700 dark:border-orange-600'
+                                : 'bg-[#FAF7F2] dark:bg-[#161412] border-stone-900/10 dark:border-stone-100/10 text-stone-700 dark:text-stone-300 hover:border-stone-900/25'
+                            }`}
+                          >
+                            {time}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="boarding"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
+                  >
+                    <div className="md:col-span-7 p-4 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="text-sm font-medium text-stone-900 dark:text-stone-100">
+                          {lang === 'th' ? 'ห้อง VIP Cat Condo (แอร์ 24 ชม.)' : 'VIP Cat Condo (24h AC)'}
+                        </div>
+                        <div className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-2 tabular-nums">
+                          <Home className="w-4 h-4" strokeWidth={1.5} />
+                          <span>{lang === 'th' ? 'เช็กอิน 10:00 • น้องโมจิ (2 มื้อ/วัน)' : 'Check-in 10:00 • Mochi (2 meals/day)'}</span>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <div className="text-base font-semibold text-stone-900 dark:text-stone-100">
+                          ฿{(selectedNights * 590).toLocaleString()}
+                        </div>
+                        <div className="text-xs text-stone-500 dark:text-stone-400">
+                          {lang === 'th' ? `มัดจำ ฿${(selectedNights * 300).toLocaleString()}` : `Deposit ฿${(selectedNights * 300).toLocaleString()}`}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="md:col-span-5 grid grid-cols-3 gap-2">
+                      {([1, 2, 3] as const).map((nights) => {
+                        const active = selectedNights === nights
+                        return (
+                          <button
+                            key={nights}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSelectedNights(nights)}
+                            className={`h-11 rounded-lg border text-xs font-medium tabular-nums transition-colors duration-150 cursor-pointer ${
+                              active
+                                ? 'bg-orange-700 dark:bg-orange-600 text-white border-orange-700 dark:border-orange-600'
+                                : 'bg-[#FAF7F2] dark:bg-[#161412] border-stone-900/10 dark:border-stone-100/10 text-stone-700 dark:text-stone-300 hover:border-stone-900/25'
+                            }`}
+                          >
+                            {lang === 'th' ? `${nights} คืน` : `${nights} ${nights === 1 ? 'night' : 'nights'}`}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Status Footer inside Product Preview */}
+              <div className="pt-3 border-t border-stone-900/10 dark:border-stone-100/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-teal-700 dark:text-teal-400 font-medium tabular-nums">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                  <span>
+                    {previewMode === 'grooming'
+                      ? lang === 'th'
+                        ? `รอบ ${selectedSlotTime} ว่าง • SlipOK ตรวจสลิปมัดจำและออกบัตรนัดหมายผ่าน LINE อัตโนมัติ`
+                        : `${selectedSlotTime} slot open • SlipOK verifies deposit and sends LINE Pet Pass`
+                      : lang === 'th'
+                        ? `ห้องว่าง ${selectedNights} คืน • SlipOK ตรวจสลิปมัดจำและออกบัตรนัดหมายผ่าน LINE อัตโนมัติ`
+                        : `Available for ${selectedNights} ${selectedNights === 1 ? 'night' : 'nights'} • SlipOK verifies deposit automatically`}
+                  </span>
+                </div>
+                <div className="flex items-center gap-4">
+                  <Link href="/demo/dashboard" className="text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 font-medium transition-colors">
+                    {lang === 'th' ? 'ดูหลังร้านตัวอย่าง' : 'Admin demo'}
+                  </Link>
+                  <Link href="/demo/book" className="text-orange-700 dark:text-orange-400 font-medium hover:underline inline-flex items-center gap-1">
+                    <span>{lang === 'th' ? 'เปิดหน้าจองเต็ม' : 'Open full demo'}</span>
+                    <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Quiet Facts Strip (derived from real system properties) */}
+        <section className="border-b border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18]">
+          <div className="max-w-7xl mx-auto px-6 py-6 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-stone-900/10 dark:divide-stone-100/10">
+            <div className="flex items-baseline justify-between sm:justify-start sm:gap-4 sm:pr-6">
+              <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100 tabular-nums font-heading">0%</span>
+              <span className="text-sm text-stone-600 dark:text-stone-400 leading-snug">
+                {lang === 'th' ? 'ค่าคอมมิชชันจากยอดโอนมัดจำของร้าน' : 'Commission on shop deposits'}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between sm:justify-start sm:gap-4 sm:px-6">
+              <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100 tabular-nums font-heading">10 นาที</span>
+              <span className="text-sm text-stone-600 dark:text-stone-400 leading-snug">
+                {lang === 'th' ? 'เวลาถือคิวรอโอนมัดจำก่อนคืนรอบว่าง' : 'Reservation hold before auto-release'}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between sm:justify-start sm:gap-4 sm:pl-6">
+              <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100 tabular-nums font-heading">24/7</span>
+              <span className="text-sm text-stone-600 dark:text-stone-400 leading-snug">
+                {lang === 'th' ? 'รับจองผ่าน LINE OA และเว็บได้ตลอดเวลา' : 'Self-booking via LINE OA and web'}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Pain Points -> Solutions (Editorial Split List instead of 3 uniform boxes) */}
+        <section id="features" className="py-16 sm:py-20 max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div className="lg:col-span-4 space-y-3">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
+                {lang === 'th' ? 'แก้ปัญหาหน้างานของร้านอาบน้ำและโรงแรมสัตว์เลี้ยง' : 'Built for daily pet shop operations'}
+              </h2>
+              <p className="text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">
+                {lang === 'th'
+                  ? 'ลดงานตอบแชทซ้ำและเช็กสลิปด้วยมือ เพื่อให้ทีมงานโฟกัสกับการดูแลน้องได้อย่างเต็มที่'
+                  : 'Less time reconciling chats and bank slips, more time caring for pets.'}
+              </p>
+            </div>
+
+            <div className="lg:col-span-8 divide-y divide-stone-900/10 dark:divide-stone-100/10 border-y border-stone-900/10 dark:border-stone-100/10">
+              {painPoints.map((item, i) => {
+                const Icon = item.icon
+                return (
+                  <div key={i} className="py-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                    <div className="md:col-span-6 flex items-start gap-3">
+                      <span className="w-5 h-5 flex items-center justify-center shrink-0 mt-0.5 text-stone-500 dark:text-stone-400">
+                        <Icon className="w-4 h-4" strokeWidth={1.5} />
+                      </span>
+                      <h3 className="text-base font-medium text-stone-900 dark:text-stone-100 font-heading leading-[1.35]">
+                        {item.problem}
+                      </h3>
+                    </div>
+                    <p className="md:col-span-6 text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-300 leading-[1.65] pl-8 md:pl-0">
+                      {item.solution}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 3-Step Journey */}
+        <section id="how-it-works" className="py-16 sm:py-20 bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10">
+          <div className="max-w-7xl mx-auto px-6 space-y-10">
+            <div className="max-w-xl space-y-2">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
+                {lang === 'th' ? 'เจ้าของสัตว์เลี้ยงจองจบใน 3 ขั้นตอน' : 'Three steps from chat link to confirmed booking'}
+              </h2>
+              <p className="text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">
+                {lang === 'th' ? 'ใช้งานง่ายทั้งบนมือถือผ่าน LINE OA และเบราว์เซอร์ทั่วไป' : 'Works inside LINE LIFF and mobile web browsers'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {steps.map((s) => {
+                const Icon = s.icon
+                return (
+                  <div key={s.num} className="bg-white dark:bg-[#161412] rounded-2xl p-6 shadow-[0_6px_24px_-12px_rgba(28,25,23,0.08)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-4">
+                    <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
+                      <span className="font-mono text-xs tabular-nums">{s.num}</span>
+                      <Icon className="w-4 h-4" strokeWidth={1.5} />
+                    </div>
+                    <h3 className="pt-1 text-lg font-medium text-stone-900 dark:text-stone-100 font-heading leading-[1.35]">{s.title}</h3>
+                    <p className="text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">{s.desc}</p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Target Pet Businesses (2-column editorial ledger) */}
+        <section id="audiences" className="py-16 sm:py-20 max-w-7xl mx-auto px-6 space-y-10">
+          <div className="max-w-xl space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
+              {lang === 'th' ? 'รองรับธุรกิจดูแลสัตว์เลี้ยงหลายรูปแบบ' : 'Designed for every pet care business'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-2">
-              {lang === 'th' ? 'ตอบโจทย์ธุรกิจที่ต้องการรับมัดจำล่วงหน้าและจัดตารางเวลาอย่างเป็นระบบ' : 'Perfect for appointment-driven and deposit-based businesses.'}
+            <p className="text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">
+              {lang === 'th' ? 'ปรับใช้ได้ตั้งแต่ร้านอาบน้ำขนาดเล็กไปจนถึงโรงแรมสัตว์เลี้ยงหลายสาขา' : 'From solo grooming studios to multi-branch pet resorts'}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-            {targetAudiences.map((aud, i) => {
-              const IconComp = aud.icon
+          <div className="grid grid-cols-1 md:grid-cols-2 border-y border-stone-900/10 dark:border-stone-100/10 divide-y md:divide-y-0">
+            {audiences.map((a, idx) => {
+              const Icon = a.icon
               return (
                 <div
-                  key={i}
-                  className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs flex flex-col justify-between"
+                  key={idx}
+                  className={`py-7 md:px-8 space-y-2.5 transition-colors duration-150 hover:bg-white/60 dark:hover:bg-[#1E1B18]/60 border-stone-900/10 dark:border-stone-100/10 ${
+                    idx % 2 === 0 ? 'md:border-r md:pl-0' : 'md:pr-0'
+                  } ${idx >= 2 ? 'md:border-t' : ''}`}
                 >
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3">
-                    <IconComp className="w-4 h-4" />
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-medium text-[#0F766E] dark:text-[#2DD4BF]">
+                      {a.meta}
+                    </span>
+                    <Icon className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">{aud.title}</h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{aud.desc}</p>
-                  </div>
+                  <h3 className="text-lg font-medium text-stone-900 dark:text-stone-100 font-heading leading-[1.35]">
+                    {a.title}
+                  </h3>
+                  <p className="text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">
+                    {a.desc}
+                  </p>
                 </div>
               )
             })}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* SECTION: PRICING PLANS */}
-      <section id="pricing" className="py-16 sm:py-24 max-w-6xl mx-auto px-4 sm:px-6">
-        <PricingSection />
-      </section>
+        {/* Pricing */}
+        <section id="pricing" className="py-16 sm:py-20 bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10 px-6">
+          <PricingSection />
+        </section>
 
-      {/* SECTION: FAQ */}
-      <section id="faq" className="py-16 sm:py-24 max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {lang === 'th' ? 'คำถามที่พบบ่อย (FAQ)' : 'Frequently Asked Questions'}
+        {/* FAQ */}
+        <section id="faq" className="py-16 sm:py-20 max-w-3xl mx-auto px-6 space-y-8">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
+            {lang === 'th' ? 'คำถามที่พบบ่อย' : 'Frequently asked questions'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {lang === 'th' ? 'ข้อสงสัยทั่วไปเกี่ยวกับการใช้งานระบบ QFlow' : 'Answers to common questions about QFlow.'}
-          </p>
-        </div>
 
-        <div className="space-y-3">
-          {faqs.map((faq, idx) => (
-            <div
-              key={idx}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2"
-            >
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-start gap-2">
-                <HelpCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-                <span>{faq.q}</span>
-              </h4>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 pl-6 leading-relaxed font-normal">
-                {faq.a}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* FINAL CALL TO ACTION BANNER */}
-      <section className="py-16 px-4 sm:px-6 max-w-5xl mx-auto">
-        <div className="rounded-3xl bg-gradient-to-tr from-indigo-600 to-indigo-800 dark:from-indigo-900 dark:to-slate-900 p-8 sm:p-12 text-center text-white shadow-xl shadow-indigo-600/10 relative overflow-hidden border border-indigo-500/30">
-          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
-            {lang === 'th' ? 'พร้อมยกระดับระบบจองคิวร้านคุณหรือยัง?' : 'Ready to streamline your bookings?'}
-          </h2>
-          <p className="text-xs sm:text-sm text-indigo-100 max-w-xl mx-auto mb-8 leading-relaxed font-normal">
-            {lang === 'th'
-              ? 'เปิดร้านและรับลิงก์จองคิวพร้อมระบบตรวจสลิปอัตโนมัติ ไม่ต้องผูกบัตรเครดิต'
-              : 'Launch your queue booking engine and auto-deposit slip checker in 60 seconds. No credit card required.'}
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              onClick={handleStartLogin}
-              className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-sm shadow-md transition active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Zap className="w-4 h-4 fill-indigo-600 text-indigo-600" />
-              <span>{t('start')}</span>
-            </button>
-            <Link
-              href="/demo/book"
-              className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 text-white border border-indigo-400/40 font-semibold text-sm transition active:scale-98"
-            >
-              {lang === 'th' ? 'ทดลองจองคิว (Demo)' : 'Try Demo Booking'}
-            </Link>
+          <div className="divide-y divide-stone-900/10 dark:divide-stone-100/10 border-y border-stone-900/10 dark:border-stone-100/10">
+            {faqs.map((faq, idx) => {
+              const isOpen = openFaq === idx
+              const panelId = `faq-panel-${idx}`
+              return (
+                <div key={idx}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full py-4 flex items-center justify-between gap-4 text-left text-base font-medium text-stone-900 dark:text-stone-100 font-heading cursor-pointer hover:text-orange-700 dark:hover:text-orange-400 transition-colors duration-150"
+                  >
+                    <span>{faq.q}</span>
+                    <ChevronDown className={`w-4 h-4 text-stone-500 shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} strokeWidth={1.5} />
+                  </button>
+                  {isOpen && (
+                    <div id={panelId} role="region" className="pb-4 text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* FOOTER */}
-      <footer className="border-t border-slate-200/80 dark:border-slate-850/80 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 font-sans">
-        {/* Main Footer Content */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-12">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 sm:gap-8">
-            {/* Brand & Mission Column */}
-            <div className="md:col-span-5 space-y-4">
-              <Link href="/" className="inline-flex items-center gap-2.5 group">
-                <QFlowLogo className="h-8 w-8 transition-transform group-hover:scale-105" />
-                <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  QFlow
-                </span>
-              </Link>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm">
+        {/* Final CTA */}
+        <section className="pb-16 sm:pb-20 px-6">
+          <div className="max-w-5xl mx-auto rounded-2xl bg-[#1C1917] dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 text-stone-100 p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] font-heading leading-[1.25]">
+                {lang === 'th' ? 'พร้อมเปิดระบบรับจองสำหรับร้านของคุณ' : 'Ready to open online booking for your pet shop'}
+              </h2>
+              <p className="text-sm sm:text-[0.9375rem] text-stone-300 leading-[1.65]">
                 {lang === 'th'
-                  ? 'ระบบจองคิวออนไลน์และตรวจสลิปมัดจำอัตโนมัติ 100% ผ่าน LINE OA & Web สำหรับร้านบริการ SME ยุคใหม่'
-                  : 'Automated queue booking & instant deposit slip verification via LINE OA & Web for modern service businesses.'}
+                  ? 'เปิดร้านฟรีภายใน 1 นาที รับลิงก์จองคิวและระบบตรวจสลิปมัดจำอัตโนมัติทันที'
+                  : 'Launch free in under a minute with instant PromptPay deposit verification.'}
               </p>
-
-              {/* Status & Security Badges */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Systems Operational</span>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/80 text-[11px] font-semibold text-indigo-700 dark:text-indigo-400">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>SSL & PromptPay Secured</span>
-                </div>
-              </div>
             </div>
-
-            {/* Links Columns */}
-            <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
-              {/* Col 1: ผลิตภัณฑ์ (Product) */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  {lang === 'th' ? 'ผลิตภัณฑ์' : 'Product'}
-                </h4>
-                <ul className="space-y-2 text-xs">
-                  <li>
-                    <a href="#features" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'ฟีเจอร์ทั้งหมด' : 'Features'}
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#how-it-works" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'ขั้นตอนการทำงาน' : 'How It Works'}
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#pricing" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'แพ็กเกจราคา' : 'Pricing Plans'}
-                    </a>
-                  </li>
-                  <li>
-                    <button
-                      onClick={handleStartLogin}
-                      className="hover:text-indigo-600 dark:hover:text-indigo-400 transition font-semibold text-indigo-600 dark:text-indigo-400 text-left cursor-pointer"
-                    >
-                      {lang === 'th' ? 'เปิดร้านค้าทันที' : 'Start Free'}
-                    </button>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Col 2: สำหรับธุรกิจ (Solutions) */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  {lang === 'th' ? 'เหมาะกับใคร' : 'Solutions'}
-                </h4>
-                <ul className="space-y-2 text-xs">
-                  <li>
-                    <a href="#audiences" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'ร้านตัดผม & ซาลอน' : 'Hair Salons'}
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#audiences" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'คลินิกความงาม' : 'Beauty Clinics'}
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#audiences" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'สปา & นวดเพื่อสุขภาพ' : 'Spa & Wellness'}
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#audiences" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'สตูดิโอทำเล็บ & ขนตา' : 'Nails & Lashes'}
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Col 3: ตัวอย่าง & ซัพพอร์ต (Demos & Support) */}
-              <div className="space-y-3 col-span-2 sm:col-span-1">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  {lang === 'th' ? 'ทดลอง & ซัพพอร์ต' : 'Demo & Support'}
-                </h4>
-                <ul className="space-y-2 text-xs">
-                  <li>
-                    <Link href="/demo/dashboard" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'แดชบอร์ดหลังร้าน (Demo)' : 'Dashboard Demo'}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link href="/demo/book" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'หน้าจองคิวลูกค้า (Demo)' : 'Booking Demo'}
-                    </Link>
-                  </li>
-                  <li>
-                    <a href="#faq" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'คำถามที่พบบ่อย (FAQ)' : 'Help Center'}
-                    </a>
-                  </li>
-                  <li>
-                    <Link href="/pricing" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                      {lang === 'th' ? 'ติดต่อแอดมิน' : 'Contact Us'}
-                    </Link>
-                  </li>
-                </ul>
-              </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/pricing"
+                className="h-11 px-6 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150"
+              >
+                <span>{t('openShopNow')}</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
+              <Link
+                href="/demo/book"
+                className="h-11 px-5 rounded-lg bg-white/10 hover:bg-white/15 text-stone-100 text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 border border-white/15"
+              >
+                <span>{t('viewDemo')}</span>
+              </Link>
             </div>
           </div>
-        </div>
+        </section>
+      </main>
 
-        {/* Bottom Copyright & Legal Sub-footer */}
-        <div className="border-t border-slate-200/80 dark:border-slate-850/80 bg-slate-50/50 dark:bg-slate-900/40">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-500">
-            <div>
-              <span>© {new Date().getFullYear()} QFlow Platform. All rights reserved.</span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-              <span>Powered by <span className='font-bold'>QFlow</span></span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
-              <div className="flex items-center gap-2">
-                <Link href="/terms" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
-                  {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms of Service'}
-                </Link>
-                <span>•</span>
-                <Link href="/privacy" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
-                  {lang === 'th' ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
-                </Link>
-              </div>
-            </div>
+      {/* Quiet Footer */}
+      <footer className="border-t border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400">
+        <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+          <div className="flex items-center gap-2.5">
+            <PawStayLogo size="sm" />
+            <span className="text-stone-400">•</span>
+            <span>{lang === 'th' ? 'ระบบจองรับฝากและอาบน้ำสัตว์เลี้ยง' : 'Pet Boarding & Grooming Booking'}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/demo/book" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors">{lang === 'th' ? 'หน้าจองตัวอย่าง' : 'Booking demo'}</Link>
+            <Link href="/demo/dashboard" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors">{lang === 'th' ? 'หลังร้านตัวอย่าง' : 'Admin demo'}</Link>
+            <Link href="/terms" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors">{lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms'}</Link>
+            <Link href="/privacy" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors">{lang === 'th' ? 'ความเป็นส่วนตัว' : 'Privacy'}</Link>
           </div>
         </div>
       </footer>

@@ -129,14 +129,14 @@ export function FormattedDateInput({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-9 flex items-center justify-center gap-2 px-3 bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-900 border rounded-xl transition cursor-pointer shadow-xs group ${
+        className={`w-full h-9 flex items-center justify-center gap-2 px-3 bg-stone-50 hover:bg-stone-100 dark:bg-stone-950 dark:hover:bg-stone-900 border rounded-xl transition cursor-pointer shadow-xs group ${
           isOpen
-            ? 'border-indigo-500 ring-2 ring-indigo-500/20'
-            : 'border-slate-300 dark:border-slate-800'
+            ? 'border-orange-500 ring-2 ring-orange-500/20'
+            : 'border-stone-300 dark:border-stone-800'
         }`}
       >
-        <CalendarIcon className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors shrink-0" />
-        <span className="font-mono text-xs font-bold text-slate-900 dark:text-white tracking-wide">
+        <CalendarIcon className="w-4 h-4 text-stone-400 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors shrink-0" />
+        <span className="font-mono text-xs font-bold text-stone-900 dark:text-white tracking-wide">
           {displayFormatted}
         </span>
       </button>
@@ -151,13 +151,13 @@ export function FormattedDateInput({
             transition={{ duration: 0.15, ease: 'easeOut' }}
             className={`absolute ${
               align === 'right' ? 'right-0' : 'left-0'
-            } top-full mt-1.5 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 p-4 select-none overflow-hidden`}
+            } top-full mt-1.5 w-72 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl z-50 p-4 select-none overflow-hidden`}
           >
             {/* Header: Month / Year Title & Month Switchers */}
-            <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 mb-2 border-b border-stone-100 dark:border-stone-800">
               <div className="flex items-center gap-1.5">
-                <CalendarIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span className="text-xs font-bold text-slate-900 dark:text-white capitalize">
+                <CalendarIcon className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                <span className="text-xs font-bold text-stone-900 dark:text-white capitalize">
                   {monthTitle}
                 </span>
               </div>
@@ -166,7 +166,7 @@ export function FormattedDateInput({
                 <button
                   type="button"
                   onClick={handlePrevMonth}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition active:scale-95 cursor-pointer"
+                  className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition active:scale-95 cursor-pointer"
                   title="เดือนก่อนหน้า"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -174,7 +174,7 @@ export function FormattedDateInput({
                 <button
                   type="button"
                   onClick={handleNextMonth}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition active:scale-95 cursor-pointer"
+                  className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition active:scale-95 cursor-pointer"
                   title="เดือนถัดไป"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -188,7 +188,7 @@ export function FormattedDateInput({
                 <div
                   key={wd}
                   className={`text-[11px] font-bold py-1 ${
-                    i === 0 ? 'text-rose-500' : 'text-slate-400 dark:text-slate-500'
+                    i === 0 ? 'text-rose-500' : 'text-stone-400 dark:text-stone-500'
                   }`}
                 >
                   {wd}
@@ -210,16 +210,16 @@ export function FormattedDateInput({
                     onClick={() => handleSelectDay(day)}
                     className={`h-8 w-8 mx-auto rounded-xl text-xs font-mono font-semibold transition flex items-center justify-center cursor-pointer active:scale-95 relative ${
                       isSelected
-                        ? 'bg-indigo-600 text-white font-extrabold shadow-sm scale-105'
+                        ? 'bg-orange-600 text-white font-extrabold shadow-sm scale-105'
                         : isCurrentMonth
-                        ? 'text-slate-800 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400'
-                        : 'text-slate-300 dark:text-slate-600 opacity-40 hover:opacity-80'
+                        ? 'text-stone-800 dark:text-stone-200 hover:bg-orange-50 dark:hover:bg-orange-950/60 hover:text-orange-600 dark:hover:text-orange-400'
+                        : 'text-stone-300 dark:text-stone-600 opacity-40 hover:opacity-80'
                     }`}
                   >
                     <span>{format(day, 'd')}</span>
                     {/* Small Dot indicator for Today if not selected */}
                     {isTodayDate && !isSelected && (
-                      <span className="absolute bottom-1 w-1 h-1 rounded-full bg-indigo-600 dark:bg-indigo-400" />
+                      <span className="absolute bottom-1 w-1 h-1 rounded-full bg-orange-600 dark:bg-orange-400" />
                     )}
                   </button>
                 )
@@ -227,11 +227,11 @@ export function FormattedDateInput({
             </div>
 
             {/* Footer Quick Action (Jump to Today) */}
-            <div className="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="pt-3 mt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
               <button
                 type="button"
                 onClick={handleJumpToday}
-                className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3 h-3" />
                 <span>เลือกวันนี้ ({format(new Date(), 'dd/MM/yyyy')})</span>
@@ -240,7 +240,7 @@ export function FormattedDateInput({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-white px-2 py-1 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
               >
                 ปิด
               </button>

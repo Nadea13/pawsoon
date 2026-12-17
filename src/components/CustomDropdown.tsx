@@ -88,8 +88,8 @@ export function CustomDropdown<T extends string = string>({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-9 inline-flex items-center justify-between gap-2 px-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200 shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          isOpen ? 'ring-2 ring-indigo-500/20 border-indigo-500' : ''
+        className={`w-full h-9 inline-flex items-center justify-between gap-2 px-3 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs font-semibold text-stone-800 dark:text-stone-200 shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+          isOpen ? 'ring-2 ring-orange-500/20 border-orange-500' : ''
         }`}
       >
         <div className="flex items-center gap-2 min-w-0 truncate text-left">
@@ -97,24 +97,24 @@ export function CustomDropdown<T extends string = string>({
             <img
               src={selectedOption.avatarUrl}
               alt={selectedOption.label}
-              className="w-5 h-5 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+              className="w-5 h-5 rounded-lg object-cover shrink-0 border border-stone-200 dark:border-stone-700"
             />
           ) : selectedOption?.avatarFallback ? (
-            <div className="w-5 h-5 rounded-lg bg-linear-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+            <div className="w-5 h-5 rounded-lg bg-linear-to-br from-orange-500 to-purple-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
               {selectedOption.avatarFallback}
             </div>
           ) : (
             prefixIcon || selectedOption?.icon
           )}
 
-          <span className={`truncate font-semibold ${selectedOption ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500 font-normal'}`}>
+          <span className={`truncate font-semibold ${selectedOption ? 'text-stone-900 dark:text-white' : 'text-stone-400 dark:text-stone-500 font-normal'}`}>
             {selectedOption ? selectedOption.label : placeholder}
           </span>
         </div>
 
         <ChevronDown
-          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''
+          className={`w-3.5 h-3.5 text-stone-400 shrink-0 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-orange-600 dark:text-orange-400' : ''
           }`}
         />
       </button>
@@ -129,20 +129,20 @@ export function CustomDropdown<T extends string = string>({
             transition={{ duration: 0.12, ease: 'easeOut' }}
             className={`absolute ${
               align === 'right' ? 'right-0' : 'left-0'
-            } top-full mt-1.5 ${dropdownWidth} max-w-[92vw] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 p-1.5 space-y-1 overflow-hidden`}
+            } top-full mt-1.5 ${dropdownWidth} max-w-[92vw] bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xl z-50 p-1.5 space-y-1 overflow-hidden`}
           >
             {/* Optional Search Bar */}
             {searchable && (
               <div className="relative px-1 pt-1 pb-1">
                 <div className="relative flex items-center">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+                  <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 pointer-events-none" />
                   <input
                     ref={searchInputRef}
                     type="text"
                     placeholder={searchPlaceholder}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-stone-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-orange-500"
                   />
                 </div>
               </div>
@@ -151,7 +151,7 @@ export function CustomDropdown<T extends string = string>({
             {/* List */}
             <div className="max-h-60 overflow-y-auto space-y-0.5 pr-0.5 custom-scrollbar">
               {filteredOptions.length === 0 ? (
-                <div className="p-3 text-center text-xs text-slate-400 dark:text-slate-500">
+                <div className="p-3 text-center text-xs text-stone-400 dark:text-stone-500">
                   ไม่พบข้อมูลที่ค้นหา
                 </div>
               ) : (
@@ -167,8 +167,8 @@ export function CustomDropdown<T extends string = string>({
                       }}
                       className={`w-full flex items-center justify-between p-2 rounded-xl text-xs transition cursor-pointer text-left ${
                         isSelected
-                          ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200/80 dark:border-indigo-800/80'
-                          : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium'
+                          ? 'bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 font-bold border border-orange-200/80 dark:border-orange-800/80'
+                          : 'hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -176,10 +176,10 @@ export function CustomDropdown<T extends string = string>({
                           <img
                             src={opt.avatarUrl}
                             alt={opt.label}
-                            className="w-7 h-7 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                            className="w-7 h-7 rounded-lg object-cover border border-stone-200 dark:border-stone-700 shrink-0"
                           />
                         ) : opt.avatarFallback ? (
-                          <div className="w-7 h-7 rounded-lg bg-linear-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                          <div className="w-7 h-7 rounded-lg bg-linear-to-br from-orange-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                             {opt.avatarFallback}
                           </div>
                         ) : (
@@ -187,11 +187,11 @@ export function CustomDropdown<T extends string = string>({
                         )}
 
                         <div className="truncate">
-                          <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          <div className="text-xs font-bold text-stone-900 dark:text-white truncate">
                             {opt.label}
                           </div>
                           {opt.sublabel && (
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            <div className="text-[10px] text-stone-500 dark:text-stone-400 truncate">
                               {opt.sublabel}
                             </div>
                           )}
@@ -199,7 +199,7 @@ export function CustomDropdown<T extends string = string>({
                       </div>
 
                       {isSelected && (
-                        <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 ml-2" />
+                        <Check className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0 ml-2" />
                       )}
                     </button>
                   )

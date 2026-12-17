@@ -93,10 +93,10 @@ export default function DynamicPlanCheckoutPage({ params }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4 font-sans">
-      <div className="max-w-sm w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-7 shadow-sm text-center space-y-6">
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex flex-col items-center justify-center p-4 font-sans">
+      <div className="max-w-sm w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-7 shadow-sm text-center space-y-6">
         <div className="flex justify-center">
-          <QFlowLogo className="h-12 w-12 animate-pulse" />
+          <QFlowLogo size="lg" className="animate-pulse" />
         </div>
 
         {error ? (
@@ -104,25 +104,25 @@ export default function DynamicPlanCheckoutPage({ params }: PageProps) {
             <div className="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950 text-rose-500 flex items-center justify-center mx-auto">
               <AlertCircle className="w-5 h-5" />
             </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">ไม่สามารถเชื่อมต่อ Stripe ได้</h2>
+            <h2 className="text-base font-bold text-stone-900 dark:text-white">ไม่สามารถเชื่อมต่อ Stripe ได้</h2>
             <p className="text-xs text-rose-500">{error}</p>
             <button
               onClick={() => router.replace('/pricing')}
-              className="mt-4 px-4 py-2 bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold rounded-xl active:scale-95 cursor-pointer"
+              className="mt-4 px-4 py-2 bg-stone-900 text-white dark:bg-white dark:text-stone-900 text-xs font-bold rounded-xl active:scale-95 cursor-pointer"
             >
               ดูแพ็กเกจทั้งหมด
             </button>
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 text-xs font-semibold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>แพ็กเกจ {plan.name}</span>
             </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-stone-900 dark:text-white">
               กำลังพาคุณไปหน้าชำระเงิน Stripe...
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
               ระบบกำลังเชื่อมต่อไปยังหน้าชำระเงินทางการของ Stripe Checkout อัตโนมัติ
             </p>
             <div className="pt-2">
@@ -130,13 +130,13 @@ export default function DynamicPlanCheckoutPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={handleManualOpen}
-                  className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-3 bg-orange-600 hover:bg-orange-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>แตะเพื่อไปหน้าชำระเงิน Stripe ทันที</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
-                <div className="w-7 h-7 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                <div className="w-7 h-7 border-2 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto" />
               )}
             </div>
           </div>

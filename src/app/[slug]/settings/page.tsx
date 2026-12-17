@@ -590,21 +590,21 @@ export default function SettingsPage({ params }: PageProps) {
   if (loading || isAuthenticated === null) {
     return (
       <div className="min-h-screen bg-primary/10 flex items-center justify-center p-4">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-primary/10 text-slate-900 dark:text-slate-100 flex flex-col justify-center items-center p-4 font-sans antialiased">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-sm space-y-6">
+      <div className="min-h-screen bg-primary/10 text-stone-900 dark:text-stone-100 flex flex-col justify-center items-center p-4 font-sans antialiased">
+        <div className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-8 shadow-sm space-y-6">
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center mx-auto">
               <KeyRound className="w-6 h-6" />
             </div>
-            <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">เข้าสู่ระบบหลังร้าน</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">กรุณากรอกรหัส PIN 4 หลัก เพื่อจัดการร้านค้า</p>
+            <h1 className="text-xl font-extrabold text-stone-900 dark:text-white">เข้าสู่ระบบหลังร้าน</h1>
+            <p className="text-xs text-stone-500 dark:text-stone-400">กรุณากรอกรหัส PIN 4 หลัก เพื่อจัดการร้านค้า</p>
           </div>
 
           <form onSubmit={handleVerifyPin} className="space-y-4">
@@ -618,7 +618,7 @@ export default function SettingsPage({ params }: PageProps) {
                 placeholder="••••"
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
-                className="w-full text-center tracking-[0.5em] text-2xl font-bold py-3 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white"
+                className="w-full text-center tracking-[0.5em] text-2xl font-bold py-3 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-2xl text-stone-900 dark:text-white"
               />
               {pinError && <p className="text-xs text-rose-500 text-center mt-2 font-medium">{pinError}</p>}
             </div>
@@ -626,7 +626,7 @@ export default function SettingsPage({ params }: PageProps) {
             <button
               type="submit"
               disabled={pinInput.length < 4 || verifyingPin}
-              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition active:scale-98 shadow-2xs cursor-pointer"
+              className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition active:scale-98 shadow-2xs cursor-pointer"
             >
               {verifyingPin ? 'กำลังตรวจสอบ...' : (lang === 'th' ? 'เข้าสู่ระบบด้วยรหัส PIN' : 'Sign in with PIN')}
             </button>
@@ -634,11 +634,11 @@ export default function SettingsPage({ params }: PageProps) {
 
           {/* Divider */}
           <div className="relative flex items-center justify-center">
-            <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
-            <span className="bg-white dark:bg-slate-900 px-3 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+            <div className="border-t border-stone-200 dark:border-stone-800 w-full" />
+            <span className="bg-white dark:bg-stone-900 px-3 text-[11px] font-semibold text-stone-400 dark:text-stone-500 uppercase tracking-wider">
               {lang === 'th' ? 'หรือ' : 'OR'}
             </span>
-            <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
+            <div className="border-t border-stone-200 dark:border-stone-800 w-full" />
           </div>
 
           {/* LINE Login Button */}
@@ -664,7 +664,7 @@ export default function SettingsPage({ params }: PageProps) {
           </button>
 
           <div className="pt-2 text-center">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-[11px] text-stone-500 dark:text-stone-400 leading-relaxed">
               {lang === 'th'
                 ? 'เข้าสู่ระบบสะดวกด้วยการสแกน QR Code ผ่านแอป LINE บนมือถือ'
                 : 'Scan QR code with your LINE app to log in instantly'}
@@ -678,31 +678,27 @@ export default function SettingsPage({ params }: PageProps) {
   if (!merchant) return null
 
   return (
-    <div className="min-h-screen bg-primary/10 text-slate-900 dark:text-slate-100 pb-16 sm:pb-6 transition-colors font-sans antialiased">
+    <div className="min-h-screen bg-primary/10 text-stone-900 dark:text-stone-100 pb-16 sm:pb-6 transition-colors font-sans antialiased">
       <header
-        className={`sticky top-0 z-40 bg-[#e7e8fa] dark:bg-[#0c102d] transition-all duration-200 ${
+        className={`sticky top-0 z-40 bg-[#FFF3E6] dark:bg-[#1E1916] transition-all duration-200 ${
           isScrolled
             ? 'border-b border-primary/20 shadow-xs'
             : 'border-b border-transparent shadow-none'
         }`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-8 h-16 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link href="/" aria-label="กลับสู่หน้าแรก QFlow" className="w-9 h-9 text-primary shrink-0 transition-transform active:scale-95">
-              <QFlowLogo className="w-full h-full" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link href="/" aria-label="กลับสู่หน้าแรก PawStay" className="shrink-0 transition-transform active:scale-95">
+              <QFlowLogo size="sm" />
             </Link>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white tracking-tight">
-                  QFlow
-                </span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-bold">
-                  Queue
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
+            <div className="min-w-0 flex items-center gap-1.5">
+              <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 truncate">
                 {merchant.name}
-              </p>
+              </span>
+              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-semibold shrink-0">
+                Pet Care
+              </span>
             </div>
           </div>
 
@@ -716,13 +712,13 @@ export default function SettingsPage({ params }: PageProps) {
                     router.push(`/${targetSlug}/settings`)
                   }
                 }}
-                prefixIcon={<Store className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />}
+                prefixIcon={<Store className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />}
                 dropdownWidth="w-56"
                 options={userShops.map((s) => ({
                   value: s.slug,
                   label: s.name,
                   sublabel: s.slug === slug ? (lang === 'th' ? 'ร้านปัจจุบัน' : 'Current Shop') : undefined,
-                  icon: <Store className="w-4 h-4 text-indigo-500" />,
+                  icon: <Store className="w-4 h-4 text-orange-500" />,
                   avatarUrl: resolveMediaUrl(s.logo_url) || null,
                   avatarFallback: s.name.charAt(0),
                 }))}
@@ -732,7 +728,7 @@ export default function SettingsPage({ params }: PageProps) {
             {/* Back to Dashboard Button */}
             <Link
               href={`/${slug}/dashboard`}
-              className="h-9 w-9 xs:w-auto xs:px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs active:scale-95 shrink-0"
+              className="h-9 w-9 xs:w-auto xs:px-3 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs active:scale-95 shrink-0"
               title="กลับหน้าแดชบอร์ด"
             >
               <ArrowLeft className="w-4 h-4 xs:w-3.5 xs:h-3.5 shrink-0" />
@@ -753,7 +749,7 @@ export default function SettingsPage({ params }: PageProps) {
               title={copiedLink ? (lang === 'th' ? 'คัดลอกแล้ว!' : 'Copied!') : (lang === 'th' ? 'คัดลอกลิงก์จองคิว' : 'Copy Booking Link')}
               className={`w-9 h-9 rounded-xl border transition active:scale-95 shadow-xs aspect-square shrink-0 flex items-center justify-center cursor-pointer ${copiedLink
                   ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800'
-                  : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-indigo-700 dark:text-indigo-300 border-slate-300 dark:border-slate-800'
+                  : 'bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-orange-700 dark:text-orange-300 border-stone-300 dark:border-stone-800'
                 }`}
             >
               {copiedLink ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
@@ -764,7 +760,7 @@ export default function SettingsPage({ params }: PageProps) {
               <button
                 type="button"
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-800 transition active:scale-95 focus:outline-none flex items-center justify-center aspect-square shadow-xs cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-300 dark:border-stone-800 transition active:scale-95 focus:outline-none flex items-center justify-center aspect-square shadow-xs cursor-pointer"
                 aria-label="User Profile Menu"
               >
                 {lineProfile?.pictureUrl ? (
@@ -787,7 +783,7 @@ export default function SettingsPage({ params }: PageProps) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 3, scale: 0.96 }}
                     transition={{ duration: 0.12, ease: 'easeOut' }}
-                    className="absolute right-0 top-full mt-1.5 w-60 max-w-[90vw] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 p-2 text-slate-800 dark:text-slate-200 divide-y divide-slate-100 dark:divide-slate-800"
+                    className="absolute right-0 top-full mt-1.5 w-60 max-w-[90vw] bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xl z-50 p-2 text-stone-800 dark:text-stone-200 divide-y divide-stone-100 dark:divide-stone-800"
                   >
                     {/* User Profile Header */}
                     <div className="px-2 py-2 mb-1">
@@ -804,7 +800,7 @@ export default function SettingsPage({ params }: PageProps) {
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          <p className="text-xs font-bold text-stone-900 dark:text-white truncate">
                             {lineProfile?.displayName || merchant?.name || 'LINE Admin'}
                           </p>
                           <div className="flex items-center gap-1 mt-0.5">
@@ -828,7 +824,7 @@ export default function SettingsPage({ params }: PageProps) {
                           toast.success(lang === 'th' ? 'คัดลอกลิงก์จองคิวเรียบร้อยแล้ว!' : 'Booking link copied to clipboard!')
                           setTimeout(() => setCopiedLink(false), 2000)
                         }}
-                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
+                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
                           <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -842,13 +838,13 @@ export default function SettingsPage({ params }: PageProps) {
                       <button
                         type="button"
                         onClick={toggleLang}
-                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
+                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          <Globe className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                          <Globe className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                           <span>{lang === 'th' ? 'ภาษา (Language)' : 'Language'}</span>
                         </div>
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/80 text-orange-600 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/80">
                           {lang === 'th' ? 'TH' : 'EN'}
                         </span>
                       </button>
@@ -856,17 +852,17 @@ export default function SettingsPage({ params }: PageProps) {
                       <button
                         type="button"
                         onClick={toggleTheme}
-                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
+                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
                           {theme === 'dark' ? (
                             <Sun className="w-4 h-4 text-amber-500" />
                           ) : (
-                            <Moon className="w-4 h-4 text-indigo-500" />
+                            <Moon className="w-4 h-4 text-orange-500" />
                           )}
                           <span>{theme === 'dark' ? (lang === 'th' ? 'โหมดสว่าง' : 'Light Mode') : (lang === 'th' ? 'โหมดมืด' : 'Dark Mode')}</span>
                         </div>
-                        <span className="text-[10px] font-semibold text-slate-400 capitalize">
+                        <span className="text-[10px] font-semibold text-stone-400 capitalize">
                           {theme}
                         </span>
                       </button>
@@ -899,8 +895,8 @@ export default function SettingsPage({ params }: PageProps) {
             type="button"
             onClick={() => setActiveTab('shop')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap active:scale-95 cursor-pointer ${activeTab === 'shop'
-              ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+              ? 'bg-orange-600 dark:bg-orange-500 text-white shadow-xs'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800'
               }`}
           >
             <Settings className="w-4 h-4 shrink-0" />
@@ -910,8 +906,8 @@ export default function SettingsPage({ params }: PageProps) {
             type="button"
             onClick={() => setActiveTab('billing')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap active:scale-95 cursor-pointer ${activeTab === 'billing'
-              ? 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+              ? 'bg-orange-600 dark:bg-orange-500 text-white shadow-xs'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800'
               }`}
           >
             <CreditCard className="w-4 h-4 shrink-0" />
@@ -921,14 +917,14 @@ export default function SettingsPage({ params }: PageProps) {
 
         {/* TAB 1: SHOP & BRANCH SETTINGS */}
         {activeTab === 'shop' && (
-          <form onSubmit={handleSaveSettings} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-8 space-y-4 w-full shadow-sm">
+          <form onSubmit={handleSaveSettings} className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-4 sm:p-8 space-y-4 w-full shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Settings className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                  <Settings className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                   <span>{t('shopSettingsTitle')}</span>
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                   {lang === 'th' ? 'กำหนดข้อมูลทั่วไป เวลาเปิด-ปิด และการรับเงินมัดจำ' : 'General info, operating hours, and PromptPay deposit settings'}
                 </p>
               </div>
@@ -936,7 +932,7 @@ export default function SettingsPage({ params }: PageProps) {
               <button
                 type="button"
                 onClick={handleOpenNewShop}
-                className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/80 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-2xs cursor-pointer"
+                className="px-3.5 py-2 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/60 dark:hover:bg-orange-900/80 text-orange-600 dark:text-orange-300 border border-orange-200 dark:border-orange-800/80 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-2xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>{lang === 'th' ? 'เพิ่มร้านค้าใหม่' : '+ Add New Shop'}</span>
@@ -944,17 +940,17 @@ export default function SettingsPage({ params }: PageProps) {
             </div>
 
             {/* SHOP LOGO / PROFILE SECTION */}
-            <div className="bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="bg-stone-50 dark:bg-stone-950/80 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="relative group shrink-0">
                   {settingsForm.logo_url || merchant?.logo_url ? (
                     <img
                       src={resolveMediaUrl(settingsForm.logo_url || merchant?.logo_url) || ''}
                       alt={settingsForm.name}
-                      className="w-16 h-16 aspect-square rounded-2xl object-cover border-2 border-indigo-500/40 shadow-sm shrink-0"
+                      className="w-16 h-16 aspect-square rounded-2xl object-cover border-2 border-orange-500/40 shadow-sm shrink-0"
                     />
                   ) : (
-                    <div className="w-16 h-16 aspect-square rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-200 dark:border-indigo-800/80 shadow-2xs shrink-0">
+                    <div className="w-16 h-16 aspect-square rounded-2xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center border border-orange-200 dark:border-orange-800/80 shadow-2xs shrink-0">
                       <Store className="w-8 h-8" />
                     </div>
                   )}
@@ -966,11 +962,11 @@ export default function SettingsPage({ params }: PageProps) {
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Camera className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <h4 className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                    <Camera className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                     <span>{t('shopLogoLabel')}</span>
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-sm">
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 max-w-sm">
                     {lang === 'th'
                       ? 'รูปโปรไฟล์ร้านจะแสดงในหน้าจองคิวลูกค้า, หน้าตั๋วคิว และหน้าแดชบอร์ด (รองรับ JPG, PNG สูงสุด 5MB)'
                       : 'Shop profile picture will appear on customer booking, ticket, and dashboard pages (JPG, PNG up to 5MB)'}
@@ -991,9 +987,9 @@ export default function SettingsPage({ params }: PageProps) {
                   type="button"
                   disabled={uploadingLogo}
                   onClick={() => logoInputRef.current?.click()}
-                  className="w-full sm:w-auto px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95 shadow-2xs cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95 shadow-2xs cursor-pointer disabled:opacity-50"
                 >
-                  <Upload className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <Upload className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                   <span>{uploadingLogo ? t('uploadingLogo') : t('uploadLogoBtn')}</span>
                 </button>
               </div>
@@ -1001,57 +997,57 @@ export default function SettingsPage({ params }: PageProps) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t('shopName')}</label>
+                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('shopName')}</label>
                 <input
                   type="text"
                   required
                   value={settingsForm.name}
                   onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t('shopPhone')}</label>
+                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('shopPhone')}</label>
                 <input
                   type="text"
                   value={settingsForm.phone}
                   onChange={(e) => setSettingsForm({ ...settingsForm, phone: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t('promptpayNumber')}</label>
+                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('promptpayNumber')}</label>
                 <input
                   type="text"
                   required
                   value={settingsForm.promptpay_id}
                   onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_id: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t('promptpayAccountName')}</label>
+                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('promptpayAccountName')}</label>
                 <input
                   type="text"
                   value={settingsForm.promptpay_name}
                   onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_name: e.target.value })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 />
               </div>
 
               {/* BRANCHES MANAGEMENT SECTION */}
-              <div className="sm:col-span-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div className="sm:col-span-2 bg-stone-50 dark:bg-stone-950/80 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-3">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <h4 className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
+                      <Building2 className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                       <span>{lang === 'th' ? 'จัดการและแก้ไขสาขาของร้าน' : 'Branch Management & Details'}</span>
-                      <span className="text-indigo-600 dark:text-indigo-400 font-semibold">({branches.length})</span>
+                      <span className="text-orange-600 dark:text-orange-400 font-semibold">({branches.length})</span>
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                       {lang === 'th' ? 'เพิ่ม แก้ไขข้อมูลที่ตั้ง เบอร์โทร และเวลาเปิด-ปิดของแต่ละสาขา' : 'Manage addresses, contact, and hours for each branch'}
                     </p>
                   </div>
@@ -1069,7 +1065,7 @@ export default function SettingsPage({ params }: PageProps) {
                       })
                       setIsBranchModalOpen(true)
                     }}
-                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-2xs"
+                    className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-2xs"
                   >
                     <Plus className="w-4 h-4" />
                     <span>{t('addNewBranchBtn')}</span>
@@ -1077,9 +1073,9 @@ export default function SettingsPage({ params }: PageProps) {
                 </div>
 
                 {branches.length === 0 ? (
-                  <div className="p-6 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-1">
-                    <Building2 className="w-6 h-6 text-slate-400 mx-auto" />
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">{t('noBranchesYet')}</p>
+                  <div className="p-6 text-center bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl space-y-1">
+                    <Building2 className="w-6 h-6 text-stone-400 mx-auto" />
+                    <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">{t('noBranchesYet')}</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-3">
@@ -1088,15 +1084,15 @@ export default function SettingsPage({ params }: PageProps) {
                       return (
                         <div
                           key={b.id}
-                          className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs flex flex-col justify-between space-y-2.5"
+                          className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs flex flex-col justify-between space-y-2.5"
                         >
                           <div>
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">
+                                <div className="w-7 h-7 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold text-xs">
                                   <Building2 className="w-4 h-4" />
                                 </div>
-                                <h5 className="font-bold text-slate-900 dark:text-white text-xs">{b.name}</h5>
+                                <h5 className="font-bold text-stone-900 dark:text-white text-xs">{b.name}</h5>
                               </div>
                               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80">
                                 {branchStaffCount} ช่าง
@@ -1104,33 +1100,33 @@ export default function SettingsPage({ params }: PageProps) {
                             </div>
 
                             {b.address && (
-                              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-2 flex items-start gap-1">
-                                <MapPin className="w-4 h-4 shrink-0 text-slate-400 mt-0.5" />
+                              <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-2 flex items-start gap-1">
+                                <MapPin className="w-4 h-4 shrink-0 text-stone-400 mt-0.5" />
                                 <span className="line-clamp-2">{b.address}</span>
                               </p>
                             )}
 
                             {b.phone && (
-                              <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-1">
-                                <Phone className="w-4 h-4 text-slate-400" />
+                              <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-1 flex items-center gap-1">
+                                <Phone className="w-4 h-4 text-stone-400" />
                                 <span>{b.phone}</span>
                               </p>
                             )}
 
-                            <div className="flex items-center gap-2 mt-2 text-[10px] text-slate-500">
+                            <div className="flex items-center gap-2 mt-2 text-[10px] text-stone-500">
                               <Clock className="w-3 h-3 text-amber-500" />
                               <span>{b.open_time?.slice(0, 5) || '10:00'} - {b.close_time?.slice(0, 5) || '20:00'} น.</span>
                             </div>
                           </div>
 
-                          <div className="flex justify-end gap-1.5 border-t border-slate-100 dark:border-slate-800/80 pt-2">
+                          <div className="flex justify-end gap-1.5 border-t border-stone-100 dark:border-stone-800/80 pt-2">
                             <button
                               type="button"
                               onClick={() => {
                                 setEditingBranch(b)
                                 setIsBranchModalOpen(true)
                               }}
-                              className="px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-lg transition flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/60 rounded-lg transition flex items-center gap-1 cursor-pointer"
                             >
                               <Edit3 className="w-4 h-4" />
                               <span>{t('edit')}</span>
@@ -1138,7 +1134,7 @@ export default function SettingsPage({ params }: PageProps) {
                             <button
                               type="button"
                               onClick={() => handleDeleteBranch(b.id)}
-                              className="p-1 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                              className="p-1 text-stone-400 hover:text-rose-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
                               title={t('delete')}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1152,13 +1148,13 @@ export default function SettingsPage({ params }: PageProps) {
               </div>
 
               {/* WEEKLY CLOSED DAYS SECTION */}
-              <div className="sm:col-span-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3">
+              <div className="sm:col-span-2 bg-stone-50 dark:bg-stone-950/80 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-3">
                 <div>
-                  <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <label className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
                     <CalendarDays className="w-4 h-4 text-rose-500" />
                     {t('closedDaysTitle')}
                   </label>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
                     {t('closedDaysDesc')}
                   </p>
                 </div>
@@ -1186,7 +1182,7 @@ export default function SettingsPage({ params }: PageProps) {
                         }}
                         className={`py-2.5 px-1 rounded-xl text-xs font-semibold flex flex-col items-center justify-center transition border active:scale-95 ${isClosed
                           ? 'bg-rose-500 text-white border-rose-600 shadow-xs font-bold'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-200 border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
                           }`}
                       >
                         <span>{lang === 'th' ? item.label : item.en}</span>
@@ -1207,7 +1203,7 @@ export default function SettingsPage({ params }: PageProps) {
                     id="has_break"
                     checked={settingsForm.has_break}
                     onChange={(e) => setSettingsForm({ ...settingsForm, has_break: e.target.checked })}
-                    className="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500"
+                    className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
                   />
                   <label htmlFor="has_break" className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 cursor-pointer">
                     <Coffee className="w-4 h-4" />
@@ -1218,14 +1214,14 @@ export default function SettingsPage({ params }: PageProps) {
                 {settingsForm.has_break && (
                   <div className="grid grid-cols-2 gap-3 pt-1">
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block mb-1">{t('breakStartTime')}</label>
+                      <label className="text-[11px] font-medium text-stone-600 dark:text-stone-400 block mb-1">{t('breakStartTime')}</label>
                       <TimePicker24h
                         value={settingsForm.break_start_time || '12:00'}
                         onChange={(val) => setSettingsForm({ ...settingsForm, break_start_time: val })}
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-medium text-slate-600 dark:text-slate-400 block mb-1">{t('breakEndTime')}</label>
+                      <label className="text-[11px] font-medium text-stone-600 dark:text-stone-400 block mb-1">{t('breakEndTime')}</label>
                       <TimePicker24h
                         value={settingsForm.break_end_time || '13:00'}
                         onChange={(val) => setSettingsForm({ ...settingsForm, break_end_time: val })}
@@ -1233,13 +1229,13 @@ export default function SettingsPage({ params }: PageProps) {
                     </div>
                   </div>
                 )}
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">
                   ระบบจะไม่เปิดให้ลูกค้าจองรอบคิวที่ตรงกับช่วงเวลาพักนี้โดยอัตโนมัติ
                 </p>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t('defaultDepositAmount')}</label>
+                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('defaultDepositAmount')}</label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1247,16 +1243,16 @@ export default function SettingsPage({ params }: PageProps) {
                   required
                   value={settingsForm.default_deposit}
                   onChange={(e) => setSettingsForm({ ...settingsForm, default_deposit: e.target.value.replace(/\D/g, '') })}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">{t('slotInterval')}</label>
+                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('slotInterval')}</label>
                 <CustomDropdown
                   value={settingsForm.slot_interval_min}
                   onChange={(val) => setSettingsForm({ ...settingsForm, slot_interval_min: val })}
-                  prefixIcon={<Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
+                  prefixIcon={<Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />}
                   dropdownWidth="w-full sm:w-60"
                   className="w-full"
                   options={[
@@ -1264,19 +1260,19 @@ export default function SettingsPage({ params }: PageProps) {
                       value: '15',
                       label: t('every15Min'),
                       sublabel: 'รอบคิวทุกๆ 15 นาที',
-                      icon: <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
+                      icon: <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
                     },
                     {
                       value: '30',
                       label: t('every30Min'),
                       sublabel: 'รอบคิวทุกๆ 30 นาที (แนะนำ)',
-                      icon: <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
+                      icon: <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
                     },
                     {
                       value: '60',
                       label: t('every60Min'),
                       sublabel: 'รอบคิวทุกๆ 1 ชั่วโมง',
-                      icon: <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
+                      icon: <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
                     },
                   ]}
                 />
@@ -1286,14 +1282,14 @@ export default function SettingsPage({ params }: PageProps) {
             <div className="flex items-center justify-between gap-3 pt-2">
               <button
                 type="submit"
-                className="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-sm transition active:scale-98 cursor-pointer"
+                className="px-5 py-3 bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold shadow-sm transition active:scale-98 cursor-pointer"
               >
                 {t('saveSettingsBtn')}
               </button>
             </div>
 
             {/* Danger Zone: Delete Entire Shop */}
-            <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <div className="mt-8 pt-6 border-t border-stone-200 dark:border-stone-800">
               <div className="p-5 rounded-3xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -1322,9 +1318,9 @@ export default function SettingsPage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Powered by QFlow Footer */}
-            <div className="flex justify-center items-center pt-2 text-center text-xs text-slate-400 dark:text-slate-500">
-              <span>Powered by <span className='font-bold'>QFlow</span></span>
+            {/* Powered by PawStay Footer */}
+            <div className="flex justify-center items-center pt-2 text-center text-xs text-stone-400 dark:text-stone-500">
+              <span>Powered by <span className='font-bold'>PawStay</span></span>
             </div>
           </form>
         )}
@@ -1353,14 +1349,14 @@ export default function SettingsPage({ params }: PageProps) {
                 : 0
 
               return (
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+                <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-stone-100 dark:border-stone-800">
                     <div>
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+                      <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider block mb-1">
                         {lang === 'th' ? 'สถานะแพ็กเกจปัจจุบัน' : 'Subscription Status'}
                       </span>
                       <div className="flex items-center gap-2.5">
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white">
                           {planDisplayName}
                         </h3>
                         {hasActiveSub ? (
@@ -1387,9 +1383,9 @@ export default function SettingsPage({ params }: PageProps) {
                             toast.info(res.error || 'ระบบจะสร้างหน้าประวัติการชำระเงินเมื่อมีการชำระเงินผ่าน Stripe สำเร็จ')
                           }
                         }}
-                        className="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800/80 flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-2xs"
+                        className="px-4 py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/80 dark:hover:bg-orange-900/80 text-orange-700 dark:text-orange-300 text-xs font-bold border border-orange-200 dark:border-orange-800/80 flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-2xs"
                       >
-                        <CreditCard className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                        <CreditCard className="w-4 h-4 text-orange-600 dark:text-orange-400" />
                         <span>{lang === 'th' ? 'ดูประวัติการจ่ายเงิน / ใบเสร็จ Stripe' : 'Stripe Billing & Invoices'}</span>
                       </button>
                     </div>
@@ -1398,22 +1394,22 @@ export default function SettingsPage({ params }: PageProps) {
                   {hasActiveSub ? (
                     <div className="pt-2 space-y-2">
                       <div className="flex justify-between items-center text-xs">
-                        <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                        <span className="font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
                           {lang === 'th' ? 'โควตาการจอง เดือนนี้' : 'Monthly Booking Quota'}
                         </span>
-                        <span className="font-bold text-slate-900 dark:text-white">
+                        <span className="font-bold text-stone-900 dark:text-white">
                           {actualUsedBookings.toLocaleString()} / {planMonthlyQuota.toLocaleString()} การจอง
                         </span>
                       </div>
 
-                      <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div className="w-full h-3 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500"
+                          className="h-full bg-gradient-to-r from-orange-500 to-emerald-500 rounded-full transition-all duration-500"
                           style={{ width: `${usagePercent}%` }}
                         />
                       </div>
 
-                      <div className="flex justify-between items-center text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                      <div className="flex justify-between items-center text-[11px] text-stone-500 dark:text-stone-400 pt-0.5">
                         <span>
                           {lang === 'th'
                             ? `เหลือโควตาอีก ${remainingBookings.toLocaleString()} การจอง`
@@ -1474,19 +1470,19 @@ export default function SettingsPage({ params }: PageProps) {
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSaveBranch}
-              className="w-full sm:max-w-lg bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
+              className="w-full sm:max-w-lg bg-white dark:bg-stone-900 border-t sm:border border-stone-200 dark:border-stone-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
             >
               {/* Modal Header */}
-              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs">
+              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800 shrink-0 bg-white/80 dark:bg-stone-900/80 backdrop-blur-xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold shrink-0">
                     <Building2 className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white">
                       {editingBranch.id ? t('editBranchTitle') : t('addNewBranchBtn')}
                     </h3>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
                       {lang === 'th' ? 'กำหนดข้อมูล ที่อยู่ และเวลาทำการของสาขา' : 'Branch details, address & operating hours'}
                     </p>
                   </div>
@@ -1495,7 +1491,7 @@ export default function SettingsPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setIsBranchModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition active:scale-95 text-xs font-bold cursor-pointer"
+                  className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500 hover:text-stone-800 dark:hover:text-white flex items-center justify-center transition active:scale-95 text-xs font-bold cursor-pointer"
                   aria-label="Close"
                 >
                   ✕
@@ -1507,7 +1503,7 @@ export default function SettingsPage({ params }: PageProps) {
                 {/* Branch Name & Phone */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
                       {t('branchName')} <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -1516,12 +1512,12 @@ export default function SettingsPage({ params }: PageProps) {
                       placeholder="เช่น สาขาสยามสแควร์, สาขา 2"
                       value={editingBranch.name || ''}
                       onChange={(e) => setEditingBranch({ ...editingBranch, name: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
                       {t('branchPhone')}
                     </label>
                     <input
@@ -1529,23 +1525,23 @@ export default function SettingsPage({ params }: PageProps) {
                       placeholder="เช่น 02-123-4567, 081-234-5678"
                       value={editingBranch.phone || ''}
                       onChange={(e) => setEditingBranch({ ...editingBranch, phone: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                     />
                   </div>
                 </div>
 
                 {/* PromptPay Info for Branch (Optional) */}
-                <div className="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 space-y-3">
+                <div className="p-4 rounded-2xl bg-orange-50/50 dark:bg-orange-950/30 border border-orange-100 dark:border-orange-900/50 space-y-3">
                   <div className="flex items-center gap-1.5">
-                    <CreditCard className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                    <span className="text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                    <CreditCard className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                    <span className="text-xs font-bold text-orange-950 dark:text-orange-200">
                       {lang === 'th' ? 'บัญชีพร้อมเพย์เฉพาะสาขานี้ (ไม่บังคับ)' : 'Branch PromptPay (Optional)'}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                      <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
                         {lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
                       </label>
                       <input
@@ -1553,11 +1549,11 @@ export default function SettingsPage({ params }: PageProps) {
                         placeholder="เว้นว่างไว้หากใช้บัญชีหลักร้าน"
                         value={editingBranch.promptpay_id || ''}
                         onChange={(e) => setEditingBranch({ ...editingBranch, promptpay_id: e.target.value })}
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full bg-white dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                      <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
                         {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch Account Name'}
                       </label>
                       <input
@@ -1565,7 +1561,7 @@ export default function SettingsPage({ params }: PageProps) {
                         placeholder="เช่น ร้าน... สาขา 2"
                         value={editingBranch.promptpay_name || ''}
                         onChange={(e) => setEditingBranch({ ...editingBranch, promptpay_name: e.target.value })}
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        className="w-full bg-white dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                       />
                     </div>
                   </div>
@@ -1573,7 +1569,7 @@ export default function SettingsPage({ params }: PageProps) {
 
                 {/* Branch Location & Address Selector */}
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
+                  <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1.5">
                     {t('branchAddress')}
                   </label>
                   <ThaiAddressSelector
@@ -1586,7 +1582,7 @@ export default function SettingsPage({ params }: PageProps) {
                 {/* Operating Hours */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
                       {t('openTime')}
                     </label>
                     <TimePicker24h
@@ -1595,7 +1591,7 @@ export default function SettingsPage({ params }: PageProps) {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
                       {t('closeTime')}
                     </label>
                     <TimePicker24h
@@ -1607,17 +1603,17 @@ export default function SettingsPage({ params }: PageProps) {
               </div>
 
               {/* Modal Footer */}
-              <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-950/60 safe-area-bottom">
+              <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-stone-100 dark:border-stone-800 shrink-0 bg-stone-50/70 dark:bg-stone-950/60 safe-area-bottom">
                 <button
                   type="button"
                   onClick={() => setIsBranchModalOpen(false)}
-                  className="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold active:scale-95 cursor-pointer shadow-2xs transition"
+                  className="px-4 py-2.5 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold active:scale-95 cursor-pointer shadow-2xs transition"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white rounded-xl text-xs font-bold active:scale-95 shadow-2xs cursor-pointer transition flex items-center gap-1.5"
+                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold active:scale-95 shadow-2xs cursor-pointer transition flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
                   <span>{t('save')}</span>
@@ -1645,19 +1641,19 @@ export default function SettingsPage({ params }: PageProps) {
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleCreateNewShop}
-              className="w-full sm:max-w-md bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
+              className="w-full sm:max-w-md bg-white dark:bg-stone-900 border-t sm:border border-stone-200 dark:border-stone-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xs">
+              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800 shrink-0 bg-white/80 dark:bg-stone-900/80 backdrop-blur-xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold shrink-0">
                     <Store className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white">
                       {lang === 'th' ? 'สร้างร้านค้าใหม่' : 'Create New Shop'}
                     </h3>
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
                       {lang === 'th' ? 'เพิ่มร้านค้าใหม่ภายใต้บัญชีนี้' : 'Add a new merchant under your account'}
                     </p>
                   </div>
@@ -1666,7 +1662,7 @@ export default function SettingsPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setIsNewShopModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition active:scale-95 text-xs font-bold cursor-pointer"
+                  className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500 hover:text-stone-800 dark:hover:text-white flex items-center justify-center transition active:scale-95 text-xs font-bold cursor-pointer"
                   aria-label="Close"
                 >
                   ✕
@@ -1676,7 +1672,7 @@ export default function SettingsPage({ params }: PageProps) {
               {/* Scrollable Body */}
               <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
                     {lang === 'th' ? 'ชื่อร้านค้าใหม่' : 'New Shop Name'} <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -1685,13 +1681,13 @@ export default function SettingsPage({ params }: PageProps) {
                     placeholder="เช่น Barbershop & Spa"
                     value={newShopForm.name}
                     onChange={(e) => setNewShopForm({ ...newShopForm, name: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
                       {t('promptpayNumber')} <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -1700,11 +1696,11 @@ export default function SettingsPage({ params }: PageProps) {
                       placeholder="0812345678"
                       value={newShopForm.promptpay_id}
                       onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_id: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
                       {t('promptpayAccountName')}
                     </label>
                     <input
@@ -1712,13 +1708,13 @@ export default function SettingsPage({ params }: PageProps) {
                       placeholder="นาย..."
                       value={newShopForm.promptpay_name}
                       onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_name: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
                     {lang === 'th' ? 'ลิงก์ร้าน (URL Slug - ถ้าไม่ใส่จะสุ่มให้อัตโนมัติ)' : 'Custom URL Slug (Optional)'}
                   </label>
                   <input
@@ -1726,24 +1722,24 @@ export default function SettingsPage({ params }: PageProps) {
                     placeholder="เช่น my-awesome-shop"
                     value={newShopForm.slug}
                     onChange={(e) => setNewShopForm({ ...newShopForm, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
-                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                   />
                 </div>
               </div>
 
               {/* Footer */}
-              <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-950/60 safe-area-bottom">
+              <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-stone-100 dark:border-stone-800 shrink-0 bg-stone-50/70 dark:bg-stone-950/60 safe-area-bottom">
                 <button
                   type="button"
                   onClick={() => setIsNewShopModalOpen(false)}
-                  className="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold active:scale-95 cursor-pointer shadow-2xs transition"
+                  className="px-4 py-2.5 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold active:scale-95 cursor-pointer shadow-2xs transition"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={creatingShop}
-                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white rounded-xl text-xs font-bold active:scale-95 shadow-2xs disabled:opacity-50 cursor-pointer transition flex items-center gap-1.5"
+                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold active:scale-95 shadow-2xs disabled:opacity-50 cursor-pointer transition flex items-center gap-1.5"
                 >
                   {creatingShop ? (
                     <span>{lang === 'th' ? 'กำลังสร้างร้าน...' : 'Creating...'}</span>
@@ -1761,7 +1757,7 @@ export default function SettingsPage({ params }: PageProps) {
       </AnimatePresence>
 
       {/* MOBILE FIXED BOTTOM NAVIGATION BAR */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-lg safe-area-bottom">
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-lg border-t border-stone-200 dark:border-stone-800 px-2 py-1.5 shadow-lg safe-area-bottom">
         <div className="grid grid-cols-2 gap-1 items-center justify-around">
           {/* Tab 1: ตั้งค่าร้านค้า & สาขา */}
           <button
@@ -1771,8 +1767,8 @@ export default function SettingsPage({ params }: PageProps) {
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
             className={`flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer relative ${activeTab === 'shop'
-              ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-orange-600 dark:text-orange-400 font-bold'
+              : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
           >
             <div className="relative">
@@ -1780,7 +1776,7 @@ export default function SettingsPage({ params }: PageProps) {
             </div>
             <span className="text-[10px] mt-0.5 leading-tight">{lang === 'th' ? 'ตั้งค่าร้านค้า & สาขา' : 'Shop & Branches'}</span>
             {activeTab === 'shop' && (
-              <span className="w-1 h-1 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-0.5" />
+              <span className="w-1 h-1 rounded-full bg-orange-600 dark:bg-orange-400 mt-0.5" />
             )}
           </button>
 
@@ -1792,8 +1788,8 @@ export default function SettingsPage({ params }: PageProps) {
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
             className={`flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer relative ${activeTab === 'billing'
-              ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-orange-600 dark:text-orange-400 font-bold'
+              : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
           >
             <div className="relative">
@@ -1801,7 +1797,7 @@ export default function SettingsPage({ params }: PageProps) {
             </div>
             <span className="text-[10px] mt-0.5 leading-tight">{lang === 'th' ? 'แพ็กเกจ & บิลลิ่ง' : 'Plans & Billing'}</span>
             {activeTab === 'billing' && (
-              <span className="w-1 h-1 rounded-full bg-indigo-600 dark:bg-indigo-400 mt-0.5" />
+              <span className="w-1 h-1 rounded-full bg-orange-600 dark:bg-orange-400 mt-0.5" />
             )}
           </button>
         </div>

@@ -162,15 +162,15 @@ func (s *Server) CreateShop(w http.ResponseWriter, r *http.Request) {
 
 	staffName := strings.TrimSpace(req.StaffName)
 	if staffName == "" {
-		staffName = "ช่างประจำร้าน"
+		staffName = "ช่างอาบน้ำ / พี่เลี้ยงประจำร้าน"
 	}
 	staffRole := strings.TrimSpace(req.StaffRole)
 	if staffRole == "" {
-		staffRole = "ผู้ให้บริการ"
+		staffRole = "ช่างอาบน้ำ / พี่เลี้ยงสัตว์เลี้ยง"
 	}
 	svcTitle := strings.TrimSpace(req.ServiceTitle)
 	if svcTitle == "" {
-		svcTitle = "บริการทั่วไป"
+		svcTitle = "อาบน้ำ-ตัดขน / ดูแลสัตว์เลี้ยง"
 	}
 	svcDuration := req.ServiceDuration
 	if svcDuration <= 0 {

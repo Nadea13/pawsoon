@@ -235,9 +235,9 @@ export default function PricingPage() {
         },
         {
           name: lang === 'th' ? 'Custom Branding / White-label' : 'Custom Branding',
-          free: 'โลโก้ร้านค้า + ป้าย QFlow',
-          professional: 'โลโก้ร้านค้า + ป้าย QFlow',
-          business: 'White-label (ซ่อนป้าย QFlow)',
+          free: 'โลโก้ร้านค้า + ป้าย PawStay',
+          professional: 'โลโก้ร้านค้า + ป้าย PawStay',
+          business: 'White-label (ซ่อนป้าย PawStay)',
           enterprise: '100% White-label + รองรับ Custom Domain',
         },
         {
@@ -279,28 +279,27 @@ export default function PricingPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors font-sans antialiased">
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors font-sans antialiased">
       {/* Top Navbar */}
-      <nav className="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 sticky top-0 z-40 backdrop-blur-md">
+      <nav className="border-b border-stone-200 dark:border-stone-800 bg-white/90 dark:bg-stone-950/90 sticky top-0 z-40 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/" className="inline-flex items-center gap-2 group">
-              <QFlowLogo className="h-8 w-8 group-hover:scale-105 transition-transform" />
-              <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">QFlow</span>
+            <Link href="/" className="inline-flex items-center group">
+              <QFlowLogo size="md" className="group-hover:scale-105 transition-transform" />
             </Link>
           </div>
 
-          <div className="hidden md:flex items-center gap-6 text-xs font-medium text-slate-600 dark:text-slate-400">
-            <Link href="/" className="hover:text-slate-900 dark:hover:text-white transition">
+          <div className="hidden md:flex items-center gap-6 text-xs font-medium text-stone-600 dark:text-stone-400">
+            <Link href="/" className="hover:text-stone-900 dark:hover:text-white transition">
               {lang === 'th' ? 'หน้าแรก' : 'Home'}
             </Link>
-            <Link href="/#how-it-works" className="hover:text-slate-900 dark:hover:text-white transition">
+            <Link href="/#how-it-works" className="hover:text-stone-900 dark:hover:text-white transition">
               {lang === 'th' ? 'วิธีใช้งาน' : 'How It Works'}
             </Link>
-            <Link href="/#features" className="hover:text-slate-900 dark:hover:text-white transition">
+            <Link href="/#features" className="hover:text-stone-900 dark:hover:text-white transition">
               {lang === 'th' ? 'จุดเด่น' : 'Features'}
             </Link>
-            <Link href="/pricing" className="text-indigo-600 dark:text-indigo-400 font-bold transition">
+            <Link href="/pricing" className="text-orange-600 dark:text-orange-400 font-bold transition">
               {lang === 'th' ? 'แพ็กเกจราคา' : 'Pricing'}
             </Link>
           </div>
@@ -309,7 +308,7 @@ export default function PricingPage() {
             <NavbarControls />
             <button
               onClick={() => handleSubscribe('professional')}
-              className="text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 active:scale-95 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white px-3.5 sm:px-4 py-2 rounded-xl shadow-sm shadow-indigo-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="text-xs sm:text-sm font-semibold bg-orange-600 hover:bg-orange-700 active:scale-95 dark:bg-orange-500 dark:hover:bg-orange-600 text-white px-3.5 sm:px-4 py-2 rounded-xl shadow-sm shadow-orange-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <span>{t('openShopNow')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -323,9 +322,9 @@ export default function PricingPage() {
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 text-xs font-semibold mb-4"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/80 text-xs font-semibold mb-4"
         >
-          <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+          <Sparkles className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
           <span>{lang === 'th' ? 'ระบบเก็บเงินรายเดือน • คืนทุนไวตั้งแต่คิวแรก' : 'Stripe Monthly Subscriptions • ROI from Day 1'}</span>
         </motion.div>
 
@@ -333,7 +332,7 @@ export default function PricingPage() {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white"
+          className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white"
         >
           {lang === 'th' ? 'เลือกแพ็กเกจที่ลงตัวกับขนาดร้านคุณ' : 'Simple Pricing Plans for High Growth'}
         </motion.h1>
@@ -342,7 +341,7 @@ export default function PricingPage() {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed"
+          className="mt-4 text-sm sm:text-base text-stone-600 dark:text-stone-400 max-w-2xl mx-auto leading-relaxed"
         >
           {lang === 'th'
             ? 'ทุกแพ็กเกจรวมระบบตรวจสลิปอัตโนมัติ SlipOK, ระบบปฏิทิน 24 ชม., และการเชื่อมต่อ LINE OA ครบวงจร สมัครแล้วเริ่มใช้งานได้ทันที'
@@ -364,12 +363,12 @@ export default function PricingPage() {
                 transition={{ duration: 0.2 }}
                 className={`relative flex flex-col justify-between rounded-3xl p-6 sm:p-7 transition-all ${
                   isPopular
-                    ? 'bg-white dark:bg-slate-900 border-2 border-indigo-600 dark:border-indigo-500 shadow-xl shadow-indigo-600/10'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs'
+                    ? 'bg-white dark:bg-stone-900 border-2 border-orange-600 dark:border-orange-500 shadow-xl shadow-orange-600/10'
+                    : 'bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs'
                 }`}
               >
                 {isPopular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[11px] font-extrabold rounded-full shadow-md tracking-wider uppercase flex items-center gap-1">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-orange-600 to-amber-600 text-white text-[11px] font-extrabold rounded-full shadow-md tracking-wider uppercase flex items-center gap-1">
                     <Zap className="w-3 h-3 fill-current" />
                     <span>{lang === 'th' ? 'แนะนำ / ยอดนิยม' : 'Most Popular'}</span>
                   </div>
@@ -378,46 +377,46 @@ export default function PricingPage() {
                 <div>
                   <div className="flex justify-between items-start mb-2">
                     <div>
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">{p.name}</h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 min-h-[32px]">{p.tagline}</p>
+                      <h3 className="text-lg font-bold text-stone-900 dark:text-white">{p.name}</h3>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 min-h-[32px]">{p.tagline}</p>
                     </div>
                   </div>
 
                   {/* Price Box */}
-                  <div className="my-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-100 dark:border-slate-800/80">
+                  <div className="my-5 p-4 rounded-2xl bg-stone-50 dark:bg-stone-950/80 border border-stone-100 dark:border-stone-800/80">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                      <span className="text-3xl font-extrabold text-stone-900 dark:text-white tracking-tight">
                         {isFree ? (lang === 'th' ? 'ฟรี' : 'Free') : `฿${p.priceTHB.toLocaleString()}`}
                       </span>
-                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
                         {isFree ? '' : (lang === 'th' ? '/เดือน' : '/month')}
                       </span>
                     </div>
 
                     {!isFree ? (
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
                         รายปี ฿{p.priceYearlyTHB.toLocaleString()} / ปี <span className="text-emerald-600 dark:text-emerald-400 font-semibold">(ประหยัด 2 เดือน)</span>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
                         {lang === 'th' ? 'ใช้งานได้ตลอดไป ไม่มีค่าบริการ' : 'Free forever, no card needed'}
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2 mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60 text-xs">
-                      <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                    <div className="flex items-center gap-2 mt-2 pt-2 border-t border-stone-200/60 dark:border-stone-800/60 text-xs">
+                      <span className="font-bold text-orange-600 dark:text-orange-400">
                         ⚡ โควตา {p.quota.toLocaleString()} คิว/เดือน
                       </span>
                     </div>
                   </div>
 
                   {/* Features */}
-                  <div className="space-y-2.5 mb-6 text-xs text-slate-700 dark:text-slate-300">
+                  <div className="space-y-2.5 mb-6 text-xs text-stone-700 dark:text-stone-300">
                     {p.features.map((feat, idx) => (
                       <div key={idx} className="flex items-start gap-2">
                         <div className={`mt-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 ${
                           isPopular 
-                            ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400' 
+                            ? 'bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400' 
                             : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
                         }`}>
                           <Check className="w-2.5 h-2.5 stroke-[3]" />
@@ -435,8 +434,8 @@ export default function PricingPage() {
                     disabled={loadingPlan !== null}
                     className={`w-full py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition shadow-md active:scale-98 cursor-pointer ${
                       isPopular
-                        ? 'bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white shadow-indigo-600/25'
-                        : 'bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900'
+                        ? 'bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white shadow-orange-600/25'
+                        : 'bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900'
                     } disabled:opacity-50`}
                   >
                     {loadingPlan === p.id ? (
@@ -449,7 +448,7 @@ export default function PricingPage() {
                       </>
                     )}
                   </button>
-                  <p className="text-[11px] text-center text-slate-400 dark:text-slate-500 mt-2">
+                  <p className="text-[11px] text-center text-stone-400 dark:text-stone-500 mt-2">
                     {isFree 
                       ? (lang === 'th' ? 'เริ่มเปิดร้านได้ทันที ไม่ต้องผูกบัตร' : 'Instant activation, no card required')
                       : (lang === 'th' ? 'ชำระเงินรายเดือนปลอดภัย Checkout' : 'Secure monthly billing via Stripe Checkout')}
@@ -462,35 +461,35 @@ export default function PricingPage() {
       </section>
 
       {/* DETAILED FEATURE COMPARISON TABLE */}
-      <section className="py-16 bg-white dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800">
+      <section className="py-16 bg-white dark:bg-stone-900/50 border-y border-stone-200 dark:border-stone-800">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-8">
           <div className="text-center max-w-2xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-white tracking-tight">
               {lang === 'th' ? 'ตารางเปรียบเทียบฟีเจอร์อย่างละเอียด' : 'Detailed Feature Breakdown'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
               {lang === 'th' ? 'ดูความแตกต่างของทุกฟังก์ชันในแต่ละแพ็กเกจ' : 'Compare every capability side-by-side.'}
             </p>
           </div>
 
-          <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-3xl bg-white dark:bg-slate-900 shadow-xs">
+          <div className="overflow-x-auto border border-stone-200 dark:border-stone-800 rounded-3xl bg-white dark:bg-stone-900 shadow-xs">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/80">
-                  <th className="p-3 sm:p-4 text-xs font-bold text-slate-700 dark:text-slate-300 w-1/3">
+                <tr className="border-b border-stone-200 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-950/80">
+                  <th className="p-3 sm:p-4 text-xs font-bold text-stone-700 dark:text-stone-300 w-1/3">
                     {lang === 'th' ? 'ฟังก์ชันการทำงาน / รายละเอียด' : 'Capabilities'}
                   </th>
-                  <th className="p-3 sm:p-4 text-xs font-bold text-slate-700 dark:text-slate-300 text-center w-1/6 bg-slate-50/60 dark:bg-slate-850/40">
+                  <th className="p-3 sm:p-4 text-xs font-bold text-stone-700 dark:text-stone-300 text-center w-1/6 bg-stone-50/60 dark:bg-stone-850/40">
                     Basic (ฟรี) <br />
-                    <span className="font-normal text-[10px] text-slate-500">฿0 / ฟรี</span>
+                    <span className="font-normal text-[10px] text-stone-500">฿0 / ฟรี</span>
                   </th>
-                  <th className="p-3 sm:p-4 text-xs font-bold text-slate-900 dark:text-white text-center w-1/6">
+                  <th className="p-3 sm:p-4 text-xs font-bold text-stone-900 dark:text-white text-center w-1/6">
                     Professional <br />
-                    <span className="font-normal text-[10px] text-slate-500">฿790/ด. (฿7,900/ปี)</span>
+                    <span className="font-normal text-[10px] text-stone-500">฿790/ด. (฿7,900/ปี)</span>
                   </th>
-                  <th className="p-3 sm:p-4 text-xs font-bold text-indigo-600 dark:text-indigo-400 text-center w-1/6 bg-indigo-50/50 dark:bg-indigo-950/20">
+                  <th className="p-3 sm:p-4 text-xs font-bold text-orange-600 dark:text-orange-400 text-center w-1/6 bg-orange-50/50 dark:bg-orange-950/20">
                     Business (แนะนำ) <br />
-                    <span className="font-normal text-[10px] text-indigo-500">฿1,590/ด. (฿15,900/ปี)</span>
+                    <span className="font-normal text-[10px] text-orange-500">฿1,590/ด. (฿15,900/ปี)</span>
                   </th>
                   <th className="p-3 sm:p-4 text-xs font-bold text-amber-600 dark:text-amber-400 text-center w-1/6 bg-amber-50/30 dark:bg-amber-950/10">
                     Enterprise <br />
@@ -498,30 +497,30 @@ export default function PricingPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+              <tbody className="divide-y divide-stone-100 dark:divide-stone-800 text-xs">
                 {comparisonCategories.map((cat, cIdx) => (
                   <tr key={cIdx} className="contents">
-                    <tr className="bg-slate-100/60 dark:bg-slate-800/40">
-                      <td colSpan={5} className="px-4 py-2.5 font-bold text-slate-800 dark:text-slate-200 text-[11px] uppercase tracking-wider">
+                    <tr className="bg-stone-100/60 dark:bg-stone-800/40">
+                      <td colSpan={5} className="px-4 py-2.5 font-bold text-stone-800 dark:text-stone-200 text-[11px] uppercase tracking-wider">
                         {cat.category}
                       </td>
                     </tr>
                     {cat.features.map((feat, fIdx) => (
-                      <tr key={fIdx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition">
-                        <td className="p-3 sm:p-4 font-semibold text-slate-800 dark:text-slate-200">
+                      <tr key={fIdx} className="hover:bg-stone-50/50 dark:hover:bg-stone-800/20 transition">
+                        <td className="p-3 sm:p-4 font-semibold text-stone-800 dark:text-stone-200">
                           {feat.name}
                         </td>
                         
                         {/* Free Column */}
-                        <td className="p-3 text-center bg-slate-50/40 dark:bg-slate-900/40">
+                        <td className="p-3 text-center bg-stone-50/40 dark:bg-stone-900/40">
                           {typeof feat.free === 'boolean' ? (
                             feat.free ? (
                               <Check className="w-4 h-4 text-emerald-500 mx-auto stroke-[2.5]" />
                             ) : (
-                              <X className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
+                              <X className="w-4 h-4 text-stone-300 dark:text-stone-600 mx-auto" />
                             )
                           ) : (
-                            <span className="font-medium text-[11px] text-slate-700 dark:text-slate-300">{feat.free}</span>
+                            <span className="font-medium text-[11px] text-stone-700 dark:text-stone-300">{feat.free}</span>
                           )}
                         </td>
 
@@ -531,23 +530,23 @@ export default function PricingPage() {
                             feat.professional ? (
                               <Check className="w-4 h-4 text-emerald-500 mx-auto stroke-[2.5]" />
                             ) : (
-                              <X className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
+                              <X className="w-4 h-4 text-stone-300 dark:text-stone-600 mx-auto" />
                             )
                           ) : (
-                            <span className="font-medium text-[11px] text-slate-700 dark:text-slate-300">{feat.professional}</span>
+                            <span className="font-medium text-[11px] text-stone-700 dark:text-stone-300">{feat.professional}</span>
                           )}
                         </td>
 
                         {/* Business Column */}
-                        <td className="p-3 text-center bg-indigo-50/20 dark:bg-indigo-950/10">
+                        <td className="p-3 text-center bg-orange-50/20 dark:bg-orange-950/10">
                           {typeof feat.business === 'boolean' ? (
                             feat.business ? (
-                              <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mx-auto stroke-[2.5]" />
+                              <Check className="w-4 h-4 text-orange-600 dark:text-orange-400 mx-auto stroke-[2.5]" />
                             ) : (
-                              <X className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
+                              <X className="w-4 h-4 text-stone-300 dark:text-stone-600 mx-auto" />
                             )
                           ) : (
-                            <span className="font-bold text-[11px] text-indigo-600 dark:text-indigo-400">{feat.business}</span>
+                            <span className="font-bold text-[11px] text-orange-600 dark:text-orange-400">{feat.business}</span>
                           )}
                         </td>
 
@@ -557,7 +556,7 @@ export default function PricingPage() {
                             feat.enterprise ? (
                               <Check className="w-4 h-4 text-amber-500 mx-auto stroke-[2.5]" />
                             ) : (
-                              <X className="w-4 h-4 text-slate-300 dark:text-slate-600 mx-auto" />
+                              <X className="w-4 h-4 text-stone-300 dark:text-stone-600 mx-auto" />
                             )
                           ) : (
                             <span className="font-bold text-[11px] text-amber-600 dark:text-amber-400">{feat.enterprise}</span>
@@ -575,33 +574,33 @@ export default function PricingPage() {
 
       {/* ROI & COST BREAKDOWN */}
       <section className="py-16 px-4 sm:px-6 max-w-4xl mx-auto">
-        <div className="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl border border-indigo-800/60">
+        <div className="bg-gradient-to-br from-orange-900 to-stone-900 text-white rounded-3xl p-6 sm:p-10 shadow-xl border border-orange-800/60">
           <div className="max-w-2xl">
-            <span className="px-3 py-1 bg-indigo-500/20 border border-indigo-400/30 rounded-full text-indigo-300 text-xs font-semibold inline-block mb-3">
+            <span className="px-3 py-1 bg-orange-500/20 border border-orange-400/30 rounded-full text-orange-300 text-xs font-semibold inline-block mb-3">
               ⚡ ROI Analysis & Value
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {lang === 'th' ? 'ทำไม QFlow ถึงคุ้มค่าตั้งแต่วันแรก?' : 'Why QFlow pays for itself on Day 1'}
+              {lang === 'th' ? 'ทำไม PawStay ถึงคุ้มค่าตั้งแต่วันแรก?' : 'Why PawStay pays for itself on Day 1'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed font-normal">
+            <p className="text-xs sm:text-sm text-stone-300 mt-2 leading-relaxed font-normal">
               {lang === 'th' 
                 ? 'แค่ป้องกันลูกค้าเบี้ยวคิว (No-Show) ได้เพียง 1-2 คิวต่อเดือน หรือประหยัดเวลาแอดมินนั่งเช็คสลิปวันละ 1 ชั่วโมง มูลค่าที่ได้ก็เกินค่าบริการรายเดือนหลายเท่าตัวแล้วครับ'
                 : 'Preventing just 1-2 customer no-shows per month or saving 1 hour of manual slip checking daily covers the subscription cost multiple times over.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 pt-6 border-t border-slate-700/60">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 pt-6 border-t border-stone-700/60">
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
               <div className="text-xl sm:text-2xl font-extrabold text-emerald-400">0 คิวเบี้ยว</div>
-              <p className="text-xs text-slate-300 mt-1">เก็บมัดจำจริงเข้าบัญชีอัตโนมัติก่อนล็อกคิว</p>
+              <p className="text-xs text-stone-300 mt-1">เก็บมัดจำจริงเข้าบัญชีอัตโนมัติก่อนล็อกคิว</p>
             </div>
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
-              <div className="text-xl sm:text-2xl font-extrabold text-indigo-300">ประหยัด 30 ชม./ด.</div>
-              <p className="text-xs text-slate-300 mt-1">ไม่ต้องนั่งตอบแชทถามรอบว่างและตรวจสลิปเอง</p>
+              <div className="text-xl sm:text-2xl font-extrabold text-orange-300">ประหยัด 30 ชม./ด.</div>
+              <p className="text-xs text-stone-300 mt-1">ไม่ต้องนั่งตอบแชทถามรอบว่างและตรวจสลิปเอง</p>
             </div>
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10">
               <div className="text-xl sm:text-2xl font-extrabold text-amber-300">รับยอด 24 ชม.</div>
-              <p className="text-xs text-slate-300 mt-1">ลูกค้าจองดึกแค่ไหนก็ล็อกคิวได้ทันที</p>
+              <p className="text-xs text-stone-300 mt-1">ลูกค้าจองดึกแค่ไหนก็ล็อกคิวได้ทันที</p>
             </div>
           </div>
         </div>
@@ -610,10 +609,10 @@ export default function PricingPage() {
       {/* PRICING FAQ */}
       <section className="py-16 px-4 sm:px-6 max-w-4xl mx-auto">
         <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-white tracking-tight">
             {lang === 'th' ? 'คำถามที่พบบ่อยเกี่ยวกับแพ็กเกจ' : 'Pricing FAQ'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
             {lang === 'th' ? 'ข้อมูลสำคัญเกี่ยวกับการสมัคร การคิดเงิน และการดูแล' : 'Common questions regarding subscription and billing.'}
           </p>
         </div>
@@ -622,13 +621,13 @@ export default function PricingPage() {
           {pricingFaqs.map((faq, idx) => (
             <div
               key={idx}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2"
+              className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs space-y-2"
             >
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-start gap-2">
-                <HelpCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+              <h4 className="text-sm font-bold text-stone-900 dark:text-white flex items-start gap-2">
+                <HelpCircle className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
                 <span>{faq.q}</span>
               </h4>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 pl-6 leading-relaxed font-normal">
+              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 pl-6 leading-relaxed font-normal">
                 {faq.a}
               </p>
             </div>
@@ -637,22 +636,19 @@ export default function PricingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 font-sans">
+      <footer className="border-t border-stone-200/80 dark:border-stone-800/80 bg-white dark:bg-stone-950 text-stone-600 dark:text-stone-400 font-sans">
         {/* Main Footer Content */}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-12">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 sm:gap-8">
             {/* Brand & Mission Column */}
             <div className="md:col-span-5 space-y-4">
-              <Link href="/" className="inline-flex items-center gap-2.5 group">
-                <QFlowLogo className="h-8 w-8 transition-transform group-hover:scale-105" />
-                <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  QFlow
-                </span>
+              <Link href="/" className="inline-flex items-center group">
+                <QFlowLogo size="md" className="transition-transform group-hover:scale-105" />
               </Link>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm">
+              <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 leading-relaxed max-w-sm">
                 {lang === 'th'
                   ? 'ระบบจองคิวออนไลน์และตรวจสลิปมัดจำอัตโนมัติ 100% ผ่าน LINE OA & Web สำหรับร้านบริการ SME ยุคใหม่'
-                  : 'Automated queue booking & instant deposit slip verification via LINE OA & Web for modern service businesses.'}
+                  : 'Automated pet boarding & grooming booking with instant deposit verification via LINE OA & Web.'}
               </p>
 
               {/* Status & Security Badges */}
@@ -661,7 +657,7 @@ export default function PricingPage() {
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>Systems Operational</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/80 text-[11px] font-semibold text-indigo-700 dark:text-indigo-400">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/80 text-[11px] font-semibold text-orange-700 dark:text-orange-400">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Stripe & SSL Secured</span>
                 </div>
@@ -672,29 +668,29 @@ export default function PricingPage() {
             <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
               {/* Col 1: ผลิตภัณฑ์ (Product) */}
               <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">
                   {lang === 'th' ? 'ผลิตภัณฑ์' : 'Product'}
                 </h4>
                 <ul className="space-y-2 text-xs">
                   <li>
-                    <Link href="/#features" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/#features" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'ฟีเจอร์ทั้งหมด' : 'Features'}
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#how-it-works" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/#how-it-works" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'ขั้นตอนการทำงาน' : 'How It Works'}
                     </Link>
                   </li>
                   <li>
-                    <Link href="/pricing" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition font-semibold text-indigo-600 dark:text-indigo-400">
+                    <Link href="/pricing" className="hover:text-orange-600 dark:hover:text-orange-400 transition font-semibold text-orange-600 dark:text-orange-400">
                       {lang === 'th' ? 'แพ็กเกจราคา' : 'Pricing Plans'}
                     </Link>
                   </li>
                   <li>
                     <button
                       onClick={() => handleSubscribe('professional')}
-                      className="hover:text-indigo-600 dark:hover:text-indigo-400 transition font-semibold text-indigo-600 dark:text-indigo-400 text-left cursor-pointer"
+                      className="hover:text-orange-600 dark:hover:text-orange-400 transition font-semibold text-orange-600 dark:text-orange-400 text-left cursor-pointer"
                     >
                       {lang === 'th' ? 'เปิดร้านค้าทันที' : 'Start Free'}
                     </button>
@@ -704,27 +700,27 @@ export default function PricingPage() {
 
               {/* Col 2: สำหรับธุรกิจ (Solutions) */}
               <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">
                   {lang === 'th' ? 'เหมาะกับใคร' : 'Solutions'}
                 </h4>
                 <ul className="space-y-2 text-xs">
                   <li>
-                    <Link href="/#audiences" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/#audiences" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'ร้านตัดผม & ซาลอน' : 'Hair Salons'}
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#audiences" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/#audiences" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'คลินิกความงาม' : 'Beauty Clinics'}
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#audiences" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/#audiences" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'สปา & นวดเพื่อสุขภาพ' : 'Spa & Wellness'}
                     </Link>
                   </li>
                   <li>
-                    <Link href="/#audiences" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/#audiences" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'สตูดิโอทำเล็บ & ขนตา' : 'Nails & Lashes'}
                     </Link>
                   </li>
@@ -733,27 +729,27 @@ export default function PricingPage() {
 
               {/* Col 3: ตัวอย่าง & ซัพพอร์ต (Demos & Support) */}
               <div className="space-y-3 col-span-2 sm:col-span-1">
-                <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">
                   {lang === 'th' ? 'ทดลอง & ซัพพอร์ต' : 'Demo & Support'}
                 </h4>
                 <ul className="space-y-2 text-xs">
                   <li>
-                    <Link href="/demo/dashboard" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/demo/dashboard" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'แดชบอร์ดหลังร้าน (Demo)' : 'Dashboard Demo'}
                     </Link>
                   </li>
                   <li>
-                    <Link href="/demo/book" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/demo/book" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'หน้าจองคิวลูกค้า (Demo)' : 'Booking Demo'}
                     </Link>
                   </li>
                   <li>
-                    <a href="#faq" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <a href="#faq" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'คำถามที่พบบ่อย (FAQ)' : 'Help Center'}
                     </a>
                   </li>
                   <li>
-                    <Link href="/dashboard" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                    <Link href="/dashboard" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'เลือกร้านค้าของคุณ' : 'Store Portal'}
                     </Link>
                   </li>
@@ -764,21 +760,21 @@ export default function PricingPage() {
         </div>
 
         {/* Bottom Copyright & Legal Sub-footer */}
-        <div className="border-t border-slate-200/80 dark:border-slate-850/80 bg-slate-50/50 dark:bg-slate-900/40">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500 dark:text-slate-500">
+        <div className="border-t border-stone-200/80 dark:border-stone-850/80 bg-stone-50/50 dark:bg-stone-900/40">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-stone-500 dark:text-stone-500">
             <div>
-              <span>© {new Date().getFullYear()} QFlow Platform. All rights reserved.</span>
+              <span>© {new Date().getFullYear()} PawStay Platform. All rights reserved.</span>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-              <span>Powered by <span className='font-bold'>QFlow</span></span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
+              <span>Powered by <span className='font-bold'>PawStay</span></span>
+              <span className="hidden sm:inline text-stone-300 dark:text-stone-700">•</span>
               <div className="flex items-center gap-2">
-                <Link href="/terms" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
+                <Link href="/terms" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
                   {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms of Service'}
                 </Link>
                 <span>•</span>
-                <Link href="/privacy" className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
+                <Link href="/privacy" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
                   {lang === 'th' ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
                 </Link>
               </div>
@@ -796,12 +792,12 @@ export default function PricingPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.2 }}
-              className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4 relative"
+              className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 shadow-2xl space-y-4 relative"
             >
               <button
                 type="button"
                 onClick={() => setShowFreeConfirmModal(false)}
-                className="absolute top-4 right-4 p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                className="absolute top-4 right-4 p-1.5 rounded-full text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -811,17 +807,17 @@ export default function PricingPage() {
               </div>
 
               <div className="text-center space-y-1.5">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {lang === 'th' ? 'ยืนยันการเลือกแพ็กเกจ QFlow Basic?' : 'Confirm QFlow Basic Selection?'}
+                <h3 className="text-base font-bold text-stone-900 dark:text-white">
+                  {lang === 'th' ? 'ยืนยันการเลือกแพ็กเกจ PawStay Basic?' : 'Confirm PawStay Basic Selection?'}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
                   {lang === 'th' 
-                    ? 'แพ็กเกจ QFlow Basic (ฟรี) จะรองรับโควตา 30 คิว/เดือน, 1 ร้านค้า, 1 สาขา และ 1 ผู้ให้บริการ คุณต้องการดำเนินการต่อหรือไม่?' 
-                    : 'The QFlow Basic Plan includes 30 bookings/month, 1 shop, 1 branch, and 1 staff member. Do you wish to proceed?'}
+                    ? 'แพ็กเกจ PawStay Basic (ฟรี) จะรองรับโควตา 30 คิว/เดือน, 1 ร้านค้า, 1 สาขา และ 1 ผู้ให้บริการ คุณต้องการดำเนินการต่อหรือไม่?' 
+                    : 'The PawStay Basic Plan includes 30 bookings/month, 1 shop, 1 branch, and 1 staff member. Do you wish to proceed?'}
                 </p>
               </div>
 
-              <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs space-y-1.5 text-slate-600 dark:text-slate-400">
+              <div className="p-3 bg-stone-50 dark:bg-stone-950 rounded-2xl border border-stone-100 dark:border-stone-800 text-xs space-y-1.5 text-stone-600 dark:text-stone-400">
                 <div className="flex items-center gap-2">
                   <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                   <span>โควตารองรับ 30 คิว/เดือน (ฟรีตลอดไป)</span>
@@ -836,7 +832,7 @@ export default function PricingPage() {
                 <button
                   type="button"
                   onClick={() => setShowFreeConfirmModal(false)}
-                  className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-xs transition cursor-pointer"
                 >
                   {lang === 'th' ? 'ยกเลิก' : 'Cancel'}
                 </button>
@@ -844,7 +840,7 @@ export default function PricingPage() {
                   type="button"
                   onClick={() => executeSubscribe('basic')}
                   disabled={loadingPlan !== null}
-                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs transition shadow-md cursor-pointer disabled:opacity-50"
+                  className="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900 font-bold text-xs transition shadow-md cursor-pointer disabled:opacity-50"
                 >
                   {lang === 'th' ? 'ยืนยันเลือกแพ็กเกจ Basic' : 'Confirm Basic Plan'}
                 </button>
