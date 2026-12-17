@@ -172,17 +172,20 @@ export function TimePicker24h({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between px-3 py-2 bg-stone-50 hover:bg-stone-100 dark:bg-stone-950 dark:hover:bg-stone-900 border rounded-xl text-xs font-mono font-bold text-stone-900 dark:text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs group ${
+        className={`w-full h-11 flex items-center justify-between px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group ${
           isOpen
-            ? 'border-orange-500 ring-2 ring-orange-500/20'
-            : 'border-stone-300 dark:border-stone-800'
+            ? 'border-[#C2410C] dark:border-[#FB923C] ring-2 ring-[#C2410C]/15 bg-white dark:bg-[#1E1B18]'
+            : 'border-stone-900/12 dark:border-stone-100/12'
         }`}
       >
-        <div className="flex items-center gap-2">
-          <Clock className="w-3.5 h-3.5 text-stone-400 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors" />
-          <span className="tracking-wide text-xs">{normalizedValue}</span>
+        <div className="flex items-center gap-2.5">
+          <Clock
+            className="w-4 h-4 text-stone-400 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors"
+            strokeWidth={1.5}
+          />
+          <span>{normalizedValue}</span>
         </div>
-        <span className="text-[10px] font-sans text-stone-400 dark:text-stone-500 font-semibold">
+        <span className="text-xs font-sans text-stone-500 dark:text-stone-400 font-medium">
           น.
         </span>
       </button>
@@ -191,39 +194,39 @@ export function TimePicker24h({
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.96 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 2 }}
+            transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
             className={`absolute ${
               align === 'right' ? 'right-0' : 'left-0'
-            } top-full mt-1.5 w-64 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-2xl z-50 p-3 overflow-hidden select-none`}
+            } top-full mt-1.5 w-64 bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl shadow-xl z-50 p-3 overflow-hidden select-none`}
           >
             {/* Header / Current Time Preview */}
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-stone-100 dark:border-stone-800">
-              <div className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-                <span>เลือกเวลา (24 ชั่วโมง)</span>
+            <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-stone-900/8 dark:border-stone-100/8">
+              <div className="text-xs font-medium text-stone-600 dark:text-stone-400 flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                <span>เลือกเวลา (24 ชม.)</span>
               </div>
-              <div className="px-2.5 py-1 bg-orange-50 dark:bg-orange-950/80 border border-orange-200 dark:border-orange-800/80 rounded-lg text-xs font-mono font-extrabold text-orange-600 dark:text-orange-300">
+              <div className="px-2.5 py-1 bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-lg text-xs font-mono font-semibold tabular-nums text-[#C2410C] dark:text-[#FB923C]">
                 {selectedH}:{selectedM} น.
               </div>
             </div>
 
             {/* Column Headers */}
-            <div className="grid grid-cols-2 text-center text-[10px] font-bold text-stone-400 dark:text-stone-500 mb-1.5 uppercase tracking-wider">
+            <div className="grid grid-cols-2 text-center text-xs font-medium text-stone-500 dark:text-stone-400 mb-1.5">
               <span>ชั่วโมง</span>
               <span>นาที</span>
             </div>
 
             {/* Dual Scroll Wheel Area */}
             <div
-              className="relative grid grid-cols-2 gap-2 overflow-hidden rounded-xl bg-stone-50/50 dark:bg-stone-950/40"
+              className="relative grid grid-cols-2 gap-2 overflow-hidden rounded-xl bg-[#FAF7F2]/60 dark:bg-[#161412]/60"
               style={{ height: `${CONTAINER_HEIGHT}px` }}
             >
               {/* Highlight selection bar in center */}
               <div
-                className="absolute left-1 right-1 pointer-events-none rounded-xl bg-orange-50 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/70 z-0 shadow-2xs"
+                className="absolute left-1.5 right-1.5 pointer-events-none rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 z-0"
                 style={{
                   top: `${PADDING_OFFSET}px`,
                   height: `${ITEM_HEIGHT}px`,
@@ -234,7 +237,7 @@ export function TimePicker24h({
               <div
                 ref={hourScrollRef}
                 onScroll={handleHourScroll}
-                className="relative z-10 overflow-y-auto pr-1 border-r border-stone-100 dark:border-stone-800/80 snap-y snap-mandatory"
+                className="relative z-10 overflow-y-auto pr-1 border-r border-stone-900/8 dark:border-stone-100/8 snap-y snap-mandatory"
                 style={{
                   paddingTop: `${PADDING_OFFSET}px`,
                   paddingBottom: `${PADDING_OFFSET}px`,
@@ -250,10 +253,10 @@ export function TimePicker24h({
                       type="button"
                       onClick={() => handleSelectHourItem(h)}
                       style={{ height: `${ITEM_HEIGHT}px` }}
-                      className={`w-full flex items-center justify-center text-xs font-mono transition-all duration-150 snap-center cursor-pointer ${
+                      className={`w-full flex items-center justify-center font-mono tabular-nums transition-colors duration-150 snap-center cursor-pointer ${
                         isSelected
-                          ? 'text-orange-600 dark:text-orange-400 font-extrabold text-sm scale-110'
-                          : 'text-stone-400 dark:text-stone-500 font-medium hover:text-stone-800 dark:hover:text-stone-200'
+                          ? 'text-[#C2410C] dark:text-[#FB923C] font-semibold text-sm'
+                          : 'text-stone-400 dark:text-stone-500 font-normal text-xs hover:text-stone-800 dark:hover:text-stone-200'
                       }`}
                     >
                       {h}
@@ -282,10 +285,10 @@ export function TimePicker24h({
                       type="button"
                       onClick={() => handleSelectMinuteItem(m)}
                       style={{ height: `${ITEM_HEIGHT}px` }}
-                      className={`w-full flex items-center justify-center text-xs font-mono transition-all duration-150 snap-center cursor-pointer ${
+                      className={`w-full flex items-center justify-center font-mono tabular-nums transition-colors duration-150 snap-center cursor-pointer ${
                         isSelected
-                          ? 'text-orange-600 dark:text-orange-400 font-extrabold text-sm scale-110'
-                          : 'text-stone-400 dark:text-stone-500 font-medium hover:text-stone-800 dark:hover:text-stone-200'
+                          ? 'text-[#C2410C] dark:text-[#FB923C] font-semibold text-sm'
+                          : 'text-stone-400 dark:text-stone-500 font-normal text-xs hover:text-stone-800 dark:hover:text-stone-200'
                       }`}
                     >
                       {m}
@@ -296,17 +299,17 @@ export function TimePicker24h({
             </div>
 
             {/* Footer Confirm Action */}
-            <div className="pt-2 mt-2 border-t border-stone-100 dark:border-stone-800 flex justify-end">
+            <div className="pt-2.5 mt-2 border-t border-stone-900/8 dark:border-stone-100/8 flex justify-end">
               <button
                 type="button"
                 onClick={() => {
                   onChange(`${selectedH}:${selectedM}`)
                   setIsOpen(false)
                 }}
-                className="w-full py-2 bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold transition active:scale-98 cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                className="w-full h-10 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
-                <Check className="w-3.5 h-3.5" />
-                <span>ตกลง ({selectedH}:{selectedM} น.)</span>
+                <Check className="w-4 h-4" strokeWidth={1.5} />
+                <span className="tabular-nums">ตกลง ({selectedH}:{selectedM} น.)</span>
               </button>
             </div>
           </motion.div>

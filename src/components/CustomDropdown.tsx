@@ -25,6 +25,7 @@ interface CustomDropdownProps<T = string> {
   disabled?: boolean
   searchable?: boolean
   searchPlaceholder?: string
+  size?: 'sm' | 'md'
 }
 
 export function CustomDropdown<T extends string = string>({
@@ -39,6 +40,7 @@ export function CustomDropdown<T extends string = string>({
   disabled = false,
   searchable = false,
   searchPlaceholder = 'ค้นหา...',
+  size = 'sm',
 }: CustomDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -88,8 +90,12 @@ export function CustomDropdown<T extends string = string>({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-9 inline-flex items-center justify-between gap-2 px-3 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs font-semibold text-stone-800 dark:text-stone-200 shadow-xs transition active:scale-98 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          isOpen ? 'ring-2 ring-orange-500/20 border-orange-500' : ''
+        className={`w-full inline-flex items-center justify-between gap-2 rounded-xl border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+          size === 'md'
+            ? 'h-11 px-3.5 bg-white dark:bg-[#1E1B18] border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100'
+            : 'h-9 px-3 bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-800 text-xs font-semibold text-stone-800 dark:text-stone-200 shadow-xs'
+        } ${
+          isOpen ? 'ring-2 ring-[#C2410C]/15 border-[#C2410C] dark:border-[#FB923C]' : ''
         }`}
       >
         <div className="flex items-center gap-2 min-w-0 truncate text-left">
@@ -100,14 +106,18 @@ export function CustomDropdown<T extends string = string>({
               className="w-5 h-5 rounded-lg object-cover shrink-0 border border-stone-200 dark:border-stone-700"
             />
           ) : selectedOption?.avatarFallback ? (
-            <div className="w-5 h-5 rounded-lg bg-linear-to-br from-orange-500 to-purple-600 text-white flex items-center justify-center font-bold text-[10px] shrink-0">
+            <div className="w-5 h-5 rounded-lg bg-[#C2410C] text-white flex items-center justify-center font-semibold text-xs shrink-0">
               {selectedOption.avatarFallback}
             </div>
           ) : (
             prefixIcon || selectedOption?.icon
           )}
 
-          <span className={`truncate font-semibold ${selectedOption ? 'text-stone-900 dark:text-white' : 'text-stone-400 dark:text-stone-500 font-normal'}`}>
+          <span
+            className={`truncate ${
+              size === 'md' ? 'font-normal' : 'font-semibold'
+            } ${selectedOption ? 'text-stone-900 dark:text-stone-100' : 'text-stone-400 dark:text-stone-500 font-normal'}`}
+          >
             {selectedOption ? selectedOption.label : placeholder}
           </span>
         </div>
@@ -179,7 +189,7 @@ export function CustomDropdown<T extends string = string>({
                             className="w-7 h-7 rounded-lg object-cover border border-stone-200 dark:border-stone-700 shrink-0"
                           />
                         ) : opt.avatarFallback ? (
-                          <div className="w-7 h-7 rounded-lg bg-linear-to-br from-orange-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                          <div className="w-7 h-7 rounded-lg bg-[#C2410C] text-white flex items-center justify-center font-semibold text-xs shrink-0">
                             {opt.avatarFallback}
                           </div>
                         ) : (
@@ -187,11 +197,11 @@ export function CustomDropdown<T extends string = string>({
                         )}
 
                         <div className="truncate">
-                          <div className="text-xs font-bold text-stone-900 dark:text-white truncate">
+                          <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
                             {opt.label}
                           </div>
                           {opt.sublabel && (
-                            <div className="text-[10px] text-stone-500 dark:text-stone-400 truncate">
+                            <div className="text-xs text-stone-500 dark:text-stone-400 truncate">
                               {opt.sublabel}
                             </div>
                           )}

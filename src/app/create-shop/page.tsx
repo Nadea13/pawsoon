@@ -2,14 +2,13 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import {
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
   Store,
   QrCode,
-  DollarSign,
   Copy,
   ExternalLink,
   Check,
@@ -17,44 +16,46 @@ import {
   Phone,
   User,
   Scissors,
-  Sparkles,
-  CreditCard
+  CreditCard,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createMerchantAction } from '@/app/actions/merchant'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawStayLogo } from '@/components/QFlowLogo'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
 import { TimePicker24h } from '@/components/TimePicker24h'
 import { PRICING_PLANS } from '@/lib/stripe'
 
+const INPUT_BASE =
+  'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors duration-150'
+
+const DEPOSIT_PRESETS = ['100', '200', '300', '500'] as const
+const HOURS_PRESETS = [
+  { label: '09:00–18:00', open: '09:00', close: '18:00' },
+  { label: '10:00–20:00', open: '10:00', close: '20:00' },
+  { label: '08:00–20:00', open: '08:00', close: '20:00' },
+] as const
+const DURATION_PRESETS = ['30', '60', '90', '120'] as const
+
 function CreateShopContent() {
   const { t, lang } = useLanguage()
   const searchParams = useSearchParams()
-  const router = useRouter()
 
   const rawPlanParam = searchParams.get('plan')
   const planParam = rawPlanParam === 'free' ? 'basic' : rawPlanParam
-  const validPlan = planParam && PRICING_PLANS[planParam] ? planParam : null
-
-  // If no package is subscribed / selected, redirect to /pricing
-  useEffect(() => {
-    if (!validPlan) {
-      router.replace('/pricing')
-    }
-  }, [validPlan, router])
+  const validPlan = planParam && PRICING_PLANS[planParam] ? planParam : 'basic'
 
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [showBranchPromptPay, setShowBranchPromptPay] = useState(false)
   const [createdMerchant, setCreatedMerchant] = useState<{
     slug: string
     name: string
   } | null>(null)
   const [copied, setCopied] = useState(false)
 
-  // LINE Profile State
   const [lineAdminProfile, setLineAdminProfile] = useState<{
     displayName: string
     pictureUrl?: string
@@ -67,7 +68,7 @@ function CreateShopContent() {
     slug: '',
     promptpay_id: '',
     promptpay_name: '',
-    default_deposit: '100',
+    default_deposit: '200',
 
     // Step 2: Branch & Operating Hours
     branch_name: 'สาขาหลัก',
@@ -80,20 +81,18 @@ function CreateShopContent() {
 
     // Step 3: Staff & Service
     staff_name: '',
-    staff_role: 'ผู้ให้บริการประจำร้าน',
-    service_title: 'บริการพื้นฐาน',
+    staff_role: 'ช่างกรูมมิ่งประจำร้าน',
+    service_title: 'อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก',
     service_duration: '60',
-    service_price: '300',
+    service_price: '650',
   })
 
   const lineUidParam = searchParams.get('line_uid')
   const lineNameParam = searchParams.get('line_name')
   const linePicParam = searchParams.get('line_pic')
 
-  // Detect LINE LIFF on mount
   useEffect(() => {
     async function checkLiff() {
-      // 1. Try reading from localStorage first for instant display
       try {
         const cached = localStorage.getItem('qflow_admin_line_profile')
         if (cached) {
@@ -102,32 +101,32 @@ function CreateShopContent() {
             setLineAdminProfile(parsed)
             setFormData((prev) => ({
               ...prev,
-              name: prev.name ? prev.name : `${parsed.displayName || 'Shop'}'s Studio`,
-              staff_name: prev.staff_name ? prev.staff_name : (parsed.displayName || 'ช่างประจำร้าน'),
+              name: prev.name || `${parsed.displayName || 'Shop'} Pet Studio`,
+              staff_name: prev.staff_name || parsed.displayName || 'ช่างประจำร้าน',
             }))
           }
         }
       } catch { }
 
-      // 2. If line params exist in URL, update or initialize profile
       if (lineUidParam) {
         const urlProfile = {
           userId: lineUidParam,
           displayName: lineNameParam || 'LINE User',
           pictureUrl: linePicParam || undefined,
         }
-        setLineAdminProfile((prev) => prev?.displayName !== 'LINE User' && prev?.userId === lineUidParam ? prev : urlProfile)
+        setLineAdminProfile((prev) =>
+          prev?.displayName !== 'LINE User' && prev?.userId === lineUidParam ? prev : urlProfile
+        )
         localStorage.setItem('qflow_admin_line_profile', JSON.stringify(urlProfile))
         if (lineNameParam) {
           setFormData((prev) => ({
             ...prev,
-            name: prev.name ? prev.name : `${lineNameParam}'s Studio`,
-            staff_name: prev.staff_name ? prev.staff_name : lineNameParam,
+            name: prev.name || `${lineNameParam} Pet Studio`,
+            staff_name: prev.staff_name || lineNameParam,
           }))
         }
       }
 
-      // 3. Try LIFF SDK to get live / latest profile
       try {
         const { initLiff } = await import('@/lib/liff')
         const res = await initLiff()
@@ -140,16 +139,14 @@ function CreateShopContent() {
           setLineAdminProfile(profileData)
           localStorage.setItem('qflow_admin_line_profile', JSON.stringify(profileData))
 
-          // Auto-fill shop name if empty
           setFormData((prev) => ({
             ...prev,
-            name: prev.name ? prev.name : `${res.profile?.displayName || 'Shop'}'s Studio`,
-            staff_name: prev.staff_name ? prev.staff_name : (res.profile?.displayName || 'ช่างประจำร้าน'),
+            name: prev.name || `${res.profile?.displayName || 'Shop'} Pet Studio`,
+            staff_name: prev.staff_name || res.profile?.displayName || 'ช่างประจำร้าน',
           }))
-          return
         }
       } catch {
-        // LIFF fallback
+        // Fallback when LIFF is unavailable locally
       }
     }
 
@@ -164,7 +161,7 @@ function CreateShopContent() {
         return
       }
       if (!formData.promptpay_id.trim()) {
-        setError(lang === 'th' ? 'กรุณากรอกเบอร์โทรหรือเลขบัตรประชาชนสำหรับพร้อมเพย์' : 'Please enter PromptPay ID')
+        setError(lang === 'th' ? 'กรุณากรอกเบอร์โทรหรือเลขพร้อมเพย์รับเงิน' : 'Please enter your PromptPay ID')
         return
       }
       if (!formData.promptpay_name.trim()) {
@@ -185,7 +182,6 @@ function CreateShopContent() {
         return
       }
       setCurrentStep(3)
-      return
     }
   }
 
@@ -204,18 +200,20 @@ function CreateShopContent() {
       name: formData.name,
       promptpay_id: formData.promptpay_id,
       promptpay_name: formData.promptpay_name.trim() || undefined,
-      default_deposit: formData.default_deposit !== '' && !isNaN(Number(formData.default_deposit)) ? Number(formData.default_deposit) : 100,
+      default_deposit:
+        formData.default_deposit !== '' && !isNaN(Number(formData.default_deposit))
+          ? Number(formData.default_deposit)
+          : 200,
       line_user_id: lineAdminProfile?.userId,
       customSlug: formData.slug || undefined,
       branch_name: formData.branch_name || undefined,
       branch_address: formData.branch_address || undefined,
       branch_phone: formData.branch_phone || undefined,
-      branch_promptpay_id: formData.branch_promptpay_id.trim() || undefined,
-      branch_promptpay_name: formData.branch_promptpay_name.trim() || undefined,
+      branch_promptpay_id: showBranchPromptPay ? formData.branch_promptpay_id.trim() || undefined : undefined,
+      branch_promptpay_name: showBranchPromptPay ? formData.branch_promptpay_name.trim() || undefined : undefined,
       open_time: `${formData.open_time}:00`,
       close_time: `${formData.close_time}:00`,
-      plan: validPlan || undefined,
-      // Step 3
+      plan: validPlan,
       staff_name: formData.staff_name.trim() || undefined,
       staff_role: formData.staff_role.trim() || undefined,
       service_title: formData.service_title.trim() || undefined,
@@ -236,17 +234,6 @@ function CreateShopContent() {
     })
   }
 
-  if (!validPlan) {
-    return (
-      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
-        <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-3 border-orange-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-stone-500">{lang === 'th' ? 'กำลังนำคุณไปเลือกแพ็กเกจ...' : 'Redirecting to pricing plans...'}</p>
-        </div>
-      </div>
-    )
-  }
-
   const bookingUrl = createdMerchant
     ? typeof window !== 'undefined'
       ? `${window.location.origin}/${createdMerchant.slug}/book`
@@ -262,627 +249,849 @@ function CreateShopContent() {
   }
 
   const stepTitles = [
-    { num: 1, title: lang === 'th' ? 'ข้อมูลร้าน & URL' : 'Shop & URL', desc: lang === 'th' ? 'ชื่อร้าน และบัญชีรับเงิน' : 'Profile & Payment' },
-    { num: 2, title: lang === 'th' ? 'สาขา & เวลาทำการ' : 'Branch & Hours', desc: lang === 'th' ? 'ที่ตั้ง และเวลาเปิดปิด' : 'Location & Time' },
-    { num: 3, title: lang === 'th' ? 'ช่าง & บริการ' : 'Staff & Service', desc: lang === 'th' ? 'ช่างและบริการแรก' : 'Specialist & Service' },
+    { num: 1 as const, title: lang === 'th' ? 'ร้านค้า & รับเงิน' : 'Shop & Payment' },
+    { num: 2 as const, title: lang === 'th' ? 'สาขา & เวลา' : 'Branch & Hours' },
+    { num: 3 as const, title: lang === 'th' ? 'ช่าง & บริการแรก' : 'Staff & Service' },
   ]
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col items-center justify-center p-3 sm:p-6 font-sans antialiased">
-      <div className="max-w-lg w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
-
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <QFlowLogo size="md" />
-            <span className="h-4 w-px bg-stone-200 dark:bg-stone-800" aria-hidden="true" />
-            <span className="font-heading font-semibold text-sm sm:text-base text-stone-700 dark:text-stone-300">
-              Pet Care Setup
-            </span>
+    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 font-sans antialiased flex flex-col">
+      {/* Quiet Top Bar */}
+      <header className="border-b border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2]/95 dark:bg-[#161412]/95 backdrop-blur-sm">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700">
+              <PawStayLogo size="md" />
+            </Link>
+            <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 hidden sm:inline-block" aria-hidden="true" />
+            <Link
+              href="/"
+              className="hidden sm:inline-flex items-center gap-1.5 text-sm text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+              <span>{lang === 'th' ? 'กลับหน้าแรก' : 'Home'}</span>
+            </Link>
           </div>
+
           <NavbarControls />
         </div>
+      </header>
 
-        {/* Step Wizard Header */}
-        {!createdMerchant && (
-          <div className="pt-1">
-            <div className="flex items-center justify-between relative mb-2">
-              <div className="absolute top-4 left-6 right-6 h-0.5 bg-stone-200 dark:bg-stone-800 -translate-y-1/2 z-0" />
-              <div
-                className="absolute top-4 left-6 h-0.5 bg-orange-600 dark:bg-orange-500 -translate-y-1/2 z-0 transition-all duration-300"
-                style={{ width: currentStep === 1 ? '0%' : currentStep === 2 ? 'calc(50% - 12px)' : 'calc(100% - 48px)' }}
-              />
-
-              {stepTitles.map((s) => {
-                const isActive = currentStep === s.num
-                const isDone = currentStep > s.num
-                return (
-                  <div key={s.num} className="relative z-10 flex flex-col items-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (s.num < currentStep) setCurrentStep(s.num as 1 | 2 | 3)
-                      }}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${isDone
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : isActive
-                          ? 'bg-orange-600 text-white ring-4 ring-orange-100 dark:ring-orange-950/60 shadow-md'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-400 dark:text-stone-500 border border-stone-200 dark:border-stone-700'
-                        }`}
-                    >
-                      {isDone ? <Check className="w-4 h-4 stroke-[3]" /> : s.num}
-                    </button>
-                    <span className={`text-[10px] font-bold mt-1.5 transition-colors ${isActive ? 'text-orange-600 dark:text-orange-400' : isDone ? 'text-stone-700 dark:text-stone-300' : 'text-stone-400'
-                      }`}>
-                      {s.title}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <AnimatePresence mode="wait">
-          {/* Success Card */}
           {createdMerchant ? (
+            /* Success Confirmation State */
             <motion.div
               key="success"
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-4 text-center"
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-xl mx-auto bg-white dark:bg-[#1E1B18] rounded-2xl p-6 sm:p-8 shadow-[0_16px_40px_-20px_rgba(28,25,23,0.12)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-6 text-center"
             >
-              <div className="w-14 h-14 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-2">
-                <CheckCircle2 className="w-7 h-7" />
+              <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
               </div>
 
-              <h2 className="text-lg font-bold text-stone-900 dark:text-white">
-                {t('onboardingSuccessTitle')}
-              </h2>
-              <p className="text-xs text-stone-600 dark:text-stone-400">
-                <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">{createdMerchant.name}</strong> {t('onboardingSuccessDesc')}
-              </p>
+              <div className="space-y-2">
+                <h1 className="text-2xl font-semibold text-stone-900 dark:text-stone-100 font-heading">
+                  {t('onboardingSuccessTitle')}
+                </h1>
+                <p className="text-sm sm:text-base text-stone-600 dark:text-stone-400">
+                  <strong className="font-semibold text-teal-700 dark:text-teal-400">
+                    {createdMerchant.name}
+                  </strong>{' '}
+                  {t('onboardingSuccessDesc')}
+                </p>
+              </div>
 
-              <div className="space-y-3 pt-2">
-                <div className="bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-2xl p-3.5 text-left">
-                  <label className="text-[11px] font-semibold text-stone-500 dark:text-stone-400 block mb-1">
-                    {t('yourBookingLink')}
-                  </label>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-orange-600 dark:text-orange-400 font-mono truncate font-medium">
-                      {bookingUrl}
-                    </span>
-                    <button
-                      onClick={copyLink}
-                      type="button"
-                      className="shrink-0 text-xs bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 flex items-center gap-1.5 font-medium transition shadow-2xs active:scale-95 cursor-pointer"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span>{t('copied')}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5 text-stone-500" />
-                          <span>{t('copy')}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+              <div className="bg-[#FAF7F2] dark:bg-[#161412] rounded-xl p-4 text-left space-y-2">
+                <span className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
+                  {t('yourBookingLink')}
+                </span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-[#C2410C] dark:text-[#FB923C] font-mono truncate font-medium">
+                    {bookingUrl}
+                  </span>
+                  <button
+                    onClick={copyLink}
+                    type="button"
+                    className="shrink-0 h-9 px-3 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 text-xs font-medium text-stone-800 dark:text-stone-200 hover:border-stone-900/20 flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-4 h-4 text-teal-700 dark:text-teal-400" strokeWidth={1.5} />
+                        <span>{t('copied')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                        <span>{t('copy')}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-2 gap-2.5 pt-1">
-                  <Link
-                    href={`/${createdMerchant.slug}/book`}
-                    className="w-full py-3 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md shadow-orange-600/20 transition text-center active:scale-98"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    {t('testBookingBtn')}
-                  </Link>
-                  <Link
-                    href={`/${createdMerchant.slug}/dashboard`}
-                    className="w-full py-3 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 text-xs font-semibold flex items-center justify-center gap-1.5 border border-stone-200 dark:border-stone-700 transition text-center shadow-2xs active:scale-98"
-                  >
-                    {t('gotoDashboardBtn')}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <Link
+                  href={`/${createdMerchant.slug}/book`}
+                  className="h-11 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" strokeWidth={1.5} />
+                  <span>{t('testBookingBtn')}</span>
+                </Link>
+                <Link
+                  href={`/${createdMerchant.slug}/dashboard`}
+                  className="h-11 px-4 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 text-stone-800 dark:text-stone-200 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <span>{t('gotoDashboardBtn')}</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                </Link>
               </div>
             </motion.div>
           ) : (
-            /* Multi-step Form */
-            <form onSubmit={handleSubmit} className="space-y-4">
-
-              {/* LINE Account Link Banner */}
-              {lineAdminProfile && (
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl flex items-center justify-between shadow-2xs">
-                  <div className="flex items-center gap-2.5">
-                    {lineAdminProfile.pictureUrl ? (
-                      <img
-                        src={lineAdminProfile.pictureUrl}
-                        alt={lineAdminProfile.displayName}
-                        className="w-9 h-9 rounded-full object-cover border border-emerald-500/40"
-                      />
-                    ) : (
-                      <div className="w-9 h-9 rounded-full bg-[#06C755] text-white font-bold text-xs flex items-center justify-center">
-                        L
-                      </div>
-                    )}
-                    <div>
-                      <div className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1">
-                        <span>{lineAdminProfile.displayName}</span>
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">(LINE Owner)</span>
-                      </div>
-                      <p className="text-[10px] text-stone-500 dark:text-stone-400">
-                        {lang === 'th' ? 'เชื่อมต่อบัญชี LINE เป็นเจ้าของร้านอัตโนมัติ' : 'Linked as Merchant Admin'}
-                      </p>
-                    </div>
+            /* Centered Single-Column Shop Setup Form */
+            <div className="max-w-2xl mx-auto space-y-6">
+              <div className="bg-white dark:bg-[#1E1B18] rounded-2xl p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(28,25,23,0.08)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-6">
+                {/* Page Heading + Quiet Stepper */}
+                <div className="space-y-5">
+                  <div className="space-y-1">
+                    <h1 className="text-2xl sm:text-3xl font-semibold text-stone-900 dark:text-stone-100 font-heading tracking-[-0.015em]">
+                      {lang === 'th' ? 'เปิดหน้ารับจองสำหรับร้านของคุณ' : 'Set up your pet care booking page'}
+                    </h1>
+                    <p className="text-sm text-stone-600 dark:text-stone-400">
+                      {lang === 'th'
+                        ? 'กรอกข้อมูลพื้นฐาน 3 ขั้นตอน เพื่อรับลิงก์จองคิวและระบบตรวจสลิปมัดจำทันที'
+                        : 'Complete three quick steps to launch your online booking link and deposit verification'}
+                    </p>
                   </div>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+
+                  {/* Connected Stage Progression Rail */}
+                  <nav aria-label={lang === 'th' ? 'ขั้นตอนการตั้งค่าร้าน' : 'Setup stages'} className="pt-2 pb-1">
+                    <ol className="flex items-start">
+                      {stepTitles.map((s, idx) => {
+                        const isActive = currentStep === s.num
+                        const isDone = currentStep > s.num
+                        const statusLabel = isDone
+                          ? lang === 'th'
+                            ? 'เสร็จแล้ว'
+                            : 'Done'
+                          : isActive
+                            ? lang === 'th'
+                              ? 'กำลังกรอก'
+                              : 'Current'
+                            : lang === 'th'
+                              ? 'ถัดไป'
+                              : 'Next'
+
+                        return (
+                          <li key={s.num} className="relative flex-1 flex flex-col items-center text-center px-1">
+                            {/* Left Connector Line */}
+                            {idx > 0 && (
+                              <div
+                                aria-hidden="true"
+                                className={`absolute top-4 left-0 right-1/2 h-[2px] -translate-y-1/2 transition-colors duration-200 ${
+                                  currentStep >= s.num
+                                    ? 'bg-[#0F766E] dark:bg-[#14B8A6]'
+                                    : 'bg-stone-900/12 dark:bg-stone-100/12'
+                                }`}
+                              />
+                            )}
+                            {/* Right Connector Line */}
+                            {idx < stepTitles.length - 1 && (
+                              <div
+                                aria-hidden="true"
+                                className={`absolute top-4 left-1/2 right-0 h-[2px] -translate-y-1/2 transition-colors duration-200 ${
+                                  isDone
+                                    ? 'bg-[#0F766E] dark:bg-[#14B8A6]'
+                                    : 'bg-stone-900/12 dark:bg-stone-100/12'
+                                }`}
+                              />
+                            )}
+
+                            {/* Stage Node */}
+                            <button
+                              type="button"
+                              disabled={!isDone}
+                              aria-current={isActive ? 'step' : undefined}
+                              onClick={() => {
+                                if (isDone) {
+                                  setError(null)
+                                  setCurrentStep(s.num)
+                                }
+                              }}
+                              className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums transition-colors duration-150 ${
+                                isDone
+                                  ? 'bg-[#0F766E] hover:bg-[#115E59] dark:bg-[#14B8A6] dark:hover:bg-[#0D9488] text-white cursor-pointer'
+                                  : isActive
+                                    ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white outline outline-2 outline-offset-2 outline-[#C2410C]/30 dark:outline-[#FB923C]/35 cursor-default'
+                                    : 'bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/15 dark:border-stone-100/15 text-stone-500 dark:text-stone-400 cursor-default'
+                              }`}
+                            >
+                              {isDone ? <Check className="w-4 h-4" strokeWidth={2} /> : s.num}
+                            </button>
+
+                            {/* Stage Label & Status */}
+                            <div className="mt-2.5 space-y-0.5">
+                              <div
+                                className={`text-xs sm:text-sm leading-tight ${
+                                  isActive
+                                    ? 'font-semibold text-stone-900 dark:text-stone-100'
+                                    : isDone
+                                      ? 'font-medium text-stone-800 dark:text-stone-200'
+                                      : 'font-medium text-stone-500 dark:text-stone-400'
+                                }`}
+                              >
+                                {s.title}
+                              </div>
+                              <div
+                                className={`text-xs leading-tight ${
+                                  isDone
+                                    ? 'text-[#0F766E] dark:text-[#2DD4BF] font-medium'
+                                    : isActive
+                                      ? 'text-[#C2410C] dark:text-[#FB923C] font-medium'
+                                      : 'text-stone-400 dark:text-stone-500'
+                                }`}
+                              >
+                                {statusLabel}
+                              </div>
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  </nav>
                 </div>
-              )}
 
-              {error && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
-                  {error}
-                </div>
-              )}
-
-              {/* ================= STEP 1: SHOP PROFILE & URL & PROMPTPAY ================= */}
-              {currentStep === 1 && (
-                <motion.div
-                  key="step1"
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 10 }}
-                  transition={{ duration: 0.2 }}
-                  className="space-y-4"
-                >
-                  <div>
-                    <h3 className="text-xs font-bold text-stone-900 dark:text-white">
-                      {lang === 'th' ? 'ข้อมูลร้านค้า & ลิงก์ URL' : 'Shop Profile & URL'}
-                    </h3>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                      {lang === 'th' ? 'กำหนดชื่อร้าน URL และบัญชีพร้อมเพย์สำหรับรับเงินมัดจำ' : 'Set your store name, booking URL, and PromptPay details'}
-                    </p>
-                  </div>
-
-                  {/* Shop Name */}
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                      {t('shopNameLabel')} <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <Store className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        placeholder={t('shopNamePlaceholder')}
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Custom Slug / URL */}
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                      {lang === 'th' ? 'URL ร้านค้า (Slug)' : 'Shop URL (Slug)'}
-                    </label>
-                    <div className="flex items-center">
-                      <span className="px-3 py-2.5 bg-stone-100 dark:bg-stone-800 border border-r-0 border-stone-300 dark:border-stone-800 rounded-l-xl text-xs text-stone-500 dark:text-stone-400 font-mono select-none">
-                        pawstay.app/
-                      </span>
-                      <input
-                        type="text"
-                        placeholder="my-shop"
-                        value={formData.slug}
-                        onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
-                        className="w-full px-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-r-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition font-mono"
-                      />
-                    </div>
-                    <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
-                      {lang === 'th' ? 'ลิงก์ที่ลูกค้าใช้เข้าจองคิว (หากไม่ระบุ ระบบจะสร้างให้อัตโนมัติ)' : 'Link for booking (auto-generated if left empty)'}
-                    </p>
-                  </div>
-
-                  {/* PromptPay ID & PromptPay Account Name (Same Row) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                        {t('promptpayLabel')} <span className="text-rose-500">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                          <QrCode className="w-4 h-4" />
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  {/* LINE Account Link Banner */}
+                  {lineAdminProfile && (
+                    <div className="px-4 py-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-700/15 dark:border-teal-400/20 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {lineAdminProfile.pictureUrl ? (
+                          <img
+                            src={lineAdminProfile.pictureUrl}
+                            alt={lineAdminProfile.displayName}
+                            className="w-9 h-9 rounded-full object-cover shrink-0"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-full bg-teal-700 text-white font-semibold text-sm flex items-center justify-center shrink-0">
+                            L
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-stone-900 dark:text-stone-100 truncate">
+                            {lineAdminProfile.displayName}
+                          </div>
+                          <p className="text-xs text-teal-700 dark:text-teal-400">
+                            {lang === 'th' ? 'เชื่อมต่อบัญชี LINE เป็นเจ้าของร้านแล้ว' : 'Connected as shop owner via LINE'}
+                          </p>
                         </div>
-                        <input
-                          type="text"
-                          required
-                          placeholder={t('promptpayPlaceholder')}
-                          value={formData.promptpay_id}
-                          onChange={(e) => setFormData({ ...formData, promptpay_id: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition font-mono"
-                        />
                       </div>
-                      <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
-                        {t('promptpayHint')}
-                      </p>
+                      <span className="w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400 shrink-0" aria-hidden="true" />
                     </div>
+                  )}
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                        {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์รับเงิน' : 'PromptPay Account Name'} <span className="text-rose-500">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                          <User className="w-4 h-4" />
+                  {error && (
+                    <div
+                      role="alert"
+                      aria-live="polite"
+                      className="px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-sm font-medium"
+                    >
+                      {error}
+                    </div>
+                  )}
+
+                  {/* STEP 1: SHOP PROFILE & URL & PROMPTPAY */}
+                  {currentStep === 1 && (
+                    <motion.div
+                      key="step1"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                      className="space-y-5"
+                    >
+                      {/* Shop Name */}
+                      <div>
+                        <label htmlFor="shop-name" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
+                          {t('shopNameLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
+                        </label>
+                        <div className="relative">
+                          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
+                            <Store className="w-4 h-4" strokeWidth={1.5} />
+                          </div>
+                          <input
+                            id="shop-name"
+                            type="text"
+                            required
+                            placeholder={lang === 'th' ? 'เช่น Paws & Bubbles Pet Hotel, บ้านอาบน้ำน้องหมา' : 'e.g. Paws & Bubbles Pet Studio'}
+                            value={formData.name}
+                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            className={`${INPUT_BASE} pl-10 pr-3.5`}
+                          />
                         </div>
-                        <input
-                          type="text"
-                          required
-                          placeholder={lang === 'th' ? 'เช่น นาย สมชาย ใจดี, ร้าน นวดแผนไทย' : 'e.g. Somchai Jaidee, Thai Massage Shop'}
-                          value={formData.promptpay_name}
-                          onChange={(e) => setFormData({ ...formData, promptpay_name: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                        />
                       </div>
-                      <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
-                        {lang === 'th' ? 'แสดงให้ลูกค้าตรวจสอบชื่อบัญชีก่อนสแกนโอนเงิน' : 'Display account holder name for customers to verify'}
-                      </p>
-                    </div>
-                  </div>
 
-                  {/* Deposit Amount */}
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                      {t('depositLabel')} <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <DollarSign className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        required
-                        placeholder={t('depositPlaceholder')}
-                        value={formData.default_deposit}
-                        onChange={(e) => setFormData({ ...formData, default_deposit: e.target.value.replace(/\D/g, '') })}
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                      />
-                    </div>
-                    <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-1">
-                      {t('depositHint')}
-                    </p>
-                  </div>
-
-                  {/* Step 1 Actions */}
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={handleNextStep}
-                      className="w-full py-3.5 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900 font-bold text-xs shadow-md flex items-center justify-center gap-2 transition active:scale-98 cursor-pointer"
-                    >
-                      <span>{lang === 'th' ? 'ถัดไป (ตั้งค่าสาขา)' : 'Next (Branch Setup)'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* ================= STEP 2: BRANCH & OPERATING HOURS ================= */}
-              {currentStep === 2 && (
-                <motion.div
-                  key="step2"
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 10 }}
-                  transition={{ duration: 0.2 }}
-                  className="space-y-4"
-                >
-                  <div>
-                    <h3 className="text-xs font-bold text-stone-900 dark:text-white">
-                      {lang === 'th' ? 'ข้อมูลสาขาแรก & เวลาทำการ' : 'First Branch & Operating Hours'}
-                    </h3>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                      {lang === 'th' ? 'ตั้งค่าสาขาแรกและเวลาเปิด-ปิดร้านเพื่อเปิดรอบคิว' : 'Configure first branch location and daily operating hours'}
-                    </p>
-                  </div>
-
-                  {/* Branch Name & Branch Phone (Same Row) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                        {lang === 'th' ? 'ชื่อสาขา' : 'Branch Name'} <span className="text-rose-500">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                          <Building2 className="w-4 h-4" />
+                      {/* Custom Slug / URL */}
+                      <div>
+                        <label htmlFor="shop-slug" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
+                          {lang === 'th' ? 'ลิงก์หน้าร้าน (URL Slug)' : 'Booking URL Slug'}
+                        </label>
+                        <div className="flex items-center h-11 rounded-xl border border-stone-900/12 dark:border-stone-100/12 bg-[#FAF7F2]/70 dark:bg-[#161412] focus-within:bg-white dark:focus-within:bg-[#1E1B18] focus-within:border-[#C2410C] dark:focus-within:border-[#FB923C] focus-within:ring-2 focus-within:ring-[#C2410C]/15 transition-colors duration-150 overflow-hidden">
+                          <span className="h-full px-3.5 inline-flex items-center bg-stone-900/[0.04] dark:bg-stone-100/[0.04] border-r border-stone-900/10 dark:border-stone-100/10 text-sm text-stone-500 dark:text-stone-400 font-mono select-none shrink-0">
+                            pawstay.app/
+                          </span>
+                          <input
+                            id="shop-slug"
+                            type="text"
+                            placeholder="paws-and-bubbles"
+                            value={formData.slug}
+                            onChange={(e) =>
+                              setFormData({
+                                ...formData,
+                                slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
+                              })
+                            }
+                            className="w-full h-full px-3.5 bg-transparent text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none font-mono"
+                          />
                         </div>
-                        <input
-                          type="text"
-                          required
-                          placeholder="เช่น สาขาหลัก, สาขาสยามสแควร์"
-                          value={formData.branch_name}
-                          onChange={(e) => setFormData({ ...formData, branch_name: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                        />
+                        <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
+                          {lang === 'th'
+                            ? 'ใช้ตัวอักษรภาษาอังกฤษตัวเล็ก ตัวเลข และขีดกลาง (เว้นว่างได้ ระบบจะสร้างให้อัตโนมัติ)'
+                            : 'Lowercase letters, numbers, and hyphens only (auto-generated if left empty)'}
+                        </p>
                       </div>
-                    </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                        {lang === 'th' ? 'เบอร์โทรศัพท์สาขา (ถ้ามี)' : 'Branch Phone (Optional)'}
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                          <Phone className="w-3.5 h-3.5" />
+                      {/* PromptPay ID & Account Name */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="promptpay-id" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
+                            {t('promptpayLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
+                          </label>
+                          <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
+                              <QrCode className="w-4 h-4" strokeWidth={1.5} />
+                            </div>
+                            <input
+                              id="promptpay-id"
+                              type="text"
+                              inputMode="numeric"
+                              required
+                              placeholder={t('promptpayPlaceholder')}
+                              value={formData.promptpay_id}
+                              onChange={(e) => setFormData({ ...formData, promptpay_id: e.target.value })}
+                              className={`${INPUT_BASE} pl-10 pr-3.5 font-mono tabular-nums`}
+                            />
+                          </div>
+                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
+                            {t('promptpayHint')}
+                          </p>
                         </div>
-                        <input
-                          type="text"
-                          placeholder="เช่น 02-123-4567, 081-234-5678"
-                          value={formData.branch_phone}
-                          onChange={(e) => setFormData({ ...formData, branch_phone: e.target.value })}
-                          className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition font-mono"
-                        />
-                      </div>
-                    </div>
-                  </div>
 
-                  {/* Branch Operating Hours (Open / Close Time) */}
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1 flex items-center gap-1">
-                        <span>{lang === 'th' ? 'เวลาเปิดร้าน' : 'Opening Time'}</span>
-                      </label>
-                      <TimePicker24h
-                        value={formData.open_time}
-                        onChange={(val) => setFormData({ ...formData, open_time: val })}
+                        <div>
+                          <label htmlFor="promptpay-name" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
+                            {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์รับเงิน' : 'PromptPay Account Name'} <span className="text-rose-600 dark:text-rose-400">*</span>
+                          </label>
+                          <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
+                              <User className="w-4 h-4" strokeWidth={1.5} />
+                            </div>
+                            <input
+                              id="promptpay-name"
+                              type="text"
+                              required
+                              placeholder={lang === 'th' ? 'เช่น บจก. พอว์ส แอนด์ บับเบิลส์' : 'e.g. Paws & Bubbles Co., Ltd.'}
+                              value={formData.promptpay_name}
+                              onChange={(e) => setFormData({ ...formData, promptpay_name: e.target.value })}
+                              className={`${INPUT_BASE} pl-10 pr-3.5`}
+                            />
+                          </div>
+                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
+                            {lang === 'th'
+                              ? 'แสดงให้ลูกค้าตรวจสอบชื่อบัญชีก่อนสแกนโอน'
+                              : 'Shown to customers before scanning deposit QR'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Deposit Amount with 1-Click Presets */}
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                          <label htmlFor="default-deposit" className="text-sm font-medium text-stone-800 dark:text-stone-200">
+                            {t('depositLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            {DEPOSIT_PRESETS.map((amount) => {
+                              const active = formData.default_deposit === amount
+                              return (
+                                <button
+                                  key={amount}
+                                  type="button"
+                                  onClick={() => setFormData({ ...formData, default_deposit: amount })}
+                                  className={`h-7 px-2.5 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-[#C2410C] text-white'
+                                      : 'bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/10 dark:border-stone-100/10'
+                                  }`}
+                                >
+                                  ฿{amount}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                        <div className="relative">
+                          <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
+                            ฿
+                          </span>
+                          <input
+                            id="default-deposit"
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            required
+                            placeholder={t('depositPlaceholder')}
+                            value={formData.default_deposit}
+                            onChange={(e) =>
+                              setFormData({ ...formData, default_deposit: e.target.value.replace(/\D/g, '') })
+                            }
+                            className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums`}
+                          />
+                          <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                            {lang === 'th' ? 'บาท' : 'THB'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
+                          {t('depositHint')}
+                        </p>
+                      </div>
+
+                      <div className="pt-2">
+                        <button
+                          type="button"
+                          onClick={handleNextStep}
+                          className="w-full h-11 px-5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <span>{lang === 'th' ? 'ถัดไป: ตั้งค่าสาขา & เวลา' : 'Next: Branch & Hours'}</span>
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {/* STEP 2: BRANCH & OPERATING HOURS */}
+                  {currentStep === 2 && (
+                    <motion.div
+                      key="step2"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                      className="space-y-5"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="branch-name" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
+                            {lang === 'th' ? 'ชื่อสาขา' : 'Branch Name'} <span className="text-rose-600 dark:text-rose-400">*</span>
+                          </label>
+                          <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
+                              <Building2 className="w-4 h-4" strokeWidth={1.5} />
+                            </div>
+                            <input
+                              id="branch-name"
+                              type="text"
+                              required
+                              placeholder={lang === 'th' ? 'เช่น สาขาหลัก, สาขาทองหล่อ' : 'e.g. Main Branch, Thonglor'}
+                              value={formData.branch_name}
+                              onChange={(e) => setFormData({ ...formData, branch_name: e.target.value })}
+                              className={`${INPUT_BASE} pl-10 pr-3.5`}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="branch-phone" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
+                            {lang === 'th' ? 'เบอร์โทรติดต่อสาขา' : 'Branch Phone'}
+                          </label>
+                          <div className="relative">
+                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
+                              <Phone className="w-4 h-4" strokeWidth={1.5} />
+                            </div>
+                            <input
+                              id="branch-phone"
+                              type="tel"
+                              inputMode="tel"
+                              placeholder="02-123-4567"
+                              value={formData.branch_phone}
+                              onChange={(e) => setFormData({ ...formData, branch_phone: e.target.value })}
+                              className={`${INPUT_BASE} pl-10 pr-3.5 font-mono tabular-nums`}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Operating Hours with Quick Presets */}
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-stone-800 dark:text-stone-200">
+                            {lang === 'th' ? 'เวลาเปิด–ปิดสาขา' : 'Branch Operating Hours'}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {HOURS_PRESETS.map((preset) => {
+                              const active = formData.open_time === preset.open && formData.close_time === preset.close
+                              return (
+                                <button
+                                  key={preset.label}
+                                  type="button"
+                                  onClick={() =>
+                                    setFormData({ ...formData, open_time: preset.open, close_time: preset.close })
+                                  }
+                                  className={`h-7 px-2.5 rounded-lg text-xs font-mono tabular-nums transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-[#C2410C] text-white'
+                                      : 'bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/10 dark:border-stone-100/10'
+                                  }`}
+                                >
+                                  {preset.label}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <span className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
+                              {lang === 'th' ? 'เวลาเปิดร้าน' : 'Opening Time'}
+                            </span>
+                            <TimePicker24h
+                              value={formData.open_time}
+                              onChange={(val) => setFormData({ ...formData, open_time: val })}
+                            />
+                          </div>
+                          <div>
+                            <span className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
+                              {lang === 'th' ? 'เวลาปิดร้าน' : 'Closing Time'}
+                            </span>
+                            <TimePicker24h
+                              value={formData.close_time}
+                              onChange={(val) => setFormData({ ...formData, close_time: val })}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Address */}
+                      <ThaiAddressSelector
+                        initialAddress={formData.branch_address}
+                        onChange={(fullAddr) => setFormData({ ...formData, branch_address: fullAddr })}
+                        lang={lang}
                       />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1 flex items-center gap-1">
-                        <span>{lang === 'th' ? 'เวลาปิดร้าน' : 'Closing Time'}</span>
-                      </label>
-                      <TimePicker24h
-                        value={formData.close_time}
-                        onChange={(val) => setFormData({ ...formData, close_time: val })}
-                      />
-                    </div>
-                  </div>
 
-                  {/* Branch PromptPay (Optional) - Matching รูปที่ 3 */}
-                  <div className="p-4 bg-stone-50/70 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800/80 rounded-2xl space-y-3">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-800 dark:text-stone-200">
-                      <CreditCard className="w-4 h-4 text-orange-500" />
-                      <span>{lang === 'th' ? 'บัญชีพร้อมเพย์เฉพาะสาขานี้ (ไม่บังคับ)' : 'Branch PromptPay Account (Optional)'}</span>
-                    </div>
+                      {/* Optional Per-Branch PromptPay Disclosure */}
+                      <div className="rounded-xl border border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2]/70 dark:bg-[#161412]/70 p-4 sm:p-5 space-y-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <CreditCard className="w-4 h-4 text-stone-500 mt-0.5 shrink-0" strokeWidth={1.5} />
+                            <div className="space-y-0.5">
+                              <div className="text-sm font-medium text-stone-800 dark:text-stone-200">
+                                {lang === 'th' ? 'ใช้บัญชีพร้อมเพย์แยกเฉพาะสาขานี้' : 'Use a separate PromptPay account for this branch'}
+                              </div>
+                              <p className="text-xs text-stone-500 dark:text-stone-400">
+                                {lang === 'th'
+                                  ? 'ค่าเริ่มต้นใช้บัญชีพร้อมเพย์หลักของร้านจากขั้นตอนที่ 1'
+                                  : 'Defaults to your main shop PromptPay account from Step 1'}
+                              </p>
+                            </div>
+                          </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1">
-                          {lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
-                        </label>
-                        <input
-                          type="text"
-                          placeholder={lang === 'th' ? 'เว้นว่างไว้หากใช้บัญชีหลักร้าน' : 'Leave empty to use main shop account'}
-                          value={formData.branch_promptpay_id}
-                          onChange={(e) => setFormData({ ...formData, branch_promptpay_id: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition font-mono"
-                        />
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={showBranchPromptPay}
+                            aria-label={lang === 'th' ? 'ใช้บัญชีพร้อมเพย์แยกเฉพาะสาขานี้' : 'Use separate branch PromptPay'}
+                            onClick={() => setShowBranchPromptPay((prev) => !prev)}
+                            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                              showBranchPromptPay
+                                ? 'bg-[#C2410C] dark:bg-[#EA580C]'
+                                : 'bg-stone-300 dark:bg-stone-700'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-150 ${
+                                showBranchPromptPay ? 'translate-x-6' : 'translate-x-1'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {showBranchPromptPay && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-stone-900/8 dark:border-stone-100/8">
+                            <div>
+                              <label htmlFor="branch-promptpay-id" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                                {lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
+                              </label>
+                              <div className="relative">
+                                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
+                                  <QrCode className="w-4 h-4" strokeWidth={1.5} />
+                                </div>
+                                <input
+                                  id="branch-promptpay-id"
+                                  type="text"
+                                  inputMode="numeric"
+                                  placeholder={lang === 'th' ? 'เบอร์โทร / เลขผู้เสียภาษี' : 'Phone or Tax ID'}
+                                  value={formData.branch_promptpay_id}
+                                  onChange={(e) => setFormData({ ...formData, branch_promptpay_id: e.target.value })}
+                                  className={`${INPUT_BASE} pl-10 pr-3.5 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label htmlFor="branch-promptpay-name" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                                {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch Account Name'}
+                              </label>
+                              <div className="relative">
+                                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
+                                  <User className="w-4 h-4" strokeWidth={1.5} />
+                                </div>
+                                <input
+                                  id="branch-promptpay-name"
+                                  type="text"
+                                  placeholder={lang === 'th' ? 'เช่น พอว์ส แอนด์ บับเบิลส์ สาขา 2' : 'e.g. Studio Branch 2'}
+                                  value={formData.branch_promptpay_name}
+                                  onChange={(e) => setFormData({ ...formData, branch_promptpay_name: e.target.value })}
+                                  className={`${INPUT_BASE} pl-10 pr-3.5 bg-white dark:bg-[#1E1B18]`}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      <div>
-                        <label className="block text-[11px] font-medium text-stone-700 dark:text-stone-300 mb-1">
-                          {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch PromptPay Name'}
-                        </label>
-                        <input
-                          type="text"
-                          placeholder={lang === 'th' ? 'เช่น ร้าน... สาขา 2' : 'e.g. Shop Branch 2'}
-                          value={formData.branch_promptpay_name}
-                          onChange={(e) => setFormData({ ...formData, branch_promptpay_name: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                        />
+                      <div className="grid grid-cols-2 gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={handlePrevStep}
+                          className="h-11 px-4 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 text-stone-700 dark:text-stone-300 font-medium text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                          <span>{lang === 'th' ? 'ย้อนกลับ' : 'Back'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextStep}
+                          className="h-11 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <span>{lang === 'th' ? 'ถัดไป: ช่าง & บริการ' : 'Next: Staff & Service'}</span>
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                        </button>
                       </div>
-                    </div>
-                  </div>
+                    </motion.div>
+                  )}
 
-                  {/* Branch Geo Address */}
-                  <ThaiAddressSelector
-                    initialAddress={formData.branch_address}
-                    onChange={(fullAddr) => setFormData({ ...formData, branch_address: fullAddr })}
-                    lang={lang}
-                  />
-
-                  {/* Step 2 Actions */}
-                  <div className="grid grid-cols-2 gap-2.5 pt-2">
-                    <button
-                      type="button"
-                      onClick={handlePrevStep}
-                      className="py-3 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
+                  {/* STEP 3: STAFF & FIRST PET-CARE SERVICE */}
+                  {currentStep === 3 && (
+                    <motion.div
+                      key="step3"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                      className="space-y-5"
                     >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>{lang === 'th' ? 'ย้อนกลับ' : 'Back'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNextStep}
-                      className="py-3 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-100 text-white dark:text-stone-900 font-bold text-xs shadow-md flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer"
-                    >
-                      <span>{lang === 'th' ? 'ถัดไป (ช่าง & บริการ)' : 'Next (Staff & Service)'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </motion.div>
-              )}
+                      {/* Staff Group */}
+                      <div className="rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-4 sm:p-5 space-y-4">
+                        <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200">
+                          <User className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                          <h2 className="text-sm font-semibold font-heading">
+                            {lang === 'th' ? 'ช่างกรูมมิ่งหรือพี่เลี้ยงคนแรก' : 'First Groomer or Pet Sitter'}
+                          </h2>
+                        </div>
 
-              {/* ================= STEP 3: STAFF & SERVICE SETUP ================= */}
-              {currentStep === 3 && (
-                <motion.div
-                  key="step3"
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 10 }}
-                  transition={{ duration: 0.2 }}
-                  className="space-y-4"
-                >
-                  <div>
-                    <h3 className="text-xs font-bold text-stone-900 dark:text-white">
-                      {lang === 'th' ? 'ตั้งค่าช่าง & บริการแรก' : 'Staff Specialist & First Service'}
-                    </h3>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                      {lang === 'th' ? 'เพิ่มผู้ให้บริการและบริการแรกของคุณ (เพิ่มหรือแก้ไขเพิ่มเติมได้ใน Dashboard)' : 'Add your first service specialist and service catalog item'}
-                    </p>
-                  </div>
-
-                  {/* Section A: Staff Specialist */}
-                  <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800/80 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <User className="w-4 h-4 text-orange-500" />
-                      <h4 className="text-xs font-bold text-stone-900 dark:text-white">
-                        {lang === 'th' ? 'ข้อมูลผู้ให้บริการ / ช่างคนแรก' : 'First Staff / Specialist'}
-                      </h4>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                          {lang === 'th' ? 'ชื่อช่าง / ผู้ให้บริการ' : 'Staff Name'}
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="เช่น ช่างเอก, หมอแอน"
-                          value={formData.staff_name}
-                          onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div>
+                            <label htmlFor="staff-name" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                              {lang === 'th' ? 'ชื่อช่าง / พี่เลี้ยง' : 'Staff Name'}
+                            </label>
+                            <input
+                              id="staff-name"
+                              type="text"
+                              placeholder={lang === 'th' ? 'เช่น ช่างมิ้นท์, พี่เลี้ยงบีม' : 'e.g. Groomer Mint'}
+                              value={formData.staff_name}
+                              onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
+                              className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="staff-role" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                              {lang === 'th' ? 'ตำแหน่ง / ความเชี่ยวชาญ' : 'Role / Specialty'}
+                            </label>
+                            <input
+                              id="staff-role"
+                              type="text"
+                              placeholder={lang === 'th' ? 'เช่น ช่างอาบน้ำ-ตัดขน, พี่เลี้ยงแมว' : 'e.g. Senior Pet Groomer'}
+                              value={formData.staff_role}
+                              onChange={(e) => setFormData({ ...formData, staff_role: e.target.value })}
+                              className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
+                            />
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                          {lang === 'th' ? 'ตำแหน่ง / ความเชี่ยวชาญ' : 'Role / Specialist Title'}
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="เช่น Senior Stylist, ช่างเล็บ"
-                          value={formData.staff_role}
-                          onChange={(e) => setFormData({ ...formData, staff_role: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                        />
+
+                      {/* Service Group */}
+                      <div className="rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-4 sm:p-5 space-y-4">
+                        <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200">
+                          <Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                          <h2 className="text-sm font-semibold font-heading">
+                            {lang === 'th' ? 'บริการหรือห้องรับฝากรายการแรก' : 'First Grooming Service or Boarding Room'}
+                          </h2>
+                        </div>
+
+                        <div>
+                          <label htmlFor="service-title" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                            {lang === 'th' ? 'ชื่อบริการ / ห้องพัก' : 'Service or Suite Title'}
+                          </label>
+                          <input
+                            id="service-title"
+                            type="text"
+                            placeholder={lang === 'th' ? 'เช่น อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก, ห้อง VIP Cat Condo' : 'e.g. Small Dog Bath & Groom'}
+                            value={formData.service_title}
+                            onChange={(e) => setFormData({ ...formData, service_title: e.target.value })}
+                            className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                          <div>
+                            <label
+                              htmlFor="service-duration"
+                              className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5 whitespace-nowrap"
+                            >
+                              {lang === 'th' ? 'ระยะเวลาต่อรอบ' : 'Duration'}
+                            </label>
+                            <div className="relative">
+                              <input
+                                id="service-duration"
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                placeholder="60"
+                                value={formData.service_duration}
+                                onChange={(e) =>
+                                  setFormData({
+                                    ...formData,
+                                    service_duration: e.target.value.replace(/\D/g, ''),
+                                  })
+                                }
+                                className={`${INPUT_BASE} pl-3.5 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                              />
+                              <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                                {lang === 'th' ? 'นาที' : 'mins'}
+                              </span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {DURATION_PRESETS.map((mins) => {
+                                const active = formData.service_duration === mins
+                                return (
+                                  <button
+                                    key={mins}
+                                    type="button"
+                                    onClick={() => setFormData({ ...formData, service_duration: mins })}
+                                    className={`h-7 px-2.5 rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${
+                                      active
+                                        ? 'bg-[#C2410C] text-white font-medium'
+                                        : 'bg-white dark:bg-[#1E1B18] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/10 dark:border-stone-100/10'
+                                    }`}
+                                  >
+                                    {mins} {lang === 'th' ? 'น.' : 'm'}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="service-price"
+                              className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5 whitespace-nowrap"
+                            >
+                              {lang === 'th' ? 'ราคาบริการ' : 'Service Price'}
+                            </label>
+                            <div className="relative">
+                              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
+                                ฿
+                              </span>
+                              <input
+                                id="service-price"
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                placeholder="650"
+                                value={formData.service_price}
+                                onChange={(e) =>
+                                  setFormData({
+                                    ...formData,
+                                    service_price: e.target.value.replace(/\D/g, ''),
+                                  })
+                                }
+                                className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                              />
+                              <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                                {lang === 'th' ? 'บาท' : 'THB'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  {/* Section B: Service Details */}
-                  <div className="p-4 rounded-2xl bg-stone-50 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800/80 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Scissors className="w-4 h-4 text-orange-500" />
-                      <h4 className="text-xs font-bold text-stone-900 dark:text-white">
-                        {lang === 'th' ? 'ข้อมูลบริการแรก' : 'First Service'}
-                      </h4>
-                    </div>
+                      <div className="grid grid-cols-2 gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={handlePrevStep}
+                          disabled={loading}
+                          className="h-11 px-4 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 text-stone-700 dark:text-stone-300 font-medium text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                          <span>{lang === 'th' ? 'ย้อนกลับ' : 'Back'}</span>
+                        </button>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                        {lang === 'th' ? 'ชื่อบริการ' : 'Service Title'}
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="เช่น ตัดผม + สระไดร์, ทำสีผม, ทำเล็บเจล"
-                        value={formData.service_title}
-                        onChange={(e) => setFormData({ ...formData, service_title: e.target.value })}
-                        className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                          {lang === 'th' ? 'ระยะเวลา (นาที)' : 'Duration (mins)'}
-                        </label>
-                        <input
-                          type="number"
-                          step="15"
-                          min="15"
-                          placeholder="60"
-                          value={formData.service_duration}
-                          onChange={(e) => setFormData({ ...formData, service_duration: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                        />
+                        <button
+                          type="submit"
+                          disabled={loading}
+                          className="h-11 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          {loading ? (
+                            <span>{t('creatingShop')}</span>
+                          ) : (
+                            <>
+                              <span>{lang === 'th' ? 'สร้างร้านค้าและเปิดรับจอง' : 'Create & Publish Shop'}</span>
+                              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                            </>
+                          )}
+                        </button>
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-stone-700 dark:text-stone-300 mb-1">
-                          {lang === 'th' ? 'ราคาบริการ (บาท)' : 'Price (THB)'}
-                        </label>
-                        <input
-                          type="number"
-                          step="50"
-                          min="0"
-                          placeholder="300"
-                          value={formData.service_price}
-                          onChange={(e) => setFormData({ ...formData, service_price: e.target.value })}
-                          className="w-full px-3 py-2 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl text-xs text-stone-900 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                        />
-                      </div>
-                    </div>
-                  </div>
+                    </motion.div>
+                  )}
+                </form>
+              </div>
 
-                  {/* Step 3 Actions */}
-                  <div className="grid grid-cols-2 gap-2.5 pt-2">
-                    <button
-                      type="button"
-                      onClick={handlePrevStep}
-                      disabled={loading}
-                      className="py-3 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-98 cursor-pointer disabled:opacity-50"
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>{lang === 'th' ? 'ย้อนกลับ' : 'Back'}</span>
-                    </button>
-
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="py-3.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-bold text-xs shadow-md shadow-orange-600/25 flex items-center justify-center gap-1.5 transition disabled:opacity-50 active:scale-98 cursor-pointer"
-                    >
-                      {loading ? (
-                        <span>{t('creatingShop')}</span>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>{lang === 'th' ? 'เสร็จสิ้น (สร้างร้านค้า)' : 'Finish & Create'}</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-
-            </form>
+              {/* Quiet Legal Links */}
+              <div className="flex items-center justify-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+                <Link href="/terms" target="_blank" className="hover:text-stone-900 dark:hover:text-stone-100 hover:underline transition-colors">
+                  {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms'}
+                </Link>
+                <span aria-hidden="true">•</span>
+                <Link href="/privacy" target="_blank" className="hover:text-stone-900 dark:hover:text-stone-100 hover:underline transition-colors">
+                  {lang === 'th' ? 'ความเป็นส่วนตัว' : 'Privacy'}
+                </Link>
+              </div>
+            </div>
           )}
         </AnimatePresence>
-
-        {/* Powered by PawStay & Legal Links Footer */}
-        <div className="flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-stone-400 dark:text-stone-500 pt-1">
-          <span>Powered by <span className='font-bold'>PawStay</span></span>
-          <div className="flex items-center gap-2">
-            <Link href="/terms" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
-              {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms of Service'}
-            </Link>
-            <span>•</span>
-            <Link href="/privacy" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
-              {lang === 'th' ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
-            </Link>
-          </div>
-        </div>
-      </div>
+      </main>
     </div>
   )
 }
@@ -891,8 +1100,8 @@ export default function CreateShopPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
-          <div className="w-8 h-8 border-3 border-orange-600 border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
+          <PawStayLogo variant="monogram" size="lg" />
         </div>
       }
     >

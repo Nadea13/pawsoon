@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { MapPin, Check } from 'lucide-react'
+import { MapPin, Check, X } from 'lucide-react'
 import {
   getProvinces,
   getDistricts,
@@ -188,32 +188,36 @@ export function ThaiAddressSelector({
   const isBKK = addressState.province === 'กรุงเทพมหานคร'
 
   return (
-    <div className="space-y-3 bg-stone-50/70 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800 rounded-2xl p-4">
+    <div className="space-y-4 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-4 sm:p-5">
       {/* Header with Mode Switcher */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-white">
-          <MapPin className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
-          <span>{lang === 'th' ? 'เลือกที่อยู่ / พิกัดสาขา' : 'Select Branch Location & Address'}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200">
+          <MapPin className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+          <h3 className="text-sm font-semibold font-heading">
+            {lang === 'th' ? 'เลือกที่อยู่ / พิกัดสาขา' : 'Branch Address'}
+          </h3>
         </div>
 
-        <div className="flex items-center gap-1 bg-white dark:bg-stone-900 p-0.5 rounded-lg border border-stone-200 dark:border-stone-800 text-[10px]">
+        <div className="inline-flex items-center p-0.5 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10">
           <button
             type="button"
             onClick={() => setMode('structured')}
-            className={`px-2 py-0.5 rounded-md font-semibold transition ${mode === 'structured'
-                ? 'bg-orange-600 text-white shadow-2xs'
-                : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
-              }`}
+            className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              mode === 'structured'
+                ? 'bg-[#C2410C] text-white'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+            }`}
           >
             {lang === 'th' ? 'เลือกตามลำดับ' : 'Structured'}
           </button>
           <button
             type="button"
             onClick={() => setMode('freeform')}
-            className={`px-2 py-0.5 rounded-md font-semibold transition ${mode === 'freeform'
-                ? 'bg-orange-600 text-white shadow-2xs'
-                : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200'
-              }`}
+            className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              mode === 'freeform'
+                ? 'bg-[#C2410C] text-white'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+            }`}
           >
             {lang === 'th' ? 'พิมพ์อิสระ' : 'Freeform'}
           </button>
@@ -221,43 +225,60 @@ export function ThaiAddressSelector({
       </div>
 
       {mode === 'structured' ? (
-        <div className="space-y-3 pt-1">
-          {/* Quick Zipcode Search / Auto-fill Helper Banner */}
-          <div className="p-3 bg-orange-50/60 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-900/60 rounded-xl space-y-2">
+        <div className="space-y-4">
+          {/* Detail: House number, Street, Building */}
+          <div>
+            <label htmlFor="branch-address-detail" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+              {lang === 'th' ? 'บ้านเลขที่ / อาคาร / ซอย / ถนน' : 'House No., Building, Street, Soi'}
+            </label>
+            <input
+              id="branch-address-detail"
+              type="text"
+              placeholder={lang === 'th' ? 'เช่น 123/45 ทองหล่อ ซอย 13' : 'e.g. 123/45 Thonglor Soi 13'}
+              value={addressState.addressDetail}
+              onChange={(e) => handleDetailChange(e.target.value)}
+              className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
+            />
+          </div>
+
+          {/* Quick Zipcode Search */}
+          <div className="space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label className="text-xs font-bold text-orange-950 dark:text-orange-200 flex items-center gap-1.5">
-                <span>{lang === 'th' ? 'กรอกรหัสไปรษณีย์:' : 'Enter 5-digit Zipcode:'}</span>
+              <label htmlFor="branch-zipcode" className="text-xs font-medium text-stone-700 dark:text-stone-300">
+                {lang === 'th' ? 'ค้นหาด่วนด้วยรหัสไปรษณีย์ (5 หลัก)' : 'Quick-fill by 5-digit Zipcode'}
               </label>
 
-              <div className="w-full sm:w-48 relative flex items-center">
+              <div className="w-full sm:w-44 relative flex items-center">
                 <input
+                  id="branch-zipcode"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   maxLength={5}
-                  placeholder="เช่น 10330, 50200"
+                  placeholder="10110"
                   value={addressState.zipcode || ''}
                   onChange={(e) => handleZipcodeChange(e.target.value)}
-                  className="w-full bg-white dark:bg-stone-900 border border-orange-200 dark:border-orange-800 rounded-lg pl-3 pr-8 py-1.5 text-xs text-stone-900 dark:text-white font-mono font-bold tracking-wider placeholder:font-normal focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 shadow-2xs"
+                  className="w-full h-10 pl-3.5 pr-9 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 font-mono tabular-nums tracking-wider placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
                 />
                 {addressState.zipcode && (
                   <button
                     type="button"
                     onClick={handleResetLocation}
-                    className="absolute right-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 text-[10px] font-bold p-0.5"
-                    title="ล้างรหัสไปรษณีย์และเลือกใหม่"
+                    aria-label={lang === 'th' ? 'ล้างรหัสไปรษณีย์' : 'Clear zipcode'}
+                    className="absolute right-2.5 p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors cursor-pointer"
                   >
-                    ✕
+                    <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                 )}
               </div>
             </div>
 
-            {/* If 5-digit zipcode entered, show quick matched subdistrict pill suggestions */}
             {zipcodeMatches.length > 0 && (
-              <div className="pt-2 border-t border-orange-100/80 dark:border-orange-900/40">
-                <div className="text-[11px] font-semibold text-orange-700 dark:text-orange-300 mb-1.5 flex items-center gap-1">
-                  <span>{lang === 'th' ? `พบ ${zipcodeMatches.length} พื้นที่สำหรับรหัส ${addressState.zipcode}:` : `Found ${zipcodeMatches.length} locations:`}</span>
+              <div className="pt-2 border-t border-stone-900/8 dark:border-stone-100/8 space-y-2">
+                <div className="text-xs font-medium text-[#0F766E] dark:text-[#2DD4BF]">
+                  {lang === 'th'
+                    ? `เลือกพื้นที่ของรหัส ${addressState.zipcode} (${zipcodeMatches.length} รายการ)`
+                    : `Select area for ${addressState.zipcode} (${zipcodeMatches.length})`}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {zipcodeMatches.map((m, idx) => {
@@ -269,12 +290,13 @@ export function ThaiAddressSelector({
                         key={idx}
                         type="button"
                         onClick={() => handleSelectZipcodeMatch(m)}
-                        className={`text-[11px] px-2.5 py-1 rounded-lg font-medium transition active:scale-95 flex items-center gap-1 border ${isSelected
-                            ? 'bg-orange-600 text-white border-orange-700 shadow-2xs font-bold'
-                            : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-200 border-orange-200/80 dark:border-orange-800/80 hover:bg-orange-100 dark:hover:bg-orange-900/60'
-                          }`}
+                        className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#C2410C] text-white border-[#C2410C]'
+                            : 'bg-white dark:bg-[#1E1B18] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25'
+                        }`}
                       >
-                        {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                        {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={2} />}
                         <span>{prefixSub}{m.subdistrict} ({prefixDist}{m.district})</span>
                       </button>
                     )
@@ -284,28 +306,14 @@ export function ThaiAddressSelector({
             )}
           </div>
 
-          {/* Detail: House number, Street, Building */}
-          <div>
-            <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-              {lang === 'th' ? 'บ้านเลขที่ / อาคาร / ซอย / ถนน' : 'House No., Building, Street, Soi'}
-            </label>
-            <input
-              type="text"
-              placeholder={lang === 'th' ? 'เช่น 123/45 สยามสแควร์ ซอย 3' : 'e.g. 123/45 Siam Square Soi 3'}
-              value={addressState.addressDetail}
-              onChange={(e) => handleDetailChange(e.target.value)}
-              className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-            />
-          </div>
-
-          {/* 3 Cascading Modern Dropdowns: Province -> District -> Subdistrict */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {/* Province */}
+          {/* 3 Cascading Dropdowns: Province -> District -> Subdistrict */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
+              <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                 {lang === 'th' ? 'จังหวัด' : 'Province'}
               </label>
               <CustomDropdown
+                size="md"
                 value={addressState.province}
                 onChange={handleProvinceChange}
                 placeholder={lang === 'th' ? 'เลือกจังหวัด' : 'Select Province'}
@@ -320,12 +328,12 @@ export function ThaiAddressSelector({
               />
             </div>
 
-            {/* District */}
             <div>
-              <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
+              <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                 {isBKK ? (lang === 'th' ? 'เขต' : 'District (Khet)') : (lang === 'th' ? 'อำเภอ' : 'District (Amphoe)')}
               </label>
               <CustomDropdown
+                size="md"
                 value={addressState.district}
                 onChange={handleDistrictChange}
                 disabled={!addressState.province}
@@ -345,12 +353,12 @@ export function ThaiAddressSelector({
               />
             </div>
 
-            {/* Subdistrict */}
-            <div className="col-span-2 sm:col-span-1">
-              <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
+            <div>
+              <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                 {isBKK ? (lang === 'th' ? 'แขวง' : 'Subdistrict (Khwaeng)') : (lang === 'th' ? 'ตำบล' : 'Subdistrict (Tambon)')}
               </label>
               <CustomDropdown
+                size="md"
                 value={addressState.subdistrict}
                 onChange={handleSubdistrictChange}
                 disabled={!addressState.district}
@@ -374,28 +382,27 @@ export function ThaiAddressSelector({
         </div>
       ) : (
         <div>
-          <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
-            {lang === 'th' ? 'พิมพ์ที่อยู่แบบเต็ม' : 'Full Address Text'}
+          <label htmlFor="branch-address-freeform" className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
+            {lang === 'th' ? 'พิมพ์ที่อยู่สาขาแบบเต็ม' : 'Full Address Text'}
           </label>
           <textarea
+            id="branch-address-freeform"
             rows={3}
-            placeholder={lang === 'th' ? 'เช่น สยามสแควร์ ซอย 3 แขวงปทุมวัน เขตปทุมวัน กรุงเทพมหานคร 10330' : 'Full address...'}
+            placeholder={lang === 'th' ? 'เช่น 123/45 ทองหล่อ ซอย 13 แขวงคลองตันเหนือ เขตวัฒนา กรุงเทพมหานคร 10110' : 'Full address...'}
             value={freeformText}
             onChange={(e) => handleFreeformChange(e.target.value)}
-            className="w-full bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
           />
         </div>
       )}
 
       {/* Formatted Address Preview */}
       {(addressState.province || freeformText) && (
-        <div className="pt-2 border-t border-stone-200/80 dark:border-stone-800/80 flex items-start gap-2 text-[11px] text-stone-600 dark:text-stone-300 bg-white/60 dark:bg-stone-900/60 p-2.5 rounded-xl">
-          <div>
-            <span className="font-bold text-stone-900 dark:text-white mr-1">
-              {lang === 'th' ? 'ที่อยู่ที่แสดงบนหน้าร้าน:' : 'Formatted Address:'}
-            </span>
-            <span>{mode === 'structured' ? formatThaiAddress(addressState) : freeformText}</span>
-          </div>
+        <div className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/8 dark:border-stone-100/8 text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+          <span className="font-semibold text-stone-900 dark:text-stone-100 mr-1.5">
+            {lang === 'th' ? 'ที่อยู่ที่แสดงบนหน้าร้าน:' : 'Formatted Address:'}
+          </span>
+          <span>{mode === 'structured' ? formatThaiAddress(addressState) : freeformText}</span>
         </div>
       )}
     </div>
