@@ -31,11 +31,19 @@ export async function apiFetch<T = Record<string, unknown>>(
     headers.set('Content-Type', 'application/json')
   }
 
-  const res = await fetch(apiUrl(path), {
-    ...init,
-    headers,
-    credentials: 'include',
-  })
+  let res: Response
+  try {
+    res = await fetch(apiUrl(path), {
+      ...init,
+      headers,
+      credentials: 'include',
+    })
+  } catch {
+    return {
+      success: false,
+      error: `ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ Backend ได้ กรุณาตรวจสอบว่า Docker / Go API ทำงานอยู่ที่ ${API_BASE_URL}`,
+    } as T
+  }
 
   const text = await res.text()
   if (!text) {
