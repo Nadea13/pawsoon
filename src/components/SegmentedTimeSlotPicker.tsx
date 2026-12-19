@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { Sun, CloudSun, Sunset, Moon, Check } from 'lucide-react'
+import { Tabs, type TabItem } from '@/components/Tabs'
 import type { TimeSlotOption } from '@/types/database'
 
 interface SegmentedTimeSlotPickerProps {
@@ -139,10 +140,6 @@ export function SegmentedTimeSlotPicker({
     ? 'border-emerald-600 bg-emerald-600 dark:bg-emerald-600 text-white shadow-md shadow-emerald-600/20 ring-2 ring-emerald-500/30'
     : 'border-orange-600 bg-orange-600 dark:bg-orange-600 text-white shadow-md shadow-orange-600/20 ring-2 ring-orange-500/30'
 
-  const activeTabClass = isEmerald
-    ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-bold shadow-2xs'
-    : 'bg-orange-50 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 border-orange-300 dark:border-orange-700 font-bold shadow-2xs'
-
   const hoverBtnClass = isEmerald
     ? 'hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30'
     : 'hover:border-orange-500 hover:bg-orange-50/50 dark:hover:bg-orange-950/30'
@@ -154,85 +151,56 @@ export function SegmentedTimeSlotPicker({
   return (
     <div className="space-y-3.5">
       {/* 1. Quick Period Filter Tabs */}
-      {slots.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          <button
-            type="button"
-            onClick={() => setActivePeriod('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
-              activePeriod === 'all'
-                ? activeTabClass
-                : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
-            }`}
-          >
-            {lang === 'th' ? 'ทั้งหมด' : 'All'} ({totalAvail})
-          </button>
-
-          {morningSlots.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setActivePeriod('morning')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
-                activePeriod === 'morning'
-                  ? activeTabClass
-                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
-              }`}
-            >
-              <Sun className="w-3.5 h-3.5 text-amber-500" />
-              <span>{lang === 'th' ? 'รอบเช้า' : 'Morning'}</span>
-              <span className="text-[10px] opacity-80 font-bold">({morningAvail})</span>
-            </button>
-          )}
-
-          {afternoonSlots.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setActivePeriod('afternoon')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
-                activePeriod === 'afternoon'
-                  ? activeTabClass
-                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
-              }`}
-            >
-              <CloudSun className="w-3.5 h-3.5 text-orange-500" />
-              <span>{lang === 'th' ? 'รอบบ่าย' : 'Afternoon'}</span>
-              <span className="text-[10px] opacity-80 font-bold">({afternoonAvail})</span>
-            </button>
-          )}
-
-          {eveningSlots.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setActivePeriod('evening')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
-                activePeriod === 'evening'
-                  ? activeTabClass
-                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
-              }`}
-            >
-              <Sunset className="w-3.5 h-3.5 text-rose-500" />
-              <span>{lang === 'th' ? 'รอบเย็น' : 'Evening'}</span>
-              <span className="text-[10px] opacity-80 font-bold">({eveningAvail})</span>
-            </button>
-          )}
-
-          {nightSlots.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setActivePeriod('night')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition cursor-pointer border ${
-                activePeriod === 'night'
-                  ? activeTabClass
-                  : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-50 dark:hover:bg-stone-800'
-              }`}
-            >
-              <Moon className="w-3.5 h-3.5 text-orange-400" />
-              <span>{lang === 'th' ? 'รอบค่ำ' : 'Night'}</span>
-              <span className="text-[10px] opacity-80 font-bold">({nightAvail})</span>
-            </button>
-          )}
-        </div>
-      )}
+      {slots.length > 0 && (() => {
+        const periodItems: TabItem<TimePeriod>[] = [
+          {
+            id: 'all',
+            label: lang === 'th' ? 'ทั้งหมด' : 'All',
+            count: totalAvail,
+          },
+          ...(morningSlots.length > 0
+            ? [{
+                id: 'morning' as const,
+                label: lang === 'th' ? 'รอบเช้า' : 'Morning',
+                icon: <Sun className="w-3.5 h-3.5" strokeWidth={1.5} />,
+                count: morningAvail,
+              }]
+            : []),
+          ...(afternoonSlots.length > 0
+            ? [{
+                id: 'afternoon' as const,
+                label: lang === 'th' ? 'รอบบ่าย' : 'Afternoon',
+                icon: <CloudSun className="w-3.5 h-3.5" strokeWidth={1.5} />,
+                count: afternoonAvail,
+              }]
+            : []),
+          ...(eveningSlots.length > 0
+            ? [{
+                id: 'evening' as const,
+                label: lang === 'th' ? 'รอบเย็น' : 'Evening',
+                icon: <Sunset className="w-3.5 h-3.5" strokeWidth={1.5} />,
+                count: eveningAvail,
+              }]
+            : []),
+          ...(nightSlots.length > 0
+            ? [{
+                id: 'night' as const,
+                label: lang === 'th' ? 'รอบค่ำ' : 'Night',
+                icon: <Moon className="w-3.5 h-3.5" strokeWidth={1.5} />,
+                count: nightAvail,
+              }]
+            : []),
+        ]
+        return (
+          <Tabs
+            ariaLabel={lang === 'th' ? 'เลือกช่วงเวลา' : 'Filter by time period'}
+            size="sm"
+            value={activePeriod}
+            onChange={(period) => setActivePeriod(period)}
+            items={periodItems}
+          />
+        )
+      })()}
 
       {/* 2. Grouped Slot Sections */}
       <div className="space-y-4 max-h-80 overflow-y-auto pr-1 custom-scrollbar">

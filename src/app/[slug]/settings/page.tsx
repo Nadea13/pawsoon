@@ -31,6 +31,7 @@ import {
   Check
 } from 'lucide-react'
 import { QFlowLogo } from '@/components/QFlowLogo'
+import { Tabs } from '@/components/Tabs'
 import { format } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
@@ -688,7 +689,7 @@ export default function SettingsPage({ params }: PageProps) {
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-8 h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Link href="/" aria-label="กลับสู่หน้าแรก PawStay" className="shrink-0 transition-transform active:scale-95">
+            <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="shrink-0 transition-transform active:scale-95">
               <QFlowLogo size="sm" />
             </Link>
             <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
@@ -889,30 +890,26 @@ export default function SettingsPage({ params }: PageProps) {
 
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-4 pt-0 pb-4 sm:px-8 sm:pt-0 sm:pb-8 space-y-6">
-        {/* Tab Navigation - Desktop Segmented Pill (Hidden on Mobile) */}
-        <div className="hidden sm:flex gap-2 overflow-x-auto scrollbar-none no-scrollbar flex-nowrap">
-          <button
-            type="button"
-            onClick={() => setActiveTab('shop')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap active:scale-95 cursor-pointer ${activeTab === 'shop'
-              ? 'bg-orange-600 dark:bg-orange-500 text-white shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800'
-              }`}
-          >
-            <Settings className="w-4 h-4 shrink-0" />
-            <span>{lang === 'th' ? 'ตั้งค่าร้านค้า & สาขา' : 'Shop & Branch Settings'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('billing')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition shrink-0 whitespace-nowrap active:scale-95 cursor-pointer ${activeTab === 'billing'
-              ? 'bg-orange-600 dark:bg-orange-500 text-white shadow-xs'
-              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800'
-              }`}
-          >
-            <CreditCard className="w-4 h-4 shrink-0" />
-            <span>{lang === 'th' ? 'แพ็กเกจ & บิลลิ่ง' : 'Plans & Billing'}</span>
-          </button>
+        {/* Tab Navigation - Desktop Segmented Tray (Hidden on Mobile) */}
+        <div className="hidden sm:block">
+          <Tabs<'shop' | 'billing'>
+            ariaLabel={lang === 'th' ? 'เมนูตั้งค่าร้าน' : 'Settings Navigation'}
+            size="md"
+            value={activeTab}
+            onChange={(tab) => setActiveTab(tab)}
+            items={[
+              {
+                id: 'shop',
+                label: lang === 'th' ? 'ตั้งค่าร้านค้า & สาขา' : 'Shop & Branch Settings',
+                icon: <Settings className="w-4 h-4" strokeWidth={1.5} />,
+              },
+              {
+                id: 'billing',
+                label: lang === 'th' ? 'แพ็กเกจ & บิลลิ่ง' : 'Plans & Billing',
+                icon: <CreditCard className="w-4 h-4" strokeWidth={1.5} />,
+              },
+            ]}
+          />
         </div>
 
         {/* TAB 1: SHOP & BRANCH SETTINGS */}
@@ -1318,9 +1315,9 @@ export default function SettingsPage({ params }: PageProps) {
               </div>
             </div>
 
-            {/* Powered by PawStay Footer */}
+            {/* Powered by PawSoon Footer */}
             <div className="flex justify-center items-center pt-2 text-center text-xs text-stone-400 dark:text-stone-500">
-              <span>Powered by <span className='font-bold'>PawStay</span></span>
+              <span>Powered by <span className='font-bold'>PawSoon</span></span>
             </div>
           </form>
         )}

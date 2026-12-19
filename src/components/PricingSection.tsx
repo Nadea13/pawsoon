@@ -7,6 +7,7 @@ import { PRICING_PLANS } from '@/lib/stripe'
 import { createStripeCheckoutSessionAction } from '@/app/actions/stripe'
 import { toast } from 'sonner'
 import { useLanguage } from '@/context/LanguageContext'
+import { Tabs } from '@/components/Tabs'
 import type { PlanType } from '@/types/database'
 
 interface PricingSectionProps {
@@ -131,34 +132,24 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
         </div>
 
         {/* Billing Cycle Switcher */}
-        <div className="inline-flex items-center p-1 rounded-xl bg-stone-900/5 dark:bg-stone-100/5 border border-stone-900/10 dark:border-stone-100/10 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setBillingCycle('monthly')}
-            className={`h-9 px-4 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
-              billingCycle === 'monthly'
-                ? 'bg-white dark:bg-[#26221E] text-stone-900 dark:text-stone-100 shadow-xs'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-            }`}
-          >
-            {lang === 'th' ? 'รายเดือน' : 'Monthly'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setBillingCycle('yearly')}
-            className={`h-9 flex items-center gap-2 px-4 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
-              billingCycle === 'yearly'
-                ? 'bg-white dark:bg-[#26221E] text-stone-900 dark:text-stone-100 shadow-xs'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-            }`}
-          >
-            <span>{lang === 'th' ? 'รายปี' : 'Yearly'}</span>
-            <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium tabular-nums">
-              {lang === 'th' ? 'ลด 2 เดือน' : '-17%'}
-            </span>
-          </button>
-        </div>
+        <Tabs<'monthly' | 'yearly'>
+          ariaLabel={lang === 'th' ? 'เลือกรอบการชำระเงิน' : 'Billing cycle'}
+          size="md"
+          value={billingCycle}
+          onChange={(cycle) => setBillingCycle(cycle)}
+          className="self-start sm:self-auto"
+          items={[
+            {
+              id: 'monthly',
+              label: lang === 'th' ? 'รายเดือน' : 'Monthly',
+            },
+            {
+              id: 'yearly',
+              label: lang === 'th' ? 'รายปี' : 'Yearly',
+              badge: lang === 'th' ? 'ลด 2 เดือน' : '-17%',
+            },
+          ]}
+        />
       </div>
 
       {/* Pricing Grid */}
@@ -314,7 +305,7 @@ export function PricingSection({ merchantSlug, currentPlan, onPlanSelected }: Pr
 
             <div className="space-y-1.5">
               <h3 className="text-base font-medium text-stone-900 dark:text-stone-100 font-display">
-                {lang === 'th' ? 'ยืนยันการเลือกแพ็กเกจ PawStay Basic' : 'Confirm PawStay Basic selection'}
+                {lang === 'th' ? 'ยืนยันการเลือกแพ็กเกจ PawSoon Basic' : 'Confirm PawSoon Basic selection'}
               </h3>
               <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
                 {lang === 'th'
