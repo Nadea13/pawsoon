@@ -25,8 +25,9 @@ import {
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { PawStayLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/QFlowLogo'
 import { PricingSection } from '@/components/PricingSection'
+import { Tabs } from '@/components/Tabs'
 import { toast } from 'sonner'
 
 export default function LandingPage() {
@@ -176,7 +177,7 @@ export default function LandingPage() {
           num: '03',
           icon: ShieldCheck,
           title: 'สแกนจ่ายมัดจำและรับบัตรคิวสัตว์เลี้ยง',
-          desc: 'แนบสลิปโอนเงินแล้วระบบตรวจยืนยันทันที พร้อมออกบัตร PawStay Pet Pass และแจ้งเตือนทางร้าน',
+          desc: 'แนบสลิปโอนเงินแล้วระบบตรวจยืนยันทันที พร้อมออกบัตร PawSoon Pet Pass และแจ้งเตือนทางร้าน',
         },
       ]
     : [
@@ -258,7 +259,7 @@ export default function LandingPage() {
     ? [
         {
           q: 'เงินมัดจำอาบน้ำหรือค่าฝากเลี้ยงโอนเข้าบัญชีใคร',
-          a: 'โอนเข้าบัญชีพร้อมเพย์ของร้านค้าโดยตรง 100% PawStay ไม่หักค่าคอมมิชชันจากยอดจองและไม่พักเงินไว้ที่ตัวกลาง',
+          a: 'โอนเข้าบัญชีพร้อมเพย์ของร้านค้าโดยตรง 100% PawSoon ไม่หักค่าคอมมิชชันจากยอดจองและไม่พักเงินไว้ที่ตัวกลาง',
         },
         {
           q: 'รองรับทั้งงานอาบน้ำ-ตัดขนและรับฝากเลี้ยงหลายสาขาไหม',
@@ -310,7 +311,7 @@ export default function LandingPage() {
         }`}
       >
         <div
-          className={`max-w-7xl mx-auto px-6 flex items-center justify-between gap-4 transition-all duration-300 ${
+          className={`ps-container flex items-center justify-between gap-4 transition-all duration-300 ${
             isScrolled ? 'h-16' : 'h-20'
           }`}
         >
@@ -318,7 +319,7 @@ export default function LandingPage() {
             href="/"
             className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded-lg transition-transform duration-300"
           >
-            <PawStayLogo size={isScrolled ? 'md' : 'lg'} />
+            <PawSoonLogo size={isScrolled ? 'md' : 'lg'} />
           </Link>
 
           <nav
@@ -413,8 +414,8 @@ export default function LandingPage() {
           {/* Editorial Scene Background */}
           <div className="absolute inset-0 pointer-events-none select-none">
             <img
-              src="/images/pawstay-hero.jpg"
-              alt={lang === 'th' ? 'บรรยากาศร้านอาบน้ำและรับฝากสัตว์เลี้ยง PawStay' : 'Warm sunlit boutique pet grooming and boarding studio'}
+              src="/images/pawsoon-hero.jpg"
+              alt={lang === 'th' ? 'บรรยากาศร้านอาบน้ำและรับฝากสัตว์เลี้ยง PawSoon' : 'Warm sunlit boutique pet grooming and boarding studio'}
               fetchPriority="high"
               className="w-full h-full object-cover object-[75%_40%] sm:object-right opacity-95 dark:opacity-35"
             />
@@ -431,7 +432,7 @@ export default function LandingPage() {
             <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF7F2] dark:from-[#161412] to-transparent" />
           </div>
 
-          <div className="relative max-w-7xl mx-auto px-6 pt-28 sm:pt-36 pb-0">
+          <div className="relative ps-container pt-28 sm:pt-36 pb-0">
             <div className="max-w-3xl space-y-5 pb-10 sm:pb-12">
               <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-[-0.02em] text-stone-900 dark:text-stone-100 leading-[1.2] font-heading [text-wrap:normal]">
                 <span className="block sm:whitespace-nowrap">{t('heroTitle1')}</span>
@@ -463,11 +464,11 @@ export default function LandingPage() {
             </div>
 
             {/* Product Preview Rising From the Bottom Edge (single elevation) */}
-            <div className="max-w-3xl bg-white dark:bg-[#1E1B18] rounded-t-2xl p-6 shadow-[0_20px_44px_-18px_rgba(28,25,23,0.14)] dark:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.5)] space-y-5">
+            <div className="max-w-3xl bg-white dark:bg-[#1E1B18] rounded-t-2xl ps-card shadow-[0_20px_44px_-18px_rgba(28,25,23,0.14)] dark:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.5)] space-y-5">
               {/* Preview Header + Signature Live Availability Dot */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-900/10 dark:border-stone-100/10">
                 <div className="flex items-center gap-3">
-                  <PawStayLogo variant="monogram" size="md" />
+                  <PawSoonLogo variant="monogram" size="md" />
                   <div>
                     <div className="text-sm font-semibold text-stone-900 dark:text-stone-100 font-heading">
                       Paws &amp; Bubbles Pet Hotel
@@ -482,34 +483,25 @@ export default function LandingPage() {
                 </div>
 
                 {/* Toggle Grooming vs Boarding */}
-                <div className="inline-flex p-1 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] self-start sm:self-auto">
-                  <button
-                    type="button"
-                    aria-pressed={previewMode === 'grooming'}
-                    onClick={() => setPreviewMode('grooming')}
-                    className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
-                      previewMode === 'grooming'
-                        ? 'bg-white dark:bg-[#26221E] text-stone-900 dark:text-stone-100 shadow-xs'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-                    }`}
-                  >
-                    <ShowerHead className="w-4 h-4" strokeWidth={1.5} />
-                    <span>{lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={previewMode === 'boarding'}
-                    onClick={() => setPreviewMode('boarding')}
-                    className={`h-9 px-3.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
-                      previewMode === 'boarding'
-                        ? 'bg-white dark:bg-[#26221E] text-stone-900 dark:text-stone-100 shadow-xs'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-                    }`}
-                  >
-                    <Home className="w-4 h-4" strokeWidth={1.5} />
-                    <span>{lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Boarding'}</span>
-                  </button>
-                </div>
+                <Tabs<'grooming' | 'boarding'>
+                  ariaLabel={lang === 'th' ? 'เลือกประเภทบริการตัวอย่าง' : 'Preview service mode'}
+                  size="md"
+                  value={previewMode}
+                  onChange={(mode) => setPreviewMode(mode)}
+                  className="self-start sm:self-auto"
+                  items={[
+                    {
+                      id: 'grooming',
+                      label: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
+                      icon: <ShowerHead className="w-4 h-4" strokeWidth={1.5} />,
+                    },
+                    {
+                      id: 'boarding',
+                      label: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Boarding',
+                      icon: <Home className="w-4 h-4" strokeWidth={1.5} />,
+                    },
+                  ]}
+                />
               </div>
 
               {/* Preview Body */}
@@ -643,7 +635,7 @@ export default function LandingPage() {
 
         {/* Quiet Facts Strip (derived from real system properties) */}
         <section className="border-b border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18]">
-          <div className="max-w-7xl mx-auto px-6 py-6 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-stone-900/10 dark:divide-stone-100/10">
+          <div className="ps-container py-6 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-stone-900/10 dark:divide-stone-100/10">
             <div className="flex items-baseline justify-between sm:justify-start sm:gap-4 sm:pr-6">
               <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100 tabular-nums font-heading">0%</span>
               <span className="text-sm text-stone-600 dark:text-stone-400 leading-snug">
@@ -666,7 +658,7 @@ export default function LandingPage() {
         </section>
 
         {/* Pain Points -> Solutions (Editorial Split List instead of 3 uniform boxes) */}
-        <section id="features" className="py-16 sm:py-20 max-w-7xl mx-auto px-6">
+        <section id="features" className="ps-section ps-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-4 space-y-3">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
@@ -703,8 +695,8 @@ export default function LandingPage() {
         </section>
 
         {/* 3-Step Journey */}
-        <section id="how-it-works" className="py-16 sm:py-20 bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10">
-          <div className="max-w-7xl mx-auto px-6 space-y-10">
+        <section id="how-it-works" className="ps-section bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10">
+          <div className="ps-container space-y-10">
             <div className="max-w-xl space-y-2">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
                 {lang === 'th' ? 'เจ้าของสัตว์เลี้ยงจองจบใน 3 ขั้นตอน' : 'Three steps from chat link to confirmed booking'}
@@ -714,11 +706,11 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 ps-grid-gap">
               {steps.map((s) => {
                 const Icon = s.icon
                 return (
-                  <div key={s.num} className="bg-white dark:bg-[#161412] rounded-2xl p-6 shadow-[0_6px_24px_-12px_rgba(28,25,23,0.08)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-4">
+                  <div key={s.num} className="bg-white dark:bg-[#161412] rounded-2xl ps-card shadow-[0_6px_24px_-12px_rgba(28,25,23,0.08)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-4">
                     <div className="flex items-center justify-between text-stone-500 dark:text-stone-400">
                       <span className="font-mono text-xs tabular-nums">{s.num}</span>
                       <Icon className="w-4 h-4" strokeWidth={1.5} />
@@ -733,7 +725,7 @@ export default function LandingPage() {
         </section>
 
         {/* Target Pet Businesses (2-column editorial ledger) */}
-        <section id="audiences" className="py-16 sm:py-20 max-w-7xl mx-auto px-6 space-y-10">
+        <section id="audiences" className="ps-section ps-container space-y-10">
           <div className="max-w-xl space-y-2">
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
               {lang === 'th' ? 'รองรับธุรกิจดูแลสัตว์เลี้ยงหลายรูปแบบ' : 'Designed for every pet care business'}
@@ -772,12 +764,12 @@ export default function LandingPage() {
         </section>
 
         {/* Pricing */}
-        <section id="pricing" className="py-16 sm:py-20 bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10 px-6">
+        <section id="pricing" className="ps-section bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10 px-[var(--gutter-x)]">
           <PricingSection />
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="py-16 sm:py-20 max-w-3xl mx-auto px-6 space-y-8">
+        <section id="faq" className="ps-section ps-container-narrow space-y-8">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
             {lang === 'th' ? 'คำถามที่พบบ่อย' : 'Frequently asked questions'}
           </h2>
@@ -810,8 +802,8 @@ export default function LandingPage() {
         </section>
 
         {/* Final CTA */}
-        <section className="pb-16 sm:pb-20 px-6">
-          <div className="max-w-5xl mx-auto rounded-2xl bg-[#1C1917] dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 text-stone-100 p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <section className="pb-[var(--section-y)] ps-container">
+          <div className="max-w-5xl mx-auto rounded-2xl bg-[#1C1917] dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 text-stone-100 ps-card-lg flex flex-col md:flex-row md:items-center justify-between ps-grid-gap">
             <div className="space-y-2 max-w-xl">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] font-heading leading-[1.25]">
                 {lang === 'th' ? 'พร้อมเปิดระบบรับจองสำหรับร้านของคุณ' : 'Ready to open online booking for your pet shop'}
@@ -843,9 +835,9 @@ export default function LandingPage() {
 
       {/* Quiet Footer */}
       <footer className="border-t border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400">
-        <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
+        <div className="ps-container py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
           <div className="flex items-center gap-2.5">
-            <PawStayLogo size="sm" />
+            <PawSoonLogo size="sm" />
             <span className="text-stone-400">•</span>
             <span>{lang === 'th' ? 'ระบบจองรับฝากและอาบน้ำสัตว์เลี้ยง' : 'Pet Boarding & Grooming Booking'}</span>
           </div>

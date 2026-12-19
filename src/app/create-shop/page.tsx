@@ -22,7 +22,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { createMerchantAction } from '@/app/actions/merchant'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { PawStayLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/QFlowLogo'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
 import { TimePicker24h } from '@/components/TimePicker24h'
 import { PRICING_PLANS } from '@/lib/stripe'
@@ -276,7 +276,7 @@ function CreateShopContent() {
         }`}
       >
         <div
-          className={`max-w-7xl mx-auto px-6 flex items-center justify-between gap-4 transition-all duration-300 ${
+          className={`ps-container flex items-center justify-between gap-4 transition-all duration-300 ${
             isScrolled ? 'h-16' : 'h-20'
           }`}
         >
@@ -285,7 +285,7 @@ function CreateShopContent() {
               href="/"
               className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 transition-transform duration-300"
             >
-              <PawStayLogo size={isScrolled ? 'md' : 'lg'} />
+              <PawSoonLogo size={isScrolled ? 'md' : 'lg'} />
             </Link>
             <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 hidden sm:inline-block" aria-hidden="true" />
             <Link
@@ -301,7 +301,7 @@ function CreateShopContent() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-12">
+      <main className="flex-1 ps-container-form pt-24 sm:pt-28 lg:pt-32 pb-12 sm:pb-16">
         <AnimatePresence mode="wait">
           {createdMerchant ? (
             /* Success Confirmation State */
@@ -311,7 +311,7 @@ function CreateShopContent() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="max-w-xl mx-auto bg-white dark:bg-[#1E1B18] rounded-2xl p-6 sm:p-8 shadow-[0_16px_40px_-20px_rgba(28,25,23,0.12)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-6 text-center"
+              className="max-w-xl mx-auto bg-white dark:bg-[#1E1B18] rounded-2xl ps-card-lg shadow-[0_16px_40px_-20px_rgba(28,25,23,0.12)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-6 text-center"
             >
               <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" strokeWidth={1.5} />
@@ -377,7 +377,7 @@ function CreateShopContent() {
           ) : (
             /* Centered Single-Column Shop Setup Form */
             <div className="max-w-2xl mx-auto space-y-6">
-              <div className="bg-white dark:bg-[#1E1B18] rounded-2xl p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(28,25,23,0.08)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-6">
+              <div className="bg-white dark:bg-[#1E1B18] rounded-2xl ps-card-lg shadow-[0_12px_32px_-16px_rgba(28,25,23,0.08)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-6">
                 {/* Page Heading + Quiet Stepper */}
                 <div className="space-y-5">
                   <div className="space-y-1">
@@ -565,7 +565,7 @@ function CreateShopContent() {
                         </label>
                         <div className="flex items-center h-11 rounded-xl border border-stone-900/12 dark:border-stone-100/12 bg-[#FAF7F2]/70 dark:bg-[#161412] focus-within:bg-white dark:focus-within:bg-[#1E1B18] focus-within:border-[#C2410C] dark:focus-within:border-[#FB923C] focus-within:ring-2 focus-within:ring-[#C2410C]/15 transition-colors duration-150 overflow-hidden">
                           <span className="h-full px-3.5 inline-flex items-center bg-stone-900/[0.04] dark:bg-stone-100/[0.04] border-r border-stone-900/10 dark:border-stone-100/10 text-sm text-stone-500 dark:text-stone-400 font-mono select-none shrink-0">
-                            pawstay.app/
+                            pawsoon.app/
                           </span>
                           <input
                             id="shop-slug"
@@ -1126,7 +1126,7 @@ export default function CreateShopPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
-          <PawStayLogo variant="monogram" size="lg" />
+          <PawSoonLogo variant="monogram" size="lg" />
         </div>
       }
     >
