@@ -1,35 +1,35 @@
 ﻿import React from 'react'
 
-export interface PawStayLogoProps extends React.HTMLAttributes<HTMLSpanElement> {
+export interface PawSoonLogoProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: 'wordmark' | 'monogram'
   size?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
 }
 
-const WORDMARK_SIZE_CLASSES: Record<NonNullable<PawStayLogoProps['size']>, string> = {
+const WORDMARK_SIZE_CLASSES: Record<NonNullable<PawSoonLogoProps['size']>, string> = {
   sm: 'text-[1.125rem]',
   md: 'text-[1.375rem]',
   lg: 'text-[1.75rem]',
   xl: 'text-[2.25rem]',
 }
 
-const MONOGRAM_SIZE_CLASSES: Record<NonNullable<PawStayLogoProps['size']>, string> = {
+const MONOGRAM_SIZE_CLASSES: Record<NonNullable<PawSoonLogoProps['size']>, string> = {
   sm: 'w-7 h-7 text-[0.95rem] rounded-lg',
   md: 'w-8 h-8 text-[1.1rem] rounded-lg',
   lg: 'w-11 h-11 text-[1.45rem] rounded-xl',
   xl: 'w-14 h-14 text-[1.85rem] rounded-2xl',
 }
 
-export function PawStayLogo({
+export function PawSoonLogo({
   variant = 'wordmark',
   size = 'md',
   className = '',
   ...props
-}: PawStayLogoProps) {
+}: PawSoonLogoProps) {
   if (variant === 'monogram') {
     return (
       <span
-        aria-label="PawStay"
+        aria-label="PawSoon"
         className={`inline-flex items-baseline justify-center bg-[#C2410C] text-[#FAF7F2] leading-none select-none shrink-0 shadow-sm pt-[0.18em] ${MONOGRAM_SIZE_CLASSES[size]} ${className}`.trim()}
         {...props}
       >
@@ -43,7 +43,7 @@ export function PawStayLogo({
 
   return (
     <span
-      aria-label="PawStay"
+      aria-label="PawSoon"
       className={`inline-flex items-baseline leading-none select-none shrink-0 ${WORDMARK_SIZE_CLASSES[size]} ${className}`.trim()}
       {...props}
     >
@@ -51,10 +51,10 @@ export function PawStayLogo({
         Paw
       </span>
       <span className="font-logo-accent font-normal text-[1.05em] ml-[0.04em] text-[#C2410C] dark:text-[#FB923C]">
-        Stay
+        Soon
       </span>
     </span>
   )
 }
 
-export const QFlowLogo = PawStayLogo
+export const QFlowLogo = PawSoonLogo

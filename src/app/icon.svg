@@ -1,13 +1,54 @@
 ﻿<svg viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Warm Terracotta squircle badge -->
   <rect x="64" y="64" width="896" height="896" rx="224" fill="#C2410C" />
-  <text
-    x="512"
-    y="726"
-    text-anchor="middle"
+
+  <!-- Four friendly toe beans arranged in a gentle arc -->
+  <ellipse
+    cx="266"
+    cy="438"
+    rx="74"
+    ry="94"
+    transform="rotate(-24 266 438)"
     fill="#FAF7F2"
-    font-family="ui-rounded, 'Arial Rounded MT Bold', 'Nunito', sans-serif"
-    font-weight="700"
-    font-size="640"
-    letter-spacing="-24"
-  >P</text>
+  />
+  <ellipse
+    cx="420"
+    cy="304"
+    rx="78"
+    ry="102"
+    transform="rotate(-8 420 304)"
+    fill="#FAF7F2"
+  />
+  <ellipse
+    cx="604"
+    cy="304"
+    rx="78"
+    ry="102"
+    transform="rotate(8 604 304)"
+    fill="#FED7AA"
+  />
+  <ellipse
+    cx="758"
+    cy="438"
+    rx="74"
+    ry="94"
+    transform="rotate(24 758 438)"
+    fill="#FAF7F2"
+  />
+
+  <!-- Cozy rounded main paw pad -->
+  <path
+    d="M512 458C430 458 378 522 332 586C296 636 276 676 286 728C296 780 342 812 396 806C434 802 470 784 512 784C554 784 590 802 628 806C682 812 728 780 738 728C748 676 728 636 692 586C646 522 594 458 512 458Z"
+    fill="#FAF7F2"
+  />
+
+  <!-- Subtle negative-space clock hand symbolizing "Soon" -->
+  <path
+    d="M512 544V642L582 686"
+    stroke="#C2410C"
+    stroke-width="46"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="512" cy="642" r="24" fill="#C2410C" />
 </svg>

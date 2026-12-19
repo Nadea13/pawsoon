@@ -753,9 +753,9 @@ export default function DemoBookPage() {
           </AnimatePresence>
         </main>
 
-        {/* Powered by PawStay & Legal Links Footer */}
+        {/* Powered by PawSoon & Legal Links Footer */}
         <div className="flex flex-col items-center justify-center gap-1.5 mt-2 text-center text-[11px] text-stone-400 dark:text-stone-500">
-          <span>Powered by <span className='font-bold'>PawStay</span></span>
+          <span>Powered by <span className='font-bold'>PawSoon</span></span>
           <div className="flex items-center gap-2">
             <Link href="/terms" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
               {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms of Service'}

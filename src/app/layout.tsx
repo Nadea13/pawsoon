@@ -49,7 +49,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PawStay • ระบบจองรับฝากและอาบน้ำสัตว์เลี้ยง",
+  title: "PawSoon • ระบบจองรับฝากและอาบน้ำสัตว์เลี้ยง",
   description:
     "ระบบจองคิวอาบน้ำ-ตัดขน และรับฝากดูแลสัตว์เลี้ยง (Pet Hotel & Grooming) พร้อมตรวจสลิปมัดจำอัตโนมัติ 3 คลิกผ่าน LINE LIFF & Web",
   icons: {

@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { ShieldCheck, ArrowLeft, Scale } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { PawStayLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/QFlowLogo'
 
 export default function TermsPage() {
   const { lang } = useLanguage()
@@ -17,7 +17,7 @@ export default function TermsPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/" className="inline-flex items-center group">
-              <PawStayLogo size="md" className="group-hover:scale-105 transition-transform" />
+              <PawSoonLogo size="md" className="group-hover:scale-105 transition-transform" />
             </Link>
           </div>
 
@@ -52,8 +52,8 @@ export default function TermsPage() {
             </h1>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-2">
               {lang === 'th'
-                ? 'วันที่มีผลบังคับใช้: ธันวาคม 2026 • แพลตฟอร์ม PawStay'
-                : 'Effective Date: December 2026 • PawStay Platform'}
+                ? 'วันที่มีผลบังคับใช้: ธันวาคม 2026 • แพลตฟอร์ม PawSoon'
+                : 'Effective Date: December 2026 • PawSoon Platform'}
             </p>
           </div>
 
@@ -63,11 +63,11 @@ export default function TermsPage() {
             <div>
               {lang === 'th' ? (
                 <span>
-                  ยินดีต้อนรับสู่ <strong>PawStay</strong> โปรดอ่านข้อกำหนดนี้อย่างละเอียดก่อนเริ่มต้นใช้งาน เมื่อคุณสมัครสมาชิก สร้างร้านค้า หรือจองคิวรับฝาก/อาบน้ำสัตว์เลี้ยงผ่านระบบ จะถือว่าคุณได้อ่าน เข้าใจ และยอมรับข้อกำหนดทั้งหมดนี้
+                  ยินดีต้อนรับสู่ <strong>PawSoon</strong> โปรดอ่านข้อกำหนดนี้อย่างละเอียดก่อนเริ่มต้นใช้งาน เมื่อคุณสมัครสมาชิก สร้างร้านค้า หรือจองคิวรับฝาก/อาบน้ำสัตว์เลี้ยงผ่านระบบ จะถือว่าคุณได้อ่าน เข้าใจ และยอมรับข้อกำหนดทั้งหมดนี้
                 </span>
               ) : (
                 <span>
-                  Welcome to <strong>PawStay</strong>. Please read these terms carefully before using our pet boarding & grooming booking platform. By registering, creating a shop, or booking an appointment, you acknowledge and agree to these terms.
+                  Welcome to <strong>PawSoon</strong>. Please read these terms carefully before using our pet boarding & grooming booking platform. By registering, creating a shop, or booking an appointment, you acknowledge and agree to these terms.
                 </span>
               )}
             </div>
@@ -82,9 +82,9 @@ export default function TermsPage() {
                   คำจำกัดความ (Definitions)
                 </h2>
                 <ul className="list-disc pl-5 space-y-1 text-stone-600 dark:text-stone-400">
-                  <li><strong>“แพลตฟอร์ม”</strong> หมายถึง เว็บไซต์ แอปพลิเคชัน และระบบ API ของ PawStay รวมถึง Dashboard จัดการร้านค้า และหน้าจองคิวลูกค้า (Booking Page / LINE LIFF)</li>
+                  <li><strong>“แพลตฟอร์ม”</strong> หมายถึง เว็บไซต์ แอปพลิเคชัน และระบบ API ของ PawSoon รวมถึง Dashboard จัดการร้านค้า และหน้าจองคิวลูกค้า (Booking Page / LINE LIFF)</li>
                   <li><strong>“ร้านค้า” (Shop)</strong> หมายถึง บุคคลหรือนิติบุคคลที่ลงทะเบียนเปิดร้านค้าเพื่อรับจองคิว ให้บริการ หรือรับชำระเงินมัดจำ</li>
-                  <li><strong>“ลูกค้า” (Customer)</strong> หมายถึง บุคคลทั่วไปที่เข้ามากรอกข้อมูล จองคิว หรือชำระเงินผ่านระบบของร้านค้าบน PawStay</li>
+                  <li><strong>“ลูกค้า” (Customer)</strong> หมายถึง บุคคลทั่วไปที่เข้ามากรอกข้อมูล จองคิว หรือชำระเงินผ่านระบบของร้านค้าบน PawSoon</li>
                 </ul>
               </section>
 
@@ -104,7 +104,7 @@ export default function TermsPage() {
                   ขอบเขตการให้บริการและความรับผิดชอบของร้านค้า
                 </h2>
                 <p>
-                  PawStay เป็นเพียง <strong>ผู้ให้บริการเครื่องมือซอฟต์แวร์ (Platform & SaaS Provider)</strong> เพื่ออำนวยความสะดวกในการจัดคิวและตรวจสลิปโอนเงินเท่านั้น ไม่ได้มีส่วนร่วมหรือเป็นตัวแทนในการขายสินค้า บริการ หรือการนัดหมายใด ๆ ของร้านค้า
+                  PawSoon เป็นเพียง <strong>ผู้ให้บริการเครื่องมือซอฟต์แวร์ (Platform & SaaS Provider)</strong> เพื่ออำนวยความสะดวกในการจัดคิวและตรวจสลิปโอนเงินเท่านั้น ไม่ได้มีส่วนร่วมหรือเป็นตัวแทนในการขายสินค้า บริการ หรือการนัดหมายใด ๆ ของร้านค้า
                 </p>
                 <p>
                   ร้านค้าเป็นผู้กำหนดราคามัดจำ รายการบริการ และเลขบัญชีพร้อมเพย์ (PromptPay) ด้วยตนเอง หากเกิดข้อพิพาทเรื่องการไม่ให้บริการ การคืนเงินมัดจำ การเบี้ยวนัด หรือคุณภาพการบริการ จะต้องได้รับการตกลงและระงับข้อพิพาทโดยตรงระหว่างร้านค้าและลูกค้า
@@ -117,7 +117,7 @@ export default function TermsPage() {
                   ระบบตรวจสอบสลิปและการชำระเงิน
                 </h2>
                 <p>
-                  ระบบ PawStay อำนวยความสะดวกในการอ่าน QR Code บนสลิปโอนเงินเพื่อช่วยยืนยันความถูกต้องเบื้องต้น ร้านค้ามีหน้าที่ตรวจสอบยอดเงินจริงที่เข้าบัญชีของตนเองเป็นหลัก PawStay ไม่รับประกันความผิดพลาดที่เกิดจากระบบเครือข่ายธนาคารภายนอก หรือความล่าช้าของระบบผู้ให้บริการชำระเงินภายนอก
+                  ระบบ PawSoon อำนวยความสะดวกในการอ่าน QR Code บนสลิปโอนเงินเพื่อช่วยยืนยันความถูกต้องเบื้องต้น ร้านค้ามีหน้าที่ตรวจสอบยอดเงินจริงที่เข้าบัญชีของตนเองเป็นหลัก PawSoon ไม่รับประกันความผิดพลาดที่เกิดจากระบบเครือข่ายธนาคารภายนอก หรือความล่าช้าของระบบผู้ให้บริการชำระเงินภายนอก
                 </p>
               </section>
 
@@ -127,7 +127,7 @@ export default function TermsPage() {
                   ค่าบริการและการชำระเงิน (Subscription)
                 </h2>
                 <p>
-                  ค่าบริการระบบ PawStay จะเป็นไปตามแพ็กเกจที่แสดงบนหน้าเว็บไซต์ ค่าสมาชิกหรือค่าบริการรายเดือน/รายปีเมื่อชำระแล้วจะไม่สามารถขอคืนเงินได้ (Non-refundable) เว้นแต่กฎหมายจะกำหนดไว้เป็นอย่างอื่น
+                  ค่าบริการระบบ PawSoon จะเป็นไปตามแพ็กเกจที่แสดงบนหน้าเว็บไซต์ ค่าสมาชิกหรือค่าบริการรายเดือน/รายปีเมื่อชำระแล้วจะไม่สามารถขอคืนเงินได้ (Non-refundable) เว้นแต่กฎหมายจะกำหนดไว้เป็นอย่างอื่น
                 </p>
               </section>
 
@@ -137,7 +137,7 @@ export default function TermsPage() {
                   การใช้งานที่ต้องห้าม (Prohibited Use)
                 </h2>
                 <p>
-                  ห้ามใช้ระบบ PawStay ในกิจกรรมที่ผิดกฎหมาย เช่น การหลอกลวงเก็บเงินมัดจำโดยไม่มีบริการจริง การฟอกเงิน การค้าสิ่งผิดกฎหมาย หรือการกระทำใดที่ขัดต่อความสงบเรียบร้อย หากตรวจพบ ทางเราขอสงวนสิทธิ์ในการระงับบัญชีทันทีโดยไม่ต้องแจ้งให้ทราบล่วงหน้า และไม่คืนค่าบริการใดๆ
+                  ห้ามใช้ระบบ PawSoon ในกิจกรรมที่ผิดกฎหมาย เช่น การหลอกลวงเก็บเงินมัดจำโดยไม่มีบริการจริง การฟอกเงิน การค้าสิ่งผิดกฎหมาย หรือการกระทำใดที่ขัดต่อความสงบเรียบร้อย หากตรวจพบ ทางเราขอสงวนสิทธิ์ในการระงับบัญชีทันทีโดยไม่ต้องแจ้งให้ทราบล่วงหน้า และไม่คืนค่าบริการใดๆ
                 </p>
               </section>
 
@@ -147,7 +147,7 @@ export default function TermsPage() {
                   การจำกัดความรับผิด
                 </h2>
                 <p>
-                  ความรับผิดสูงสุดของ PawStay ต่อความเสียหายใด ๆ จะจำกัดไม่เกินยอดรวมของค่าบริการที่ผู้ใช้ได้ชำระให้แก่ PawStay ในช่วงระยะเวลา 1 เดือนก่อนเกิดเหตุการณ์
+                  ความรับผิดสูงสุดของ PawSoon ต่อความเสียหายใด ๆ จะจำกัดไม่เกินยอดรวมของค่าบริการที่ผู้ใช้ได้ชำระให้แก่ PawSoon ในช่วงระยะเวลา 1 เดือนก่อนเกิดเหตุการณ์
                 </p>
               </section>
             </div>
@@ -159,7 +159,7 @@ export default function TermsPage() {
                   Definitions
                 </h2>
                 <ul className="list-disc pl-5 space-y-1 text-stone-600 dark:text-stone-400">
-                  <li><strong>&ldquo;Platform&rdquo;</strong> refers to PawStay websites, web apps, APIs, shop dashboards, and booking portals (LINE LIFF).</li>
+                  <li><strong>&ldquo;Platform&rdquo;</strong> refers to PawSoon websites, web apps, APIs, shop dashboards, and booking portals (LINE LIFF).</li>
                   <li><strong>&ldquo;Shop&rdquo;</strong> refers to individuals or business entities operating a booking calendar and collecting appointments/deposits.</li>
                   <li><strong>&ldquo;Customer&rdquo;</strong> refers to individuals booking an appointment or uploading payment slips via the Platform.</li>
                 </ul>
@@ -181,7 +181,7 @@ export default function TermsPage() {
                   Scope of Service & Shop Responsibilities
                 </h2>
                 <p>
-                  PawStay is a <strong>software tool provider (SaaS)</strong>. We do not provide, endorse, or represent the services, appointments, or products offered by Shops.
+                  PawSoon is a <strong>software tool provider (SaaS)</strong>. We do not provide, endorse, or represent the services, appointments, or products offered by Shops.
                 </p>
                 <p>
                   Shops independently specify their deposit rates, services, and PromptPay accounts. Any dispute concerning refunds, cancellations, or service quality must be handled directly between the Shop and Customer.
@@ -194,7 +194,7 @@ export default function TermsPage() {
                   Slip Verification & Banking Disclaimer
                 </h2>
                 <p>
-                  PawStay assists with automated slip verification. Shops are responsible for reconciling actual ledger balances in their bank accounts. PawStay is not liable for disruptions in third-party banking gateways or undetected fraudulent slips.
+                  PawSoon assists with automated slip verification. Shops are responsible for reconciling actual ledger balances in their bank accounts. PawSoon is not liable for disruptions in third-party banking gateways or undetected fraudulent slips.
                 </p>
               </section>
 
@@ -214,7 +214,7 @@ export default function TermsPage() {
                   Prohibited Activities
                 </h2>
                 <p>
-                  You may not use PawStay for deceptive practices, fraudulent deposit collection, money laundering, or illegal trade. Violation will trigger immediate account suspension without refund and reporting to legal authorities.
+                  You may not use PawSoon for deceptive practices, fraudulent deposit collection, money laundering, or illegal trade. Violation will trigger immediate account suspension without refund and reporting to legal authorities.
                 </p>
               </section>
 
@@ -224,7 +224,7 @@ export default function TermsPage() {
                   Limitation of Liability
                 </h2>
                 <p>
-                  To the maximum extent permitted by law, PawStay’s aggregate liability for all claims arising out of the service shall not exceed the amount paid by you to PawStay in the one (1) month immediately preceding the event.
+                  To the maximum extent permitted by law, PawSoon’s aggregate liability for all claims arising out of the service shall not exceed the amount paid by you to PawSoon in the one (1) month immediately preceding the event.
                 </p>
               </section>
             </div>
@@ -237,7 +237,7 @@ export default function TermsPage() {
                 {lang === 'th' ? 'ดูนโยบายความเป็นส่วนตัว (Privacy Policy)' : 'View Privacy Policy'}
               </Link>
             </div>
-            <span>© {new Date().getFullYear()} PawStay. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} PawSoon. All rights reserved.</span>
           </div>
         </motion.div>
       </main>

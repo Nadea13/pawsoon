@@ -113,7 +113,7 @@ func (l *LineService) SendBookingNotification(ctx context.Context, booking model
 		if booking.SlipTransRef != nil && *booking.SlipTransRef != "" {
 			ref = *booking.SlipTransRef
 		}
-		msg := fmt.Sprintf("🎉 [PawStay] มีคิวจองสัตว์เลี้ยงใหม่ & ยืนยันสลิปแล้ว!\n----------------------------------\n🏢 ร้าน: %s\n🔖 รหัสคิว: #%s\n🐾 บริการ: %s (%d นาที)\n👤 เจ้าของ/น้อง: %s (%s)\n💰 มัดจำ: ฿%.0f บาท\n🏷️ Ref: %s\n----------------------------------\nดู Dashboard: %s/%s/dashboard",
+		msg := fmt.Sprintf("🎉 [PawSoon] มีคิวจองสัตว์เลี้ยงใหม่ & ยืนยันสลิปแล้ว!\n----------------------------------\n🏢 ร้าน: %s\n🔖 รหัสคิว: #%s\n🐾 บริการ: %s (%d นาที)\n👤 เจ้าของ/น้อง: %s (%s)\n💰 มัดจำ: ฿%.0f บาท\n🏷️ Ref: %s\n----------------------------------\nดู Dashboard: %s/%s/dashboard",
 			shop.Name, shortID, svc.Title, svc.DurationMin, booking.CustomerName, booking.CustomerPhone, booking.DepositAmount, ref, strings.TrimRight(l.cfg.SiteURL, "/"), shop.Slug)
 
 		form := url.Values{}
@@ -154,7 +154,7 @@ func (l *LineService) BuildBookingSuccessFlex(booking models.Booking, shop model
 				"backgroundColor": "#0F172A",
 				"paddingAll":      "20px",
 				"contents": []any{
-					map[string]any{"type": "text", "text": "PAWSTAY PET PASS", "color": "#5EEAD4", "size": "xxs", "weight": "bold", "letterSpacing": "2px"},
+					map[string]any{"type": "text", "text": "PAWSOON PET PASS", "color": "#5EEAD4", "size": "xxs", "weight": "bold", "letterSpacing": "2px"},
 					map[string]any{"type": "text", "text": "🎉 จองคิวสำเร็จแล้ว", "color": "#FFFFFF", "size": "xl", "weight": "bold", "margin": "md"},
 					map[string]any{"type": "text", "text": shop.Name, "color": "#94A3B8", "size": "xs", "margin": "xs"},
 				},
@@ -235,7 +235,7 @@ func (l *LineService) BuildMerchantAlertFlex(booking models.Booking, shop models
 				"backgroundColor": "#1E1B4B",
 				"paddingAll":      "20px",
 				"contents": []any{
-					map[string]any{"type": "text", "text": "PAWSTAY SHOP ALERT", "color": "#FDBA74", "size": "xxs", "weight": "bold", "letterSpacing": "2px"},
+					map[string]any{"type": "text", "text": "PAWSOON SHOP ALERT", "color": "#FDBA74", "size": "xxs", "weight": "bold", "letterSpacing": "2px"},
 					map[string]any{"type": "text", "text": "✨ มีคิวใหม่ (ตรวจสลิปแล้ว)", "color": "#FFFFFF", "size": "lg", "weight": "bold", "margin": "sm"},
 				},
 			},

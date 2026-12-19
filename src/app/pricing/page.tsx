@@ -235,9 +235,9 @@ export default function PricingPage() {
         },
         {
           name: lang === 'th' ? 'Custom Branding / White-label' : 'Custom Branding',
-          free: 'โลโก้ร้านค้า + ป้าย PawStay',
-          professional: 'โลโก้ร้านค้า + ป้าย PawStay',
-          business: 'White-label (ซ่อนป้าย PawStay)',
+          free: 'โลโก้ร้านค้า + ป้าย PawSoon',
+          professional: 'โลโก้ร้านค้า + ป้าย PawSoon',
+          business: 'White-label (ซ่อนป้าย PawSoon)',
           enterprise: '100% White-label + รองรับ Custom Domain',
         },
         {
@@ -580,7 +580,7 @@ export default function PricingPage() {
               ⚡ ROI Analysis & Value
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {lang === 'th' ? 'ทำไม PawStay ถึงคุ้มค่าตั้งแต่วันแรก?' : 'Why PawStay pays for itself on Day 1'}
+              {lang === 'th' ? 'ทำไม PawSoon ถึงคุ้มค่าตั้งแต่วันแรก?' : 'Why PawSoon pays for itself on Day 1'}
             </h2>
             <p className="text-xs sm:text-sm text-stone-300 mt-2 leading-relaxed font-normal">
               {lang === 'th' 
@@ -763,11 +763,11 @@ export default function PricingPage() {
         <div className="border-t border-stone-200/80 dark:border-stone-850/80 bg-stone-50/50 dark:bg-stone-900/40">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-stone-500 dark:text-stone-500">
             <div>
-              <span>© {new Date().getFullYear()} PawStay Platform. All rights reserved.</span>
+              <span>© {new Date().getFullYear()} PawSoon Platform. All rights reserved.</span>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-              <span>Powered by <span className='font-bold'>PawStay</span></span>
+              <span>Powered by <span className='font-bold'>PawSoon</span></span>
               <span className="hidden sm:inline text-stone-300 dark:text-stone-700">•</span>
               <div className="flex items-center gap-2">
                 <Link href="/terms" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
@@ -808,12 +808,12 @@ export default function PricingPage() {
 
               <div className="text-center space-y-1.5">
                 <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  {lang === 'th' ? 'ยืนยันการเลือกแพ็กเกจ PawStay Basic?' : 'Confirm PawStay Basic Selection?'}
+                  {lang === 'th' ? 'ยืนยันการเลือกแพ็กเกจ PawSoon Basic?' : 'Confirm PawSoon Basic Selection?'}
                 </h3>
                 <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
                   {lang === 'th' 
-                    ? 'แพ็กเกจ PawStay Basic (ฟรี) จะรองรับโควตา 30 คิว/เดือน, 1 ร้านค้า, 1 สาขา และ 1 ผู้ให้บริการ คุณต้องการดำเนินการต่อหรือไม่?' 
-                    : 'The PawStay Basic Plan includes 30 bookings/month, 1 shop, 1 branch, and 1 staff member. Do you wish to proceed?'}
+                    ? 'แพ็กเกจ PawSoon Basic (ฟรี) จะรองรับโควตา 30 คิว/เดือน, 1 ร้านค้า, 1 สาขา และ 1 ผู้ให้บริการ คุณต้องการดำเนินการต่อหรือไม่?' 
+                    : 'The PawSoon Basic Plan includes 30 bookings/month, 1 shop, 1 branch, and 1 staff member. Do you wish to proceed?'}
                 </p>
               </div>
 

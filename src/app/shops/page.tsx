@@ -346,10 +346,10 @@ function ShopsPortalContent() {
         <div className="border-t border-stone-200/80 dark:border-stone-850/80 bg-stone-50/50 dark:bg-stone-900/40">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-stone-500 dark:text-stone-500">
             <div>
-              <span>© {new Date().getFullYear()} PawStay Platform. All rights reserved.</span>
+              <span>© {new Date().getFullYear()} PawSoon Platform. All rights reserved.</span>
             </div>
             <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-              <span>Powered by <span className='font-bold'>PawStay</span></span>
+              <span>Powered by <span className='font-bold'>PawSoon</span></span>
               <span className="hidden sm:inline text-stone-300 dark:text-stone-700">•</span>
               <div className="flex items-center gap-2">
                 <Link href="/terms" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">

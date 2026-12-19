@@ -25,7 +25,7 @@ type PricingPlan struct {
 var PricingPlans = map[string]PricingPlan{
 	"basic": {
 		ID:             "basic",
-		Name:           "PawStay Basic",
+		Name:           "PawSoon Basic",
 		Tagline:        "เหมาะสำหรับร้านอาบน้ำหรือโฮมบอร์ดดิ้งขนาดเล็กเริ่มต้นทดลองระบบ",
 		PriceTHB:       0,
 		PriceYearlyTHB: 0,
@@ -33,7 +33,7 @@ var PricingPlans = map[string]PricingPlan{
 	},
 	"free": {
 		ID:             "basic",
-		Name:           "PawStay Basic",
+		Name:           "PawSoon Basic",
 		Tagline:        "เหมาะสำหรับร้านอาบน้ำหรือโฮมบอร์ดดิ้งขนาดเล็กเริ่มต้นทดลองระบบ",
 		PriceTHB:       0,
 		PriceYearlyTHB: 0,
@@ -41,7 +41,7 @@ var PricingPlans = map[string]PricingPlan{
 	},
 	"professional": {
 		ID:             "professional",
-		Name:           "PawStay Grooming",
+		Name:           "PawSoon Grooming",
 		Tagline:        "เหมาะสำหรับร้านอาบน้ำ-ตัดขน หรือโรงแรมแมว 1-2 สาขา",
 		PriceTHB:       790,
 		PriceYearlyTHB: 7900,
@@ -49,7 +49,7 @@ var PricingPlans = map[string]PricingPlan{
 	},
 	"business": {
 		ID:             "business",
-		Name:           "PawStay Hotel & Spa",
+		Name:           "PawSoon Hotel & Spa",
 		Tagline:        "โรงแรมสัตว์เลี้ยง & เพ็ทสปา 2-5 สาขา ที่มีทีมช่างและพี่เลี้ยงหลายคน",
 		PriceTHB:       1590,
 		PriceYearlyTHB: 15900,
@@ -57,7 +57,7 @@ var PricingPlans = map[string]PricingPlan{
 	},
 	"enterprise": {
 		ID:             "enterprise",
-		Name:           "PawStay Pet Resort",
+		Name:           "PawSoon Pet Resort",
 		Tagline:        "เชนโรงแรมสัตว์เลี้ยง / แฟรนไชส์เพ็ทช็อป ไร้ข้อจำกัดสาขาและทีมงาน",
 		PriceTHB:       3990,
 		PriceYearlyTHB: 39900,

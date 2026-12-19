@@ -20,7 +20,7 @@ export interface PricingPlan {
 export const PRICING_PLANS: Record<string, PricingPlan> = {
   basic: {
     id: 'basic',
-    name: 'PawStay Basic',
+    name: 'PawSoon Basic',
     tagline: 'เหมาะสำหรับร้านอาบน้ำหรือโฮมบอร์ดดิ้งขนาดเล็กเริ่มต้นทดลองระบบ',
     priceTHB: 0,
     priceYearlyTHB: 0,
@@ -43,7 +43,7 @@ export const PRICING_PLANS: Record<string, PricingPlan> = {
   },
   professional: {
     id: 'professional',
-    name: 'PawStay Grooming',
+    name: 'PawSoon Grooming',
     tagline: 'เหมาะสำหรับร้านอาบน้ำ-ตัดขน หรือโรงแรมแมว 1-2 สาขา',
     priceTHB: 790,
     priceYearlyTHB: 7900,
@@ -67,7 +67,7 @@ export const PRICING_PLANS: Record<string, PricingPlan> = {
   },
   business: {
     id: 'business',
-    name: 'PawStay Hotel & Spa',
+    name: 'PawSoon Hotel & Spa',
     tagline: 'โรงแรมสัตว์เลี้ยง & เพ็ทสปา 2-5 สาขา ที่มีทีมช่างและพี่เลี้ยงหลายคน',
     priceTHB: 1590,
     priceYearlyTHB: 15900,
@@ -92,7 +92,7 @@ export const PRICING_PLANS: Record<string, PricingPlan> = {
   },
   enterprise: {
     id: 'enterprise',
-    name: 'PawStay Pet Resort',
+    name: 'PawSoon Pet Resort',
     tagline: 'เชนโรงแรมสัตว์เลี้ยง / แฟรนไชส์เพ็ทช็อป ไร้ข้อจำกัดสาขาและทีมงาน',
     priceTHB: 3990,
     priceYearlyTHB: 39900,

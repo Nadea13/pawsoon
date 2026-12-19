@@ -7,7 +7,7 @@ export type Language = 'th' | 'en'
 export const translations = {
   th: {
     // Brand & Common
-    appName: 'PawStay',
+    appName: 'PawSoon',
     appTagline: 'ระบบจองรับฝากและอาบน้ำสัตว์เลี้ยงอัตโนมัติ',
     save: 'บันทึก',
     cancel: 'ยกเลิก',
@@ -64,7 +64,7 @@ export const translations = {
     customSlugLabel: 'URL ร้านค้า (กำหนดเองได้ หรือปล่อยว่างเพื่อให้ระบบสร้างให้อัตโนมัติ)',
     createShopBtn: 'เปิดระบบรับจองคิวสัตว์เลี้ยง',
     creatingShop: 'กำลังเตรียมระบบร้านค้า...',
-    onboardingSuccessTitle: 'เปิดร้าน PawStay สำเร็จแล้ว!',
+    onboardingSuccessTitle: 'เปิดร้าน PawSoon สำเร็จแล้ว!',
     onboardingSuccessDesc: 'พร้อมรับจองคิวอาบน้ำและรับฝากสัตว์เลี้ยงตลอด 24 ชั่วโมง',
     yourBookingLink: 'ลิงก์หน้าร้านของคุณ (นำไปวางใน LINE Rich Menu / เพจร้าน)',
     testBookingBtn: 'ทดลองหน้าจองลูกค้า',
@@ -235,7 +235,7 @@ export const translations = {
   },
   en: {
     // Brand & Common
-    appName: 'PawStay',
+    appName: 'PawSoon',
     appTagline: 'Pet Boarding & Grooming Booking OS',
     save: 'Save',
     cancel: 'Cancel',
@@ -292,7 +292,7 @@ export const translations = {
     customSlugLabel: 'Shop URL Slug (Optional)',
     createShopBtn: 'Launch Pet Booking System',
     creatingShop: 'Setting up your pet shop...',
-    onboardingSuccessTitle: 'Your PawStay Shop is Live!',
+    onboardingSuccessTitle: 'Your PawSoon Shop is Live!',
     onboardingSuccessDesc: 'Ready to accept grooming & boarding bookings 24/7',
     yourBookingLink: 'Your Pet Booking Link (Share in LINE Rich Menu / Social Bio)',
     testBookingBtn: 'Test Booking Flow',

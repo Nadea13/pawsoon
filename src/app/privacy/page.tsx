@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { ShieldCheck, ArrowLeft, Lock } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { PawStayLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/QFlowLogo'
 
 export default function PrivacyPage() {
   const { lang } = useLanguage()
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/" className="inline-flex items-center group">
-              <PawStayLogo size="md" className="group-hover:scale-105 transition-transform" />
+              <PawSoonLogo size="md" className="group-hover:scale-105 transition-transform" />
             </Link>
           </div>
 
@@ -52,8 +52,8 @@ export default function PrivacyPage() {
             </h1>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-2">
               {lang === 'th'
-                ? 'วันที่มีผลบังคับใช้: ธันวาคม 2026 • ผู้ควบคุมข้อมูล: PawStay'
-                : 'Effective Date: December 2026 • Data Controller: PawStay'}
+                ? 'วันที่มีผลบังคับใช้: ธันวาคม 2026 • ผู้ควบคุมข้อมูล: PawSoon'
+                : 'Effective Date: December 2026 • Data Controller: PawSoon'}
             </p>
           </div>
 
@@ -63,11 +63,11 @@ export default function PrivacyPage() {
             <div>
               {lang === 'th' ? (
                 <span>
-                  นโยบายนี้จัดทำขึ้นตาม <strong>พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)</strong> เพื่อชี้แจงให้ท่านทราบถึงวิธีการที่ PawStay เก็บรวบรวม ใช้ เปิดเผย และปกป้องข้อมูลส่วนบุคคลของท่านและข้อมูลสัตว์เลี้ยง
+                  นโยบายนี้จัดทำขึ้นตาม <strong>พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)</strong> เพื่อชี้แจงให้ท่านทราบถึงวิธีการที่ PawSoon เก็บรวบรวม ใช้ เปิดเผย และปกป้องข้อมูลส่วนบุคคลของท่านและข้อมูลสัตว์เลี้ยง
                 </span>
               ) : (
                 <span>
-                  This Privacy Policy is prepared in accordance with the <strong>Thailand Personal Data Protection Act B.E. 2562 (2019) (PDPA)</strong> and international standards to explain how PawStay handles your personal and pet care data.
+                  This Privacy Policy is prepared in accordance with the <strong>Thailand Personal Data Protection Act B.E. 2562 (2019) (PDPA)</strong> and international standards to explain how PawSoon handles your personal and pet care data.
                 </span>
               )}
             </div>
@@ -269,7 +269,7 @@ export default function PrivacyPage() {
                 {lang === 'th' ? 'ดูข้อกำหนดการใช้บริการ (Terms of Service)' : 'View Terms of Service'}
               </Link>
             </div>
-            <span>© {new Date().getFullYear()} PawStay. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} PawSoon. All rights reserved.</span>
           </div>
         </motion.div>
       </main>
