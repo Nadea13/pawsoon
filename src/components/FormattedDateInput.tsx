@@ -129,16 +129,19 @@ export function FormattedDateInput({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-9 flex items-center justify-center gap-2 px-3 bg-stone-50 hover:bg-stone-100 dark:bg-stone-950 dark:hover:bg-stone-900 border rounded-xl transition cursor-pointer shadow-xs group ${
+        className={`w-full h-11 flex items-center justify-between gap-2 px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 transition-colors cursor-pointer group ${
           isOpen
-            ? 'border-orange-500 ring-2 ring-orange-500/20'
-            : 'border-stone-300 dark:border-stone-800'
+            ? 'border-[#C2410C] dark:border-[#FB923C] ring-2 ring-[#C2410C]/15 bg-white dark:bg-[#1E1B18]'
+            : 'border-stone-900/12 dark:border-stone-100/12'
         }`}
       >
-        <CalendarIcon className="w-4 h-4 text-stone-400 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors shrink-0" />
-        <span className="font-mono text-xs font-bold text-stone-900 dark:text-white tracking-wide">
-          {displayFormatted}
-        </span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CalendarIcon
+            className="w-4 h-4 text-stone-400 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors shrink-0"
+            strokeWidth={1.5}
+          />
+          <span className="truncate">{displayFormatted}</span>
+        </div>
       </button>
 
       {/* Modern Popover Calendar */}

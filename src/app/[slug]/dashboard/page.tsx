@@ -67,6 +67,7 @@ import { QFlowLogo } from '@/components/QFlowLogo'
 
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { ConfirmModal } from '@/components/ConfirmModal'
+import { Tabs, type TabItem } from '@/components/Tabs'
 import type { Booking, Merchant, Service, Slot, BookingStatus, TimeSlotOption, Branch, Staff } from '@/types/database'
 
 interface PageProps {
@@ -782,7 +783,7 @@ export default function DashboardPage({ params }: PageProps) {
         </motion.div>
 
         <div className="text-center text-xs text-stone-500 dark:text-stone-400">
-          © {new Date().getFullYear()} PawStay
+          © {new Date().getFullYear()} PawSoon
         </div>
       </div>
     )
@@ -809,7 +810,18 @@ export default function DashboardPage({ params }: PageProps) {
   const todayBookings = branchBookings.filter((b) => b.start_time.startsWith(todayStr))
   const todayConfirmed = todayBookings.filter((b) => b.status === 'confirmed')
   const todayPendingCount = todayBookings.filter((b) => b.status === 'pending_payment').length
+  const todayCompletedCount = todayBookings.filter((b) => b.status === 'completed').length
+  const todayActiveCount = todayBookings.filter((b) => b.status !== 'cancelled').length
+  const todayConfirmedRate = todayActiveCount > 0
+    ? Math.round(((todayConfirmed.length + todayCompletedCount) / todayActiveCount) * 100)
+    : 0
   const todayDepositTotal = todayConfirmed.reduce((sum, b) => sum + Number(b.deposit_amount), 0)
+  const todayExpectedTotal = todayBookings
+    .filter((b) => b.status !== 'cancelled')
+    .reduce((sum, b) => sum + Number(b.services?.price || b.service?.price || 0), 0)
+  const activeBranchStaffCount = staffList.filter(
+    (s) => s.is_active && (selectedBranchFilter === 'all' || !s.branch_id || s.branch_id === selectedBranchFilter)
+  ).length
 
   // Calendar Grid Helpers
   const monthStart = startOfMonth(calendarMonth)
@@ -873,7 +885,7 @@ export default function DashboardPage({ params }: PageProps) {
       {/* DESKTOP LEFT SIDEBAR */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-40 bg-[#F5F0E8] dark:bg-[#1A1714] border-r border-stone-900/8 dark:border-stone-100/8">
         <div className="p-5 border-b border-stone-900/8 dark:border-stone-100/8 space-y-2.5">
-          <Link href="/" aria-label="กลับสู่หน้าแรก PawStay" className="inline-flex items-center rounded-lg">
+          <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="inline-flex items-center rounded-lg">
             <QFlowLogo size="md" />
           </Link>
           <div className="pt-1 space-y-0.5">
@@ -1053,12 +1065,12 @@ export default function DashboardPage({ params }: PageProps) {
         }`}
       >
         <div
-          className={`max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 transition-[height] duration-200 ${
+          className={`w-full px-[var(--gutter-x)] flex items-center justify-between gap-3 transition-[height] duration-200 ${
             isScrolled ? 'h-16' : 'h-20'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <Link href="/" aria-label="กลับสู่หน้าแรก PawStay" className="shrink-0 rounded-lg transition-transform duration-300">
+            <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="shrink-0 rounded-lg transition-transform duration-300">
               <QFlowLogo size={isScrolled ? 'md' : 'lg'} />
             </Link>
             <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 shrink-0" aria-hidden="true" />
@@ -1071,6 +1083,7 @@ export default function DashboardPage({ params }: PageProps) {
             {/* Top Branch Selector Custom Dropdown */}
             {branches.length > 0 && (
               <CustomDropdown
+                size="md"
                 value={selectedBranchFilter}
                 onChange={(val) => handleSelectBranch(val)}
                 prefixIcon={<Building2 className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
@@ -1098,10 +1111,10 @@ export default function DashboardPage({ params }: PageProps) {
               onClick={copyBookingLink}
               aria-label={lang === 'th' ? 'คัดลอกลิงก์จองคิว' : 'Copy Booking Link'}
               title={copiedLink ? (lang === 'th' ? 'คัดลอกแล้ว' : 'Copied') : (lang === 'th' ? 'คัดลอกลิงก์จองคิว' : 'Copy Booking Link')}
-              className={`w-9 h-9 rounded-xl border transition-colors aspect-square shrink-0 flex items-center justify-center cursor-pointer ${
+              className={`w-11 h-11 rounded-xl border transition-colors aspect-square shrink-0 flex items-center justify-center cursor-pointer ${
                 copiedLink
                   ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border-teal-700/30 dark:border-teal-400/30'
-                  : 'bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12'
+                  : 'bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12'
               }`}
             >
               {copiedLink ? (
@@ -1118,17 +1131,17 @@ export default function DashboardPage({ params }: PageProps) {
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
-                className="w-9 h-9 rounded-xl bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] border border-stone-900/12 dark:border-stone-100/12 transition-colors focus:outline-none flex items-center justify-center aspect-square cursor-pointer"
+                className="w-11 h-11 rounded-xl bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 transition-colors focus:outline-none flex items-center justify-center aspect-square cursor-pointer overflow-hidden"
                 aria-label="User Profile Menu"
               >
                 {lineProfile?.pictureUrl ? (
                   <img
                     src={lineProfile.pictureUrl}
                     alt={lineProfile.displayName || 'LINE Profile'}
-                    className="w-9 h-9 rounded-xl object-cover"
+                    className="w-11 h-11 rounded-xl object-cover"
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-semibold text-xs">
+                  <div className="w-11 h-11 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-semibold text-sm">
                     {lineProfile?.displayName ? lineProfile.displayName.charAt(0).toUpperCase() : <User className="w-4 h-4" strokeWidth={1.5} />}
                   </div>
                 )}
@@ -1182,7 +1195,7 @@ export default function DashboardPage({ params }: PageProps) {
                           if (navigator.share) {
                             navigator.share({
                               title: `จองคิวออนไลน์ - ${merchant.name}`,
-                              text: `จองคิวทำนัดหมายร้าน ${merchant.name} ผ่านระบบ PawStay`,
+                              text: `จองคิวทำนัดหมายร้าน ${merchant.name} ผ่านระบบ PawSoon`,
                               url: bookUrl,
                             }).catch(() => { })
                           } else {
@@ -1259,7 +1272,7 @@ export default function DashboardPage({ params }: PageProps) {
 
       <div className="lg:pl-64 min-h-screen flex flex-col">
         {/* DESKTOP OPERATIONAL TOP BAR */}
-        <div className="hidden lg:flex sticky top-0 z-30 h-16 px-8 items-center justify-between gap-4 bg-[#FAF7F2]/92 dark:bg-[#161412]/92 backdrop-blur-md border-b border-stone-900/8 dark:border-stone-100/8">
+        <div className="hidden lg:flex sticky top-0 z-30 h-16 px-[var(--gutter-x)] items-center justify-between gap-4 bg-[#FAF7F2]/92 dark:bg-[#161412]/92 backdrop-blur-md border-b border-stone-900/8 dark:border-stone-100/8">
           <div className="min-w-0">
             <h1 className="text-base font-semibold text-stone-900 dark:text-stone-100 font-heading truncate">
               {activePageTitle}
@@ -1274,6 +1287,7 @@ export default function DashboardPage({ params }: PageProps) {
           <div className="flex items-center gap-2.5 shrink-0">
             {branches.length > 0 && (
               <CustomDropdown
+                size="md"
                 value={selectedBranchFilter}
                 onChange={(val) => handleSelectBranch(val)}
                 prefixIcon={<Building2 className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
@@ -1298,10 +1312,10 @@ export default function DashboardPage({ params }: PageProps) {
             <button
               type="button"
               onClick={copyBookingLink}
-              className={`h-9 px-3.5 rounded-xl border text-xs font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              className={`h-11 px-4 rounded-xl border text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
                 copiedLink
                   ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border-teal-700/30 dark:border-teal-400/30'
-                  : 'bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12'
+                  : 'bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12'
               }`}
             >
               {copiedLink ? <Check className="w-4 h-4" strokeWidth={1.5} /> : <Copy className="w-4 h-4" strokeWidth={1.5} />}
@@ -1311,7 +1325,7 @@ export default function DashboardPage({ params }: PageProps) {
             <button
               type="button"
               onClick={openManualBookingModal}
-              className="h-9 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-11 px-5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} />
               <span>{lang === 'th' ? 'ลงคิวเอง' : 'Add Booking'}</span>
@@ -1319,111 +1333,142 @@ export default function DashboardPage({ params }: PageProps) {
           </div>
         </div>
 
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 pt-24 pb-6 sm:px-6 lg:px-8 lg:py-8 space-y-6">
+        <main className="flex-1 ps-app-main pt-24 lg:pt-[var(--app-y)] pb-20 sm:pb-[var(--app-y)] ps-stack">
           {/* Unified Telemetry Bar */}
           <div className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 grid grid-cols-2 lg:grid-cols-4 overflow-hidden">
-            <div className="px-5 py-4 border-b lg:border-b-0 border-r border-stone-900/8 dark:border-stone-100/8">
-              <div className="text-stone-500 dark:text-stone-400 text-xs font-medium">
-                {t('todayBookings')}
+            {/* 1. Total Bookings Today */}
+            <div className="px-4 sm:px-5 py-3.5 border-b lg:border-b-0 border-r border-stone-900/8 dark:border-stone-100/8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-stone-500 dark:text-stone-400 text-xs font-medium truncate">
+                  {t('todayBookings')}
+                </div>
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100 font-heading tabular-nums leading-tight">
+                    {todayBookings.length}
+                  </span>
+                  <span className="text-xs text-stone-400 dark:text-stone-500">
+                    {lang === 'th' ? 'คิว' : 'bookings'}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100 font-heading tabular-nums">
-                  {todayBookings.length}
+              <div className="flex sm:flex-col sm:items-end gap-1.5 sm:gap-1 shrink-0 text-xs tabular-nums">
+                <span className="text-stone-500 dark:text-stone-400">
+                  {lang === 'th' ? `เสร็จแล้ว ${todayCompletedCount}` : `Done ${todayCompletedCount}`}
                 </span>
-                {todayPendingCount > 0 && (
-                  <span className="text-xs font-medium text-amber-700 dark:text-amber-400 tabular-nums">
-                    ({todayPendingCount} รอตรวจสลิป)
+                {todayPendingCount > 0 ? (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 font-medium">
+                    {lang === 'th' ? `รอตรวจสลิป ${todayPendingCount}` : `${todayPendingCount} pending`}
+                  </span>
+                ) : (
+                  <span className="text-stone-400 dark:text-stone-500">
+                    {lang === 'th' ? `ใช้งานอยู่ ${todayActiveCount}` : `Active ${todayActiveCount}`}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="px-5 py-4 border-b lg:border-b-0 lg:border-r border-stone-900/8 dark:border-stone-100/8">
-              <div className="text-stone-500 dark:text-stone-400 text-xs font-medium">
-                {t('todayConfirmed')}
-              </div>
-              <div className="text-2xl font-semibold text-[#0F766E] dark:text-[#2DD4BF] font-heading tabular-nums mt-1">
-                {todayConfirmed.length}
-              </div>
-            </div>
-
-            <div className="px-5 py-4 border-r border-stone-900/8 dark:border-stone-100/8">
-              <div className="text-stone-500 dark:text-stone-400 text-xs font-medium">
-                {t('todayDepositTotal')}
-              </div>
-              <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 font-heading tabular-nums mt-1">
-                ฿{todayDepositTotal.toLocaleString()}
-              </div>
-            </div>
-
-            <div className="px-5 py-4">
-              <div className="text-stone-500 dark:text-stone-400 text-xs font-medium truncate">
-                {activeSelectedBranch ? `เวลาทำการ (${activeSelectedBranch.name})` : t('shopHours')}
-              </div>
-              <div className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100 font-mono tabular-nums mt-1.5">
-                {(activeSelectedBranch?.open_time || merchant.open_time).slice(0, 5)}–{(activeSelectedBranch?.close_time || merchant.close_time).slice(0, 5)}
-              </div>
-              {(activeSelectedBranch?.has_break ?? merchant.has_break) && (
-                <div className="text-xs text-stone-500 dark:text-stone-400 font-mono tabular-nums flex items-center gap-1 mt-0.5">
-                  <Coffee className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>
-                    พัก {(activeSelectedBranch?.break_start_time || merchant.break_start_time || '12:00').slice(0, 5)}–{(activeSelectedBranch?.break_end_time || merchant.break_end_time || '13:00').slice(0, 5)}
-                  </span>
+            {/* 2. Confirmed Deposits & Rate */}
+            <div className="px-4 sm:px-5 py-3.5 border-b lg:border-b-0 lg:border-r border-stone-900/8 dark:border-stone-100/8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-stone-500 dark:text-stone-400 text-xs font-medium truncate">
+                  {t('todayConfirmed')}
                 </div>
-              )}
+                <div className="text-2xl font-semibold text-[#0F766E] dark:text-[#2DD4BF] font-heading tabular-nums leading-tight mt-0.5">
+                  {todayConfirmed.length}
+                </div>
+              </div>
+              <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
+                <span className="text-xs font-mono font-medium tabular-nums text-[#0F766E] dark:text-[#2DD4BF]">
+                  {todayConfirmedRate}%
+                </span>
+                <div className="h-1.5 w-20 rounded-full bg-stone-900/8 dark:bg-stone-100/10 overflow-hidden" aria-hidden="true">
+                  <div
+                    className="h-full rounded-full bg-[#0F766E] dark:bg-[#2DD4BF] transition-[width] duration-300"
+                    style={{ width: `${todayConfirmedRate}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Deposit Total & Expected Revenue */}
+            <div className="px-4 sm:px-5 py-3.5 border-r border-stone-900/8 dark:border-stone-100/8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-stone-500 dark:text-stone-400 text-xs font-medium truncate">
+                  {t('todayDepositTotal')}
+                </div>
+                <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 font-heading tabular-nums leading-tight mt-0.5">
+                  ฿{todayDepositTotal.toLocaleString()}
+                </div>
+              </div>
+              <div className="flex flex-col sm:items-end gap-0.5 shrink-0">
+                <span className="text-xs text-stone-400 dark:text-stone-500">
+                  {lang === 'th' ? 'ยอดบริการรวม' : 'Total value'}
+                </span>
+                <span className="text-xs font-mono font-medium tabular-nums text-stone-600 dark:text-stone-300">
+                  ฿{todayExpectedTotal.toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            {/* 4. Operating Hours & Capacity */}
+            <div className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-stone-500 dark:text-stone-400 text-xs font-medium truncate">
+                  {activeSelectedBranch ? `เวลาทำการ · ${activeSelectedBranch.name}` : t('shopHours')}
+                </div>
+                <div className="text-lg font-semibold text-stone-900 dark:text-stone-100 font-mono tabular-nums leading-tight mt-1">
+                  {(activeSelectedBranch?.open_time || merchant.open_time).slice(0, 5)}–{(activeSelectedBranch?.close_time || merchant.close_time).slice(0, 5)}
+                </div>
+              </div>
+              <div className="flex flex-col sm:items-end gap-1 shrink-0 text-xs text-stone-500 dark:text-stone-400 font-mono tabular-nums">
+                {(activeSelectedBranch?.has_break ?? merchant.has_break) && (
+                  <span className="inline-flex items-center gap-1">
+                    <Coffee className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    <span>
+                      พัก {(activeSelectedBranch?.break_start_time || merchant.break_start_time || '12:00').slice(0, 5)}–{(activeSelectedBranch?.break_end_time || merchant.break_end_time || '13:00').slice(0, 5)}
+                    </span>
+                  </span>
+                )}
+                <span className="text-stone-400 dark:text-stone-500 font-sans">
+                  {lang === 'th'
+                    ? `ช่าง ${activeBranchStaffCount} คน · รอบ ${merchant.slot_interval_min || 30} น.`
+                    : `${activeBranchStaffCount} staff · ${merchant.slot_interval_min || 30}m slots`}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Tablet-Only Underlined Tab Bar (Desktop uses Left Sidebar, Mobile uses Bottom Nav) */}
-          <div className="hidden sm:flex lg:hidden items-center gap-1 border-b border-stone-900/10 dark:border-stone-100/10 overflow-x-auto scrollbar-none no-scrollbar">
-            <button
-              type="button"
-              onClick={() => setActiveTab('bookings')}
-              className={`relative px-4 py-2.5 text-sm font-medium flex items-center gap-2 transition-colors shrink-0 whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
-                activeTab === 'bookings'
-                  ? 'border-[#C2410C] dark:border-[#FB923C] text-stone-900 dark:text-stone-100'
-                  : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-              }`}
-            >
-              <CalendarIcon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              <span>{t('tabBookings')}</span>
-              <span className="text-xs text-stone-500 dark:text-stone-400 font-mono tabular-nums">
-                {branchBookings.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('block-slots')}
-              className={`relative px-4 py-2.5 text-sm font-medium flex items-center gap-2 transition-colors shrink-0 whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
-                activeTab === 'block-slots'
-                  ? 'border-[#C2410C] dark:border-[#FB923C] text-stone-900 dark:text-stone-100'
-                  : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-              }`}
-            >
-              <Lock className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              <span>{t('tabBlockSlots')}</span>
-              <span className="text-xs text-stone-500 dark:text-stone-400 font-mono tabular-nums">
-                {slots.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('services')}
-              className={`relative px-4 py-2.5 text-sm font-medium flex items-center gap-2 transition-colors shrink-0 whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
-                activeTab === 'services'
-                  ? 'border-[#C2410C] dark:border-[#FB923C] text-stone-900 dark:text-stone-100'
-                  : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-              }`}
-            >
-              <Users className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              <span>{lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services'}</span>
-              <span className="text-xs text-stone-500 dark:text-stone-400 font-mono tabular-nums">
-                {services.length}
-              </span>
-            </button>
+          {/* Tablet-Only Tab Bar (Desktop uses Left Sidebar, Mobile uses Bottom Nav) */}
+          <div className="hidden sm:flex lg:hidden items-center justify-between gap-3">
+            <Tabs<'bookings' | 'block-slots' | 'services'>
+              ariaLabel={lang === 'th' ? 'เมนูจัดการร้าน' : 'Dashboard Navigation'}
+              size="md"
+              value={activeTab}
+              onChange={(tab) => setActiveTab(tab)}
+              items={[
+                {
+                  id: 'bookings',
+                  label: t('tabBookings'),
+                  icon: <CalendarIcon className="w-4 h-4" strokeWidth={1.5} />,
+                  count: branchBookings.length,
+                },
+                {
+                  id: 'block-slots',
+                  label: t('tabBlockSlots'),
+                  icon: <Lock className="w-4 h-4" strokeWidth={1.5} />,
+                  count: slots.length,
+                },
+                {
+                  id: 'services',
+                  label: lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services',
+                  icon: <Users className="w-4 h-4" strokeWidth={1.5} />,
+                  count: services.length,
+                },
+              ]}
+            />
             <Link
               href={`/${slug}/settings`}
-              className="ml-auto px-4 py-2.5 text-sm font-medium flex items-center gap-2 transition-colors shrink-0 whitespace-nowrap border-b-2 border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+              className="h-9 px-3 rounded-lg text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors shrink-0 whitespace-nowrap text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-900/5 dark:hover:bg-stone-100/5"
             >
               <Settings className="w-4 h-4 shrink-0" strokeWidth={1.5} />
               <span>{lang === 'th' ? 'ตั้งค่าร้าน & แพ็กเกจ' : 'Settings & Plans'}</span>
@@ -1432,7 +1477,7 @@ export default function DashboardPage({ params }: PageProps) {
 
         {/* TAB 1: BOOKINGS WORKSPACE (LEFT: TIMELINE SLOTS | RIGHT: CALENDAR + BOOKING LIST) */}
         {activeTab === 'bookings' && (
-          <div className="flex flex-col xl:flex-row gap-6 items-start">
+          <div className="flex flex-col xl:flex-row ps-grid-gap items-start">
             {/* LEFT COLUMN: TIMELINE SLOTS GRID */}
             <div className="flex-1 min-w-0 w-full">
               {(() => {
@@ -1528,86 +1573,56 @@ export default function DashboardPage({ params }: PageProps) {
                   <div className="space-y-5">
                     {/* Period Switcher Tabs & Live Summary Strip */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      {computedTimelineSlots.length > 0 ? (
-                        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full">
-                          <button
-                            type="button"
-                            onClick={() => setTimelinePeriodFilter('all')}
-                            className={`h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border inline-flex items-center gap-1.5 ${
-                              timelinePeriodFilter === 'all'
-                                ? 'bg-white dark:bg-[#1E1B18] text-[#C2410C] dark:text-[#FB923C] border-stone-900/12 dark:border-stone-100/15'
-                                : 'bg-transparent border-stone-900/8 dark:border-stone-100/8 text-stone-600 dark:text-stone-400 hover:bg-white/70 dark:hover:bg-[#1E1B18]'
-                            }`}
-                          >
-                            <span>{lang === 'th' ? 'ทั้งหมด' : 'All'}</span>
-                            <span className="font-mono tabular-nums text-stone-400 dark:text-stone-500">{availableCount}</span>
-                          </button>
-
-                          {morningTimelineSlots.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setTimelinePeriodFilter('morning')}
-                              className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border ${
-                                timelinePeriodFilter === 'morning'
-                                  ? 'bg-white dark:bg-[#1E1B18] text-[#C2410C] dark:text-[#FB923C] border-stone-900/12 dark:border-stone-100/15'
-                                  : 'bg-transparent border-stone-900/8 dark:border-stone-100/8 text-stone-600 dark:text-stone-400 hover:bg-white/70 dark:hover:bg-[#1E1B18]'
-                              }`}
-                            >
-                              <Sun className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" strokeWidth={1.5} />
-                              <span>{lang === 'th' ? 'รอบเช้า' : 'Morning'}</span>
-                              <span className="font-mono tabular-nums text-stone-400 dark:text-stone-500">{morningAvail}</span>
-                            </button>
-                          )}
-
-                          {afternoonTimelineSlots.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setTimelinePeriodFilter('afternoon')}
-                              className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border ${
-                                timelinePeriodFilter === 'afternoon'
-                                  ? 'bg-white dark:bg-[#1E1B18] text-[#C2410C] dark:text-[#FB923C] border-stone-900/12 dark:border-stone-100/15'
-                                  : 'bg-transparent border-stone-900/8 dark:border-stone-100/8 text-stone-600 dark:text-stone-400 hover:bg-white/70 dark:hover:bg-[#1E1B18]'
-                              }`}
-                            >
-                              <CloudSun className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" strokeWidth={1.5} />
-                              <span>{lang === 'th' ? 'รอบบ่าย' : 'Afternoon'}</span>
-                              <span className="font-mono tabular-nums text-stone-400 dark:text-stone-500">{afternoonAvail}</span>
-                            </button>
-                          )}
-
-                          {eveningTimelineSlots.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setTimelinePeriodFilter('evening')}
-                              className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border ${
-                                timelinePeriodFilter === 'evening'
-                                  ? 'bg-white dark:bg-[#1E1B18] text-[#C2410C] dark:text-[#FB923C] border-stone-900/12 dark:border-stone-100/15'
-                                  : 'bg-transparent border-stone-900/8 dark:border-stone-100/8 text-stone-600 dark:text-stone-400 hover:bg-white/70 dark:hover:bg-[#1E1B18]'
-                              }`}
-                            >
-                              <Sunset className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" strokeWidth={1.5} />
-                              <span>{lang === 'th' ? 'รอบเย็น' : 'Evening'}</span>
-                              <span className="font-mono tabular-nums text-stone-400 dark:text-stone-500">{eveningAvail}</span>
-                            </button>
-                          )}
-
-                          {nightTimelineSlots.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setTimelinePeriodFilter('night')}
-                              className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border ${
-                                timelinePeriodFilter === 'night'
-                                  ? 'bg-white dark:bg-[#1E1B18] text-[#C2410C] dark:text-[#FB923C] border-stone-900/12 dark:border-stone-100/15'
-                                  : 'bg-transparent border-stone-900/8 dark:border-stone-100/8 text-stone-600 dark:text-stone-400 hover:bg-white/70 dark:hover:bg-[#1E1B18]'
-                              }`}
-                            >
-                              <Moon className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" strokeWidth={1.5} />
-                              <span>{lang === 'th' ? 'รอบค่ำ' : 'Night'}</span>
-                              <span className="font-mono tabular-nums text-stone-400 dark:text-stone-500">{nightAvail}</span>
-                            </button>
-                          )}
-                        </div>
-                      ) : <div />}
+                      {computedTimelineSlots.length > 0 ? (() => {
+                        const periodItems: TabItem<'all' | 'morning' | 'afternoon' | 'evening' | 'night'>[] = [
+                          {
+                            id: 'all',
+                            label: lang === 'th' ? 'ทั้งหมด' : 'All',
+                            count: availableCount,
+                          },
+                          ...(morningTimelineSlots.length > 0
+                            ? [{
+                                id: 'morning' as const,
+                                label: lang === 'th' ? 'รอบเช้า' : 'Morning',
+                                icon: <Sun className="w-3.5 h-3.5" strokeWidth={1.5} />,
+                                count: morningAvail,
+                              }]
+                            : []),
+                          ...(afternoonTimelineSlots.length > 0
+                            ? [{
+                                id: 'afternoon' as const,
+                                label: lang === 'th' ? 'รอบบ่าย' : 'Afternoon',
+                                icon: <CloudSun className="w-3.5 h-3.5" strokeWidth={1.5} />,
+                                count: afternoonAvail,
+                              }]
+                            : []),
+                          ...(eveningTimelineSlots.length > 0
+                            ? [{
+                                id: 'evening' as const,
+                                label: lang === 'th' ? 'รอบเย็น' : 'Evening',
+                                icon: <Sunset className="w-3.5 h-3.5" strokeWidth={1.5} />,
+                                count: eveningAvail,
+                              }]
+                            : []),
+                          ...(nightTimelineSlots.length > 0
+                            ? [{
+                                id: 'night' as const,
+                                label: lang === 'th' ? 'รอบค่ำ' : 'Night',
+                                icon: <Moon className="w-3.5 h-3.5" strokeWidth={1.5} />,
+                                count: nightAvail,
+                              }]
+                            : []),
+                        ]
+                        return (
+                          <Tabs
+                            ariaLabel={lang === 'th' ? 'เลือกช่วงเวลา' : 'Filter by time period'}
+                            size="sm"
+                            value={timelinePeriodFilter}
+                            onChange={(val) => setTimelinePeriodFilter(val)}
+                            items={periodItems}
+                          />
+                        )
+                      })() : <div />}
 
                       <div className="flex items-center gap-2 text-xs shrink-0">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-[#2DD4BF] rounded-lg border border-teal-700/20 dark:border-teal-400/20 font-medium tabular-nums">
@@ -1665,7 +1680,7 @@ export default function DashboardPage({ params }: PageProps) {
                               </div>
 
                               {/* Slot Grid for this period */}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
                                 {sec.slots.map((slot, i) => {
                                   const isBreak = slot.reason === 'เวลาพักของร้าน (Break)' || slot.reason === 'เวลาพัก'
                                   const isBooked = slot.reason === 'มีลูกค้าจองแล้ว' || slot.reason === 'จองแล้ว'
@@ -1902,6 +1917,7 @@ export default function DashboardPage({ params }: PageProps) {
                     {branches.length > 0 && (
                       <div className="lg:hidden">
                         <CustomDropdown
+                          size="md"
                           value={selectedBranchFilter}
                           onChange={(val) => handleSelectBranch(val)}
                           prefixIcon={<Building2 className="w-4 h-4 text-stone-500" strokeWidth={1.5} />}
@@ -1927,6 +1943,7 @@ export default function DashboardPage({ params }: PageProps) {
 
                     {staffList.length > 0 && (
                       <CustomDropdown
+                        size="md"
                         value={selectedStaffFilter}
                         onChange={(val) => setSelectedStaffFilter(val)}
                         prefixIcon={<Users className="w-4 h-4 text-stone-500" strokeWidth={1.5} />}
@@ -1980,29 +1997,20 @@ export default function DashboardPage({ params }: PageProps) {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1 bg-[#FAF7F2] dark:bg-[#161412] p-1 rounded-xl border border-stone-900/8 dark:border-stone-100/8 overflow-x-auto scrollbar-none">
-                    {[
+                  <Tabs
+                    ariaLabel={lang === 'th' ? 'กรองสถานะการจอง' : 'Filter bookings by status'}
+                    size="sm"
+                    value={statusFilter}
+                    onChange={(val) => setStatusFilter(val)}
+                    className="w-full"
+                    items={[
                       { id: 'all', label: t('all') },
                       { id: 'confirmed', label: t('statusConfirmed') },
                       { id: 'pending_payment', label: t('statusPending') },
                       { id: 'completed', label: t('statusCompleted') },
                       { id: 'cancelled', label: t('statusCancelled') },
-                    ].map((st) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        aria-pressed={statusFilter === st.id}
-                        onClick={() => setStatusFilter(st.id)}
-                        className={`h-7 px-2.5 rounded-lg text-xs font-medium transition-colors shrink-0 cursor-pointer border ${
-                          statusFilter === st.id
-                            ? 'bg-white dark:bg-[#26221E] text-[#C2410C] dark:text-[#FB923C] border-stone-900/8 dark:border-stone-100/8'
-                            : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 border-transparent'
-                        }`}
-                      >
-                        {st.label}
-                      </button>
-                    ))}
-                  </div>
+                    ]}
+                  />
                 </div>
 
                 {/* Compact Booking Rows */}
@@ -2197,14 +2205,14 @@ export default function DashboardPage({ params }: PageProps) {
                     placeholder={t('reasonPlaceholder')}
                     value={blockReason}
                     onChange={(e) => setBlockReason(e.target.value)}
-                    className="w-full h-10 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] focus:outline-none transition-colors"
+                    className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
                   />
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-11 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Lock className="w-4 h-4" strokeWidth={1.5} />
                 <span>{t('saveBlockBtn')}</span>
@@ -2278,6 +2286,7 @@ export default function DashboardPage({ params }: PageProps) {
                   </label>
                   <div className="flex items-center gap-2">
                     <CustomDropdown
+                      size="md"
                       value={selectedStaffFilter}
                       onChange={(val) => setSelectedStaffFilter(val)}
                       prefixIcon={<Users className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />}
@@ -2317,7 +2326,7 @@ export default function DashboardPage({ params }: PageProps) {
                               })
                               setIsStaffModalOpen(true)
                             }}
-                            className="w-10 h-10 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                            className="w-11 h-11 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
                             title="แก้ไขข้อมูลช่างท่านนี้"
                           >
                             <Edit3 className="w-4 h-4" strokeWidth={1.5} />
@@ -2344,7 +2353,7 @@ export default function DashboardPage({ params }: PageProps) {
                     })
                     setIsStaffModalOpen(true)
                   }}
-                  className="h-10 px-4 bg-[#FAF7F2] dark:bg-[#161412] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-800 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-11 px-4 bg-[#FAF7F2] dark:bg-[#161412] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-800 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <UserPlus className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
                   <span>{t('addNewStaffBtn')}</span>
@@ -2356,7 +2365,7 @@ export default function DashboardPage({ params }: PageProps) {
                     setEditingService({ duration_min: 60, price: 500, deposit_amount: 100, is_active: true })
                     setIsServiceModalOpen(true)
                   }}
-                  className="h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="h-11 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" strokeWidth={1.5} />
                   <span>{t('addNewServiceBtn')}</span>
@@ -2898,7 +2907,7 @@ export default function DashboardPage({ params }: PageProps) {
                       placeholder="เช่น สมศักดิ์ แซ่ตั้ง"
                       value={editingStaff.name || ''}
                       onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })}
-                      className="w-full h-10 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
+                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
                     />
                   </div>
                   <div>
@@ -2908,7 +2917,7 @@ export default function DashboardPage({ params }: PageProps) {
                       placeholder="เช่น ช่างเอก, น้องฟ้า"
                       value={editingStaff.nickname || ''}
                       onChange={(e) => setEditingStaff({ ...editingStaff, nickname: e.target.value })}
-                      className="w-full h-10 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
+                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
                     />
                   </div>
                 </div>
@@ -2921,7 +2930,7 @@ export default function DashboardPage({ params }: PageProps) {
                       placeholder="เช่น ช่างอาบน้ำ-ตัดขน, พี่เลี้ยงดูแลน้อง"
                       value={editingStaff.role_title || ''}
                       onChange={(e) => setEditingStaff({ ...editingStaff, role_title: e.target.value })}
-                      className="w-full h-10 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
+                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
                     />
                   </div>
 
@@ -2930,6 +2939,7 @@ export default function DashboardPage({ params }: PageProps) {
                       {t('staffBranch')} <span className="text-rose-500">*</span>
                     </label>
                     <CustomDropdown
+                      size="md"
                       value={editingStaff.branch_id || (branches[0]?.id || '')}
                       onChange={(val) => setEditingStaff({ ...editingStaff, branch_id: val || null })}
                       prefixIcon={<Building2 className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />}
@@ -3088,7 +3098,7 @@ export default function DashboardPage({ params }: PageProps) {
                     placeholder="เช่น อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก"
                     value={editingService.title || ''}
                     onChange={(e) => setEditingService({ ...editingService, title: e.target.value })}
-                    className="w-full h-10 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
+                    className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
                   />
                 </div>
 
@@ -3118,7 +3128,7 @@ export default function DashboardPage({ params }: PageProps) {
                         const val = e.target.value.replace(/\D/g, '')
                         setEditingService({ ...editingService, duration_min: val ? Number(val) : 0 })
                       }}
-                      className="w-full h-10 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
+                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
                     />
                   </div>
 
@@ -3136,7 +3146,7 @@ export default function DashboardPage({ params }: PageProps) {
                         const val = e.target.value.replace(/\D/g, '')
                         setEditingService({ ...editingService, price: val ? Number(val) : 0 })
                       }}
-                      className="w-full h-10 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
+                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
                     />
                   </div>
                 </div>
@@ -3153,7 +3163,7 @@ export default function DashboardPage({ params }: PageProps) {
                       const val = e.target.value.replace(/\D/g, '')
                       setEditingService({ ...editingService, deposit_amount: val ? Number(val) : undefined })
                     }}
-                    className="w-full h-10 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
+                    className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
                   />
                 </div>
               </div>
@@ -3228,6 +3238,7 @@ export default function DashboardPage({ params }: PageProps) {
                       {t('selectBranch')}
                     </label>
                     <CustomDropdown
+                      size="md"
                       value={manualBookingForm.branch_id || ''}
                       onChange={(val) => {
                         setManualBookingForm({
@@ -3261,6 +3272,7 @@ export default function DashboardPage({ params }: PageProps) {
                       {t('selectStaff')}
                     </label>
                     <CustomDropdown
+                      size="md"
                       value={manualBookingForm.staff_id || ''}
                       onChange={(val) => {
                         setManualBookingForm({
@@ -3299,6 +3311,7 @@ export default function DashboardPage({ params }: PageProps) {
                     {t('selectService')} <span className="text-rose-500">*</span>
                   </label>
                   <CustomDropdown
+                    size="md"
                     value={manualBookingForm.service_id || ''}
                     onChange={(svcId) => {
                       const s = services.find((x) => x.id === svcId)
