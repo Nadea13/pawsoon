@@ -16,7 +16,10 @@ import {
   Phone,
   User,
   Scissors,
+  Home,
   CreditCard,
+  Plus,
+  Trash2,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createMerchantAction } from '@/app/actions/merchant'
@@ -25,7 +28,6 @@ import { NavbarControls } from '@/components/NavbarControls'
 import { PawSoonLogo } from '@/components/QFlowLogo'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
 import { TimePicker24h } from '@/components/TimePicker24h'
-import { PRICING_PLANS } from '@/lib/stripe'
 
 const INPUT_BASE =
   'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors duration-150'
@@ -41,10 +43,6 @@ const DURATION_PRESETS = ['30', '60', '90', '120'] as const
 function CreateShopContent() {
   const { t, lang } = useLanguage()
   const searchParams = useSearchParams()
-
-  const rawPlanParam = searchParams.get('plan')
-  const planParam = rawPlanParam === 'free' ? 'basic' : rawPlanParam
-  const validPlan = planParam && PRICING_PLANS[planParam] ? planParam : 'basic'
 
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
   const [loading, setLoading] = useState(false)
@@ -97,6 +95,20 @@ function CreateShopContent() {
     service_duration: '60',
     service_price: '650',
   })
+  const [boardingRooms, setBoardingRooms] = useState([
+    { title: 'ห้องพักมาตรฐาน (Standard)', room_count: '5', price: '350' },
+  ])
+  const [enabledServices, setEnabledServices] = useState<('grooming' | 'boarding')[]>(['grooming'])
+
+  function toggleService(svc: 'grooming' | 'boarding') {
+    setEnabledServices((prev) => {
+      if (prev.includes(svc)) {
+        if (prev.length === 1) return prev // ต้องเลือกอย่างน้อย 1 บริการ
+        return prev.filter((item) => item !== svc)
+      }
+      return [...prev, svc]
+    })
+  }
 
   const lineUidParam = searchParams.get('line_uid')
   const lineNameParam = searchParams.get('line_name')
@@ -183,6 +195,10 @@ function CreateShopContent() {
         setError(lang === 'th' ? 'กรุณาระบุจำนวนเงินมัดจำ' : 'Please enter default deposit amount')
         return
       }
+      if (enabledServices.length === 0) {
+        setError(lang === 'th' ? 'กรุณาเลือกบริการอย่างน้อย 1 ประเภท' : 'Please select at least 1 service')
+        return
+      }
       setCurrentStep(2)
       return
     }
@@ -224,12 +240,20 @@ function CreateShopContent() {
       branch_promptpay_name: showBranchPromptPay ? formData.branch_promptpay_name.trim() || undefined : undefined,
       open_time: `${formData.open_time}:00`,
       close_time: `${formData.close_time}:00`,
-      plan: validPlan,
+      plan: 'free',
       staff_name: formData.staff_name.trim() || undefined,
       staff_role: formData.staff_role.trim() || undefined,
       service_title: formData.service_title.trim() || undefined,
       service_duration: Number(formData.service_duration) || 60,
       service_price: Number(formData.service_price) || 0,
+      enabled_services: enabledServices,
+      boarding_rooms: boardingRooms
+        .map((rm) => ({
+          title: rm.title.trim(),
+          room_count: Number(rm.room_count) || 1,
+          price: Number(rm.price) || 0,
+        }))
+        .filter((rm) => rm.title !== ''),
     })
 
     setLoading(false)
@@ -259,10 +283,21 @@ function CreateShopContent() {
     }
   }
 
+  const hasGrooming = enabledServices.includes('grooming')
+  const hasBoarding = enabledServices.includes('boarding')
+
   const stepTitles = [
-    { num: 1 as const, title: lang === 'th' ? 'ร้านค้า & รับเงิน' : 'Shop & Payment' },
+    { num: 1 as const, title: lang === 'th' ? 'ร้านค้า & บริการ' : 'Shop & Services' },
     { num: 2 as const, title: lang === 'th' ? 'สาขา & เวลา' : 'Branch & Hours' },
-    { num: 3 as const, title: lang === 'th' ? 'ช่าง & บริการแรก' : 'Staff & Service' },
+    {
+      num: 3 as const,
+      title:
+        hasGrooming && hasBoarding
+          ? lang === 'th' ? 'บริการ & ห้องพัก' : 'Services & Rooms'
+          : hasBoarding
+            ? lang === 'th' ? 'ห้องรับฝากแรก' : 'First Room Type'
+            : lang === 'th' ? 'ช่าง & บริการแรก' : 'Staff & Service',
+    },
   ]
 
   return (
@@ -556,6 +591,71 @@ function CreateShopContent() {
                             className={`${INPUT_BASE} pl-10 pr-3.5`}
                           />
                         </div>
+                      </div>
+
+                      {/* Enabled Services Selection */}
+                      <div>
+                        <span className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-2">
+                          {lang === 'th' ? 'บริการที่เปิดให้จอง' : 'Services Offered'} <span className="text-rose-600 dark:text-rose-400">*</span>
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {[
+                            {
+                              id: 'grooming' as const,
+                              icon: Scissors,
+                              title: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
+                              desc: lang === 'th' ? 'จองคิวเป็นรอบเวลาตามช่าง' : 'Time-slot appointments with groomers',
+                            },
+                            {
+                              id: 'boarding' as const,
+                              icon: Home,
+                              title: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Pet Boarding',
+                              desc: lang === 'th' ? 'ค้างคืนหรือ Daycare ตามจำนวนห้อง' : 'Overnight & daycare by room count',
+                            },
+                          ].map((opt) => {
+                            const selected = enabledServices.includes(opt.id)
+                            const Icon = opt.icon
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => toggleService(opt.id)}
+                                className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-3 ${
+                                  selected
+                                    ? 'bg-[#C2410C]/8 dark:bg-[#FB923C]/10 border-[#C2410C] dark:border-[#FB923C]'
+                                    : 'bg-[#FAF7F2]/70 dark:bg-[#161412] border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 dark:hover:border-stone-100/25'
+                                }`}
+                              >
+                                <div
+                                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                                    selected
+                                      ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white'
+                                      : 'bg-white dark:bg-[#1E1B18] text-stone-500 border border-stone-900/10 dark:border-stone-100/10'
+                                  }`}
+                                >
+                                  <Icon className="w-4 h-4" strokeWidth={1.75} />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                                      {opt.title}
+                                    </span>
+                                    {selected && (
+                                      <Check className="w-4 h-4 text-[#C2410C] dark:text-[#FB923C] shrink-0" strokeWidth={2.2} />
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{opt.desc}</p>
+                                </div>
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
+                          {lang === 'th'
+                            ? 'เลือกได้ทั้ง 2 บริการ ระบบจะแสดงแท็บสลับในหน้า Dashboard ให้อัตโนมัติ (ปรับเปลี่ยนภายหลังได้)'
+                            : 'Select one or both services; you can change this anytime in Settings'}
+                        </p>
                       </div>
 
                       {/* Custom Slug / URL */}
@@ -917,7 +1017,7 @@ function CreateShopContent() {
                     </motion.div>
                   )}
 
-                  {/* STEP 3: STAFF & FIRST PET-CARE SERVICE */}
+                  {/* STEP 3: STAFF & FIRST SERVICE / BOARDING ROOM */}
                   {currentStep === 3 && (
                     <motion.div
                       key="step3"
@@ -927,150 +1027,297 @@ function CreateShopContent() {
                       transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                       className="space-y-5"
                     >
-                      {/* Staff Group */}
-                      <div className="rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-4 sm:p-5 space-y-4">
-                        <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200">
-                          <User className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
-                          <h2 className="text-sm font-semibold font-heading">
-                            {lang === 'th' ? 'ช่างกรูมมิ่งหรือพี่เลี้ยงคนแรก' : 'First Groomer or Pet Sitter'}
-                          </h2>
-                        </div>
+                      {hasGrooming && (
+                        <>
+                          {/* Staff Group */}
+                          <div className="rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-4 sm:p-5 space-y-4">
+                            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200">
+                              <User className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                              <h2 className="text-sm font-semibold font-heading">
+                                {lang === 'th' ? 'ช่างกรูมมิ่งหรือพี่เลี้ยงคนแรก' : 'First Groomer or Pet Sitter'}
+                              </h2>
+                            </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label htmlFor="staff-name" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                              {lang === 'th' ? 'ชื่อช่าง / พี่เลี้ยง' : 'Staff Name'}
-                            </label>
-                            <input
-                              id="staff-name"
-                              type="text"
-                              placeholder={lang === 'th' ? 'เช่น ช่างมิ้นท์, พี่เลี้ยงบีม' : 'e.g. Groomer Mint'}
-                              value={formData.staff_name}
-                              onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
-                              className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
-                            />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div>
+                                <label htmlFor="staff-name" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                                  {lang === 'th' ? 'ชื่อช่าง / พี่เลี้ยง' : 'Staff Name'}
+                                </label>
+                                <input
+                                  id="staff-name"
+                                  type="text"
+                                  placeholder={lang === 'th' ? 'เช่น ช่างมิ้นท์, พี่เลี้ยงบีม' : 'e.g. Groomer Mint'}
+                                  value={formData.staff_name}
+                                  onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
+                                  className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
+                                />
+                              </div>
+                              <div>
+                                <label htmlFor="staff-role" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                                  {lang === 'th' ? 'ตำแหน่ง / ความเชี่ยวชาญ' : 'Role / Specialty'}
+                                </label>
+                                <input
+                                  id="staff-role"
+                                  type="text"
+                                  placeholder={lang === 'th' ? 'เช่น ช่างอาบน้ำ-ตัดขน, พี่เลี้ยงแมว' : 'e.g. Senior Pet Groomer'}
+                                  value={formData.staff_role}
+                                  onChange={(e) => setFormData({ ...formData, staff_role: e.target.value })}
+                                  className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
+                                />
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <label htmlFor="staff-role" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                              {lang === 'th' ? 'ตำแหน่ง / ความเชี่ยวชาญ' : 'Role / Specialty'}
-                            </label>
-                            <input
-                              id="staff-role"
-                              type="text"
-                              placeholder={lang === 'th' ? 'เช่น ช่างอาบน้ำ-ตัดขน, พี่เลี้ยงแมว' : 'e.g. Senior Pet Groomer'}
-                              value={formData.staff_role}
-                              onChange={(e) => setFormData({ ...formData, staff_role: e.target.value })}
-                              className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
-                            />
-                          </div>
-                        </div>
-                      </div>
 
-                      {/* Service Group */}
-                      <div className="rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-4 sm:p-5 space-y-4">
-                        <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200">
-                          <Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
-                          <h2 className="text-sm font-semibold font-heading">
-                            {lang === 'th' ? 'บริการหรือห้องรับฝากรายการแรก' : 'First Grooming Service or Boarding Room'}
-                          </h2>
-                        </div>
+                          {/* Grooming Service Group */}
+                          <div className="rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-4 sm:p-5 space-y-4">
+                            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200">
+                              <Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                              <h2 className="text-sm font-semibold font-heading">
+                                {lang === 'th' ? 'บริการอาบน้ำ - ตัดขนรายการแรก' : 'First Grooming Service'}
+                              </h2>
+                            </div>
 
-                        <div>
-                          <label htmlFor="service-title" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                            {lang === 'th' ? 'ชื่อบริการ / ห้องพัก' : 'Service or Suite Title'}
-                          </label>
-                          <input
-                            id="service-title"
-                            type="text"
-                            placeholder={lang === 'th' ? 'เช่น อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก, ห้อง VIP Cat Condo' : 'e.g. Small Dog Bath & Groom'}
-                            value={formData.service_title}
-                            onChange={(e) => setFormData({ ...formData, service_title: e.target.value })}
-                            className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                          <div>
-                            <label
-                              htmlFor="service-duration"
-                              className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5 whitespace-nowrap"
-                            >
-                              {lang === 'th' ? 'ระยะเวลาต่อรอบ' : 'Duration'}
-                            </label>
-                            <div className="relative">
+                            <div>
+                              <label htmlFor="service-title" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                                {lang === 'th' ? 'ชื่อบริการ' : 'Service Title'}
+                              </label>
                               <input
-                                id="service-duration"
+                                id="service-title"
                                 type="text"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                placeholder="60"
-                                value={formData.service_duration}
-                                onChange={(e) =>
-                                  setFormData({
-                                    ...formData,
-                                    service_duration: e.target.value.replace(/\D/g, ''),
-                                  })
-                                }
-                                className={`${INPUT_BASE} pl-3.5 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                                placeholder={lang === 'th' ? 'เช่น อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก' : 'e.g. Small Dog Bath & Groom'}
+                                value={formData.service_title}
+                                onChange={(e) => setFormData({ ...formData, service_title: e.target.value })}
+                                className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
                               />
-                              <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                                {lang === 'th' ? 'นาที' : 'mins'}
-                              </span>
                             </div>
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                              {DURATION_PRESETS.map((mins) => {
-                                const active = formData.service_duration === mins
-                                return (
-                                  <button
-                                    key={mins}
-                                    type="button"
-                                    onClick={() => setFormData({ ...formData, service_duration: mins })}
-                                    className={`h-7 px-2.5 rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${
-                                      active
-                                        ? 'bg-[#C2410C] text-white font-medium'
-                                        : 'bg-white dark:bg-[#1E1B18] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/10 dark:border-stone-100/10'
-                                    }`}
-                                  >
-                                    {mins} {lang === 'th' ? 'น.' : 'm'}
-                                  </button>
-                                )
-                              })}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                              <div>
+                                <label
+                                  htmlFor="service-duration"
+                                  className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5 whitespace-nowrap"
+                                >
+                                  {lang === 'th' ? 'ระยะเวลาต่อรอบ' : 'Duration'}
+                                </label>
+                                <div className="relative">
+                                  <input
+                                    id="service-duration"
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    placeholder="60"
+                                    value={formData.service_duration}
+                                    onChange={(e) =>
+                                      setFormData({
+                                        ...formData,
+                                        service_duration: e.target.value.replace(/\D/g, ''),
+                                      })
+                                    }
+                                    className={`${INPUT_BASE} pl-3.5 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                                  />
+                                  <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                                    {lang === 'th' ? 'นาที' : 'mins'}
+                                  </span>
+                                </div>
+                                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                  {DURATION_PRESETS.map((mins) => {
+                                    const active = formData.service_duration === mins
+                                    return (
+                                      <button
+                                        key={mins}
+                                        type="button"
+                                        onClick={() => setFormData({ ...formData, service_duration: mins })}
+                                        className={`h-7 px-2.5 rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${
+                                          active
+                                            ? 'bg-[#C2410C] text-white font-medium'
+                                            : 'bg-white dark:bg-[#1E1B18] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/10 dark:border-stone-100/10'
+                                        }`}
+                                      >
+                                        {mins} {lang === 'th' ? 'น.' : 'm'}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+
+                              <div>
+                                <label
+                                  htmlFor="service-price"
+                                  className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5 whitespace-nowrap"
+                                >
+                                  {lang === 'th' ? 'ราคาบริการ' : 'Service Price'}
+                                </label>
+                                <div className="relative">
+                                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
+                                    ฿
+                                  </span>
+                                  <input
+                                    id="service-price"
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    placeholder="650"
+                                    value={formData.service_price}
+                                    onChange={(e) =>
+                                      setFormData({
+                                        ...formData,
+                                        service_price: e.target.value.replace(/\D/g, ''),
+                                      })
+                                    }
+                                    className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                                  />
+                                  <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                                    {lang === 'th' ? 'บาท' : 'THB'}
+                                  </span>
+                                </div>
+                              </div>
                             </div>
+                          </div>
+                        </>
+                      )}
+
+                      {hasBoarding && (
+                        <div className="rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-4 sm:p-5 space-y-4">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2 text-stone-800 dark:text-stone-200">
+                              <Home className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                              <h2 className="text-sm font-semibold font-heading">
+                                {lang === 'th' ? 'ประเภทห้องรับฝาก' : 'Boarding Room Types'}
+                              </h2>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setBoardingRooms((prev) => [
+                                  ...prev,
+                                  { title: '', room_count: '2', price: '500' },
+                                ])
+                              }
+                              className="h-8 px-3 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 hover:border-[#C2410C] dark:hover:border-[#FB923C] text-xs font-medium text-stone-700 dark:text-stone-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                            >
+                              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              <span>{lang === 'th' ? 'เพิ่มประเภทห้อง' : 'Add Room Type'}</span>
+                            </button>
                           </div>
 
-                          <div>
-                            <label
-                              htmlFor="service-price"
-                              className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5 whitespace-nowrap"
-                            >
-                              {lang === 'th' ? 'ราคาบริการ' : 'Service Price'}
-                            </label>
-                            <div className="relative">
-                              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
-                                ฿
-                              </span>
-                              <input
-                                id="service-price"
-                                type="text"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                placeholder="650"
-                                value={formData.service_price}
-                                onChange={(e) =>
-                                  setFormData({
-                                    ...formData,
-                                    service_price: e.target.value.replace(/\D/g, ''),
-                                  })
-                                }
-                                className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
-                              />
-                              <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                                {lang === 'th' ? 'บาท' : 'THB'}
-                              </span>
-                            </div>
+                          <div className="space-y-4">
+                            {boardingRooms.map((room, idx) => (
+                              <div
+                                key={idx}
+                                className={`space-y-4 ${
+                                  idx > 0
+                                    ? 'pt-4 border-t border-stone-900/10 dark:border-stone-100/10'
+                                    : ''
+                                }`}
+                              >
+                                <div className="flex items-end gap-2">
+                                  <div className="flex-1 min-w-0">
+                                    <label
+                                      htmlFor={`boarding-room-title-${idx}`}
+                                      className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
+                                    >
+                                      {lang === 'th' ? `ชื่อประเภทห้อง${boardingRooms.length > 1 ? ` #${idx + 1}` : ''}` : `Room Type Name${boardingRooms.length > 1 ? ` #${idx + 1}` : ''}`}
+                                    </label>
+                                    <input
+                                      id={`boarding-room-title-${idx}`}
+                                      type="text"
+                                      placeholder={lang === 'th' ? 'เช่น ห้องพักมาตรฐาน (Standard), VIP Cat Condo' : 'e.g. Standard Suite, VIP Cat Condo'}
+                                      value={room.title}
+                                      onChange={(e) =>
+                                        setBoardingRooms((prev) =>
+                                          prev.map((item, i) =>
+                                            i === idx ? { ...item, title: e.target.value } : item
+                                          )
+                                        )
+                                      }
+                                      className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
+                                    />
+                                  </div>
+                                  {boardingRooms.length > 1 && (
+                                    <button
+                                      type="button"
+                                      aria-label={lang === 'th' ? 'ลบประเภทห้องนี้' : 'Remove room type'}
+                                      onClick={() =>
+                                        setBoardingRooms((prev) => prev.filter((_, i) => i !== idx))
+                                      }
+                                      className="w-11 h-11 rounded-xl border border-stone-900/12 dark:border-stone-100/12 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-200 dark:hover:border-rose-800/60 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                    >
+                                      <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                                  <div>
+                                    <label
+                                      htmlFor={`boarding-room-count-${idx}`}
+                                      className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
+                                    >
+                                      {lang === 'th' ? 'จำนวนห้อง' : 'Room Count'}
+                                    </label>
+                                    <div className="relative">
+                                      <input
+                                        id={`boarding-room-count-${idx}`}
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        placeholder="5"
+                                        value={room.room_count}
+                                        onChange={(e) => {
+                                          const val = e.target.value.replace(/\D/g, '')
+                                          setBoardingRooms((prev) =>
+                                            prev.map((item, i) =>
+                                              i === idx ? { ...item, room_count: val } : item
+                                            )
+                                          )
+                                        }}
+                                        className={`${INPUT_BASE} pl-3.5 pr-12 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                                      />
+                                      <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                                        {lang === 'th' ? 'ห้อง' : 'rooms'}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div>
+                                    <label
+                                      htmlFor={`boarding-room-price-${idx}`}
+                                      className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
+                                    >
+                                      {lang === 'th' ? 'ราคาต่อคืน / วัน (Daycare)' : 'Price per Night / Day'}
+                                    </label>
+                                    <div className="relative">
+                                      <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
+                                        ฿
+                                      </span>
+                                      <input
+                                        id={`boarding-room-price-${idx}`}
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        placeholder="350"
+                                        value={room.price}
+                                        onChange={(e) => {
+                                          const val = e.target.value.replace(/\D/g, '')
+                                          setBoardingRooms((prev) =>
+                                            prev.map((item, i) =>
+                                              i === idx ? { ...item, price: val } : item
+                                            )
+                                          )
+                                        }}
+                                        className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                                      />
+                                      <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                                        {lang === 'th' ? 'บาท' : 'THB'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
                           </div>
                         </div>
-                      </div>
+                      )}
 
                       <div className="grid grid-cols-2 gap-3 pt-2">
                         <button

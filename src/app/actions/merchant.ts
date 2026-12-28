@@ -24,6 +24,11 @@ interface CreateMerchantInput {
   service_title?: string
   service_duration?: number
   service_price?: number
+  enabled_services?: ('grooming' | 'boarding')[]
+  boarding_room_title?: string
+  boarding_room_count?: number
+  boarding_room_price?: number
+  boarding_rooms?: { title: string; room_count: number; price: number }[]
 }
 
 export async function createMerchantAction(input: CreateMerchantInput) {

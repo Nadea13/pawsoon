@@ -27,6 +27,12 @@ export async function createManualBookingAction(input: {
   customerPhone?: string
   customerLineId?: string
   notes?: string
+  bookingType?: 'grooming' | 'boarding'
+  checkInDate?: string
+  checkOutDate?: string
+  petName?: string
+  petType?: string
+  petSize?: string
   depositAmount: number
   status: BookingStatus
 }) {
@@ -42,6 +48,7 @@ export async function createManualBookingAction(input: {
 export async function createBlockedSlotAction(input: {
   merchantId: string
   merchantSlug: string
+  serviceId?: string
   startTime: string
   endTime: string
   reason?: string
@@ -70,6 +77,8 @@ export async function saveServiceAction(input: {
   merchantSlug: string
   title: string
   description?: string
+  service_type?: 'grooming' | 'boarding'
+  room_count?: number
   duration_min: number
   price: number
   deposit_amount?: number
@@ -125,6 +134,7 @@ export async function updateMerchantSettingsAction(input: {
   break_end_time?: string | null
   closed_days?: number[]
   slot_interval_min: number
+  enabled_services?: ('grooming' | 'boarding')[]
   line_notify_token?: string
 }) {
   return apiFetch<{ success: boolean; error?: string }>(

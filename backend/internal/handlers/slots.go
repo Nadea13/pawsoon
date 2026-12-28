@@ -73,3 +73,27 @@ func (s *Server) GetAvailableSlots(w http.ResponseWriter, r *http.Request) {
 		"branch":   branch,
 	})
 }
+
+func (s *Server) GetBoardingAvailability(w http.ResponseWriter, r *http.Request) {
+	slug := chi.URLParam(r, "slug")
+	checkIn := strings.TrimSpace(r.URL.Query().Get("checkIn"))
+	checkOut := strings.TrimSpace(r.URL.Query().Get("checkOut"))
+	if slug == "" || checkIn == "" || checkOut == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "กรุณาระบุวันที่เช็คอินและเช็คเอาท์"})
+		return
+	}
+	shop, err := s.Repo.GetShopBySlug(r.Context(), slug)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]any{"success": false, "error": "ไม่พบร้านค้านี้"})
+		return
+	}
+	rooms, err := s.Repo.GetBoardingAvailability(r.Context(), shop.ID, checkIn, checkOut)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"success": true,
+		"rooms":   rooms,
+	})
+}

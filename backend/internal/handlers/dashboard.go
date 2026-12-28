@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"qflow/backend/internal/db"
+	"qflow/backend/internal/services"
 )
 
 func (s *Server) GetDashboardOverview(w http.ResponseWriter, r *http.Request) {
@@ -85,6 +86,12 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 		CustomerPhone  string  `json:"customerPhone"`
 		CustomerLineID *string `json:"customerLineId"`
 		Notes          string  `json:"notes"`
+		BookingType    string  `json:"bookingType"`
+		CheckInDate    *string `json:"checkInDate"`
+		CheckOutDate   *string `json:"checkOutDate"`
+		PetName        *string `json:"petName"`
+		PetType        *string `json:"petType"`
+		PetSize        *string `json:"petSize"`
 		DepositAmount  float64 `json:"depositAmount"`
 		Status         string  `json:"status"`
 	}
@@ -93,11 +100,50 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	startTime, err1 := time.Parse(time.RFC3339, req.StartTime)
-	endTime, err2 := time.Parse(time.RFC3339, req.EndTime)
-	if err1 != nil || err2 != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid startTime or endTime"})
-		return
+	bookingType := "grooming"
+	if strings.ToLower(strings.TrimSpace(req.BookingType)) == "boarding" {
+		bookingType = "boarding"
+	}
+	var startTime, endTime time.Time
+	var checkInPtr, checkOutPtr *string
+	nights := 1
+	var totalPrice float64
+	if svc, err := s.Repo.GetServiceByID(r.Context(), req.ServiceID, shop.ID); err == nil {
+		totalPrice = svc.Price
+		if svc.ServiceType == "boarding" {
+			bookingType = "boarding"
+		}
+	}
+
+	if bookingType == "boarding" && req.CheckInDate != nil && req.CheckOutDate != nil && strings.TrimSpace(*req.CheckInDate) != "" && strings.TrimSpace(*req.CheckOutDate) != "" {
+		cIn := strings.TrimSpace(*req.CheckInDate)
+		cOut := strings.TrimSpace(*req.CheckOutDate)
+		n, err := services.ComputeBoardingNights(cIn, cOut)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": err.Error()})
+			return
+		}
+		nights = n
+		totalPrice = totalPrice * float64(nights)
+		checkInPtr = &cIn
+		checkOutPtr = &cOut
+		openT := shortTimeOrDefault(shop.OpenTime, "10:00")
+		closeT := shortTimeOrDefault(shop.CloseTime, "20:00")
+		var err1, err2 error
+		startTime, err1 = time.Parse(time.RFC3339, cIn+"T"+openT+":00+07:00")
+		endTime, err2 = time.Parse(time.RFC3339, cOut+"T"+closeT+":00+07:00")
+		if err1 != nil || err2 != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid check-in or check-out date"})
+			return
+		}
+	} else {
+		var err1, err2 error
+		startTime, err1 = time.Parse(time.RFC3339, req.StartTime)
+		endTime, err2 = time.Parse(time.RFC3339, req.EndTime)
+		if err1 != nil || err2 != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid startTime or endTime"})
+			return
+		}
 	}
 
 	phone := strings.TrimSpace(req.CustomerPhone)
@@ -113,11 +159,6 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 		status = "confirmed"
 	}
 
-	var totalPrice float64
-	if svc, err := s.Repo.GetServiceByID(r.Context(), req.ServiceID, shop.ID); err == nil {
-		totalPrice = svc.Price
-	}
-
 	booking, err := s.Repo.CreateManualBooking(r.Context(), db.CreateBookingParams{
 		ShopID:         shop.ID,
 		ServiceID:      req.ServiceID,
@@ -127,6 +168,13 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 		CustomerPhone:  phone,
 		CustomerLineID: req.CustomerLineID,
 		CustomerNotes:  &notes,
+		BookingType:    bookingType,
+		CheckInDate:    checkInPtr,
+		CheckOutDate:   checkOutPtr,
+		Nights:         nights,
+		PetName:        trimOptional(req.PetName),
+		PetType:        trimOptional(req.PetType),
+		PetSize:        trimOptional(req.PetSize),
 		StartTime:      startTime,
 		EndTime:        endTime,
 		TotalPrice:     totalPrice,
@@ -151,9 +199,10 @@ func (s *Server) CreateBlockedSlot(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		StartTime string `json:"startTime"`
-		EndTime   string `json:"endTime"`
-		Reason    string `json:"reason"`
+		ServiceID *string `json:"serviceId"`
+		StartTime string  `json:"startTime"`
+		EndTime   string  `json:"endTime"`
+		Reason    string  `json:"reason"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid JSON"})
@@ -171,7 +220,7 @@ func (s *Server) CreateBlockedSlot(w http.ResponseWriter, r *http.Request) {
 		reason = "แอดมินปิดรับคิว"
 	}
 
-	slot, err := s.Repo.CreateBlockedSlot(r.Context(), shop.ID, startTime, endTime, reason)
+	slot, err := s.Repo.CreateBlockedSlot(r.Context(), shop.ID, trimOptional(req.ServiceID), startTime, endTime, reason)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": err.Error()})
 		return
@@ -211,6 +260,8 @@ func (s *Server) SaveService(w http.ResponseWriter, r *http.Request) {
 		ID            *string  `json:"id"`
 		Title         string   `json:"title"`
 		Description   *string  `json:"description"`
+		ServiceType   string   `json:"service_type"`
+		RoomCount     int      `json:"room_count"`
 		DurationMin   int      `json:"duration_min"`
 		Price         float64  `json:"price"`
 		DepositAmount *float64 `json:"deposit_amount"`
@@ -220,8 +271,18 @@ func (s *Server) SaveService(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid JSON"})
 		return
 	}
+	svcType := strings.ToLower(strings.TrimSpace(req.ServiceType))
+	if svcType != "boarding" {
+		svcType = "grooming"
+	}
+	roomCount := req.RoomCount
+	if roomCount <= 0 {
+		roomCount = 1
+	}
 	dur := req.DurationMin
-	if dur <= 0 {
+	if svcType == "boarding" {
+		dur = 1440
+	} else if dur <= 0 {
 		dur = 60
 	}
 	isActive := true
@@ -234,7 +295,7 @@ func (s *Server) SaveService(w http.ResponseWriter, r *http.Request) {
 		descPtr = &v
 	}
 
-	if err := s.Repo.SaveService(r.Context(), req.ID, shop.ID, strings.TrimSpace(req.Title), descPtr, dur, req.Price, req.DepositAmount, isActive); err != nil {
+	if err := s.Repo.SaveService(r.Context(), req.ID, shop.ID, strings.TrimSpace(req.Title), descPtr, svcType, roomCount, dur, req.Price, req.DepositAmount, isActive); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": err.Error()})
 		return
 	}
@@ -311,10 +372,17 @@ func (s *Server) UpdateShopSettings(w http.ResponseWriter, r *http.Request) {
 		BreakEndTime    *string  `json:"break_end_time"`
 		ClosedDays      []int    `json:"closed_days"`
 		SlotIntervalMin int      `json:"slot_interval_min"`
+		EnabledServices []string `json:"enabled_services"`
 		LineNotifyToken *string  `json:"line_notify_token"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid JSON"})
+		return
+	}
+
+	enabledServices := normalizeEnabledServices(req.EnabledServices)
+	if len(req.EnabledServices) > 0 && len(enabledServices) == 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "กรุณาเลือกเปิดบริการอย่างน้อย 1 บริการ"})
 		return
 	}
 
@@ -350,6 +418,7 @@ func (s *Server) UpdateShopSettings(w http.ResponseWriter, r *http.Request) {
 		BreakEndTime:    bEnd,
 		ClosedDays:      req.ClosedDays,
 		SlotIntervalMin: interval,
+		EnabledServices: enabledServices,
 		LineNotifyToken: req.LineNotifyToken,
 	}); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": err.Error()})

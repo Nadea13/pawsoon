@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState, useCallback, use } from 'react'
+import { useEffect, useState, useCallback, use, Suspense } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Clock,
   ChevronRight,
@@ -17,6 +17,8 @@ import {
   Building2,
   Users,
   Sparkles,
+  Scissors,
+  Home,
   Search,
   X,
   Ticket,
@@ -33,17 +35,21 @@ import { QFlowLogo } from '@/components/QFlowLogo'
 import { BookingCalendar } from '@/components/BookingCalendar'
 import { SegmentedTimeSlotPicker } from '@/components/SegmentedTimeSlotPicker'
 import { TurnstileWidget } from '@/components/TurnstileWidget'
+import { Tabs } from '@/components/Tabs'
+import { BoardingBookingFlow } from '@/components/BoardingBookingFlow'
 import { formatBangkokDate, formatBangkokDateTime } from '@/lib/date-utils'
-import type { Merchant, Service, TimeSlotOption, Branch, Staff, Booking } from '@/types/database'
+import type { Merchant, Service, ServiceMode, TimeSlotOption, Branch, Staff, Booking } from '@/types/database'
 
 interface PageProps {
   params: Promise<{ slug: string }>
 }
 
-export default function BookingPage({ params }: PageProps) {
+function BookingPageContent({ params }: PageProps) {
   const resolvedParams = use(params)
   const slug = resolvedParams.slug
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const serviceParam = searchParams.get('service')
   const { t, lang } = useLanguage()
 
   const [merchant, setMerchant] = useState<Merchant | null>(null)
@@ -146,7 +152,7 @@ export default function BookingPage({ params }: PageProps) {
     setBranches(loadedBranches)
     setSelectedBranch((prev) => prev || loadedBranches[0] || null)
     setStaffList(res.staff || [])
-    setServices(res.services || [])
+    setServices((res.services || []).filter((s) => s.service_type !== 'boarding'))
     setLoadingShop(false)
   }, [slug])
 
@@ -617,6 +623,61 @@ export default function BookingPage({ params }: PageProps) {
           </div>
         )}
 
+        {/* Dual-Service Switcher (only shown when shop enables both services) */}
+        {(() => {
+          const enabled: ServiceMode[] =
+            Array.isArray(merchant.enabled_services) && merchant.enabled_services.length > 0
+              ? merchant.enabled_services
+              : ['grooming']
+          const hasBoth = enabled.includes('grooming') && enabled.includes('boarding')
+          const activeMode: ServiceMode =
+            serviceParam === 'boarding' && enabled.includes('boarding')
+              ? 'boarding'
+              : serviceParam === 'grooming' && enabled.includes('grooming')
+                ? 'grooming'
+                : enabled[0]
+
+          const switchMode = (mode: ServiceMode) => {
+            const p = new URLSearchParams(searchParams.toString())
+            p.set('service', mode)
+            router.replace(`/${slug}/book?${p.toString()}`, { scroll: false })
+          }
+
+          return (
+            <>
+              {hasBoth && (
+                <Tabs<ServiceMode>
+                  ariaLabel={lang === 'th' ? 'เลือกประเภทบริการ' : 'Select service type'}
+                  size="sm"
+                  className="w-full"
+                  value={activeMode}
+                  onChange={switchMode}
+                  items={[
+                    {
+                      id: 'grooming',
+                      label: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
+                      icon: <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />,
+                    },
+                    {
+                      id: 'boarding',
+                      label: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Pet Boarding',
+                      icon: <Home className="w-3.5 h-3.5" strokeWidth={1.75} />,
+                    },
+                  ]}
+                />
+              )}
+
+              {activeMode === 'boarding' ? (
+                <BoardingBookingFlow
+                  slug={slug}
+                  merchant={merchant}
+                  lang={lang}
+                  defaultCustomerName={customerName}
+                  defaultCustomerPhone={customerPhone}
+                  defaultCustomerLineId={customerLineId}
+                />
+              ) : (
+                <>
         {/* Progress Bar & Step Subtitle */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold">
@@ -1113,6 +1174,11 @@ export default function BookingPage({ params }: PageProps) {
             )}
           </AnimatePresence>
         </main>
+                </>
+              )}
+            </>
+          )
+        })()}
 
         {/* Powered by PawSoon & Legal Links Footer */}
         <div className="flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-stone-400 dark:text-stone-500 pt-1">
@@ -1131,5 +1197,19 @@ export default function BookingPage({ params }: PageProps) {
         </motion.div>
       </div>
     </div>
+  )
+}
+
+export default function BookingPage({ params }: PageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
+          <QFlowLogo variant="monogram" size="lg" />
+        </div>
+      }
+    >
+      <BookingPageContent params={params} />
+    </Suspense>
   )
 }
