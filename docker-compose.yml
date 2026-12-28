@@ -1,23 +1,25 @@
-name: pawstay
+name: pawsoon
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: pawstay-postgres
+    container_name: pawsoon-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: pawstay
-      POSTGRES_PASSWORD: pawstay_dev_password
-      POSTGRES_DB: pawstay
+      POSTGRES_USER: pawsoon
+      POSTGRES_PASSWORD: pawsoon_dev_password
+      POSTGRES_DB: pawsoon
       TZ: UTC
     ports:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
-      - pawstay_pg_data:/var/lib/postgresql/data
+      - pawsoon_pg_data:/var/lib/postgresql/data
       - ./backend/migrations/000001_init_schema.up.sql:/docker-entrypoint-initdb.d/01_init_schema.sql:ro
       - ./backend/migrations/000002_realtime_triggers.up.sql:/docker-entrypoint-initdb.d/02_realtime_triggers.sql:ro
+      - ./backend/migrations/000003_boarding_support.up.sql:/docker-entrypoint-initdb.d/03_boarding_support.up.sql:ro
+      - ./backend/migrations/000004_hybrid_billing_credits.up.sql:/docker-entrypoint-initdb.d/04_hybrid_billing_credits.up.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pawstay -d pawstay"]
+      test: ["CMD-SHELL", "pg_isready -U pawsoon -d pawsoon"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -26,7 +28,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: pawstay-backend
+    container_name: pawsoon-backend
     restart: unless-stopped
     depends_on:
       postgres:
@@ -39,13 +41,13 @@ services:
       ENV: development
       FRONTEND_URL: http://localhost:3000
       SITE_URL: http://localhost:3000
-      DATABASE_URL: postgres://pawstay:pawstay_dev_password@postgres:5432/pawstay?sslmode=disable
-      DATABASE_DIRECT_URL: postgres://pawstay:pawstay_dev_password@postgres:5432/pawstay?sslmode=disable
-      JWT_SECRET: pawstay-local-dev-secret-change-in-production-32chars
+      DATABASE_URL: postgres://pawsoon:pawsoon_dev_password@postgres:5432/pawsoon?sslmode=disable
+      DATABASE_DIRECT_URL: postgres://pawsoon:pawsoon_dev_password@postgres:5432/pawsoon?sslmode=disable
+      JWT_SECRET: pawsoon-local-dev-secret-change-in-production-32chars
       COOKIE_SAMESITE: lax
       COOKIE_SECURE: "false"
     ports:
       - "8080:8080"
 
 volumes:
-  pawstay_pg_data:
+  pawsoon_pg_data:
