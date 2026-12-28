@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { motion } from 'framer-motion'
+import { toast } from 'sonner'
 import { apiFetch, resolveMediaUrl } from '@/lib/api-client'
 import { useRealtimeEvents } from '@/hooks/useRealtimeEvents'
 import { generatePromptPayQR } from '@/lib/promptpay'
@@ -229,6 +230,13 @@ export default function BookingDetailPage({ params }: PageProps) {
 
     if (!res.success) {
       setVerifyError(res.error || t('errorOccurred'))
+      return
+    }
+
+    if (res.manualReview) {
+      setVerifyError(null)
+      setBooking((prev) => (prev ? { ...prev, status: 'pending_payment' } : null))
+      toast.success(res.message || 'ส่งสลิปเรียบร้อยแล้ว รอทางร้านตรวจสอบและยืนยันคิว')
       return
     }
 

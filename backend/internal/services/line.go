@@ -18,15 +18,65 @@ import (
 )
 
 type LineService struct {
-	cfg    config.Config
-	client *http.Client
+	cfg            config.Config
+	client         *http.Client
+	verifyEndpoint string
 }
 
 func NewLineService(cfg config.Config) *LineService {
 	return &LineService{
-		cfg:    cfg,
-		client: &http.Client{Timeout: 8 * time.Second},
+		cfg:            cfg,
+		client:         &http.Client{Timeout: 8 * time.Second},
+		verifyEndpoint: "https://api.line.me/oauth2/v2.1/verify",
 	}
+}
+
+// VerifyIDToken validates a LIFF/LINE Login ID token with LINE OAuth2 verify API and returns its subject (userId).
+func (l *LineService) VerifyIDToken(ctx context.Context, idToken string) (string, error) {
+	token := strings.TrimSpace(idToken)
+	if token == "" {
+		return "", fmt.Errorf("missing id token")
+	}
+	clientID := strings.TrimSpace(l.cfg.LineLoginChannelID)
+	if clientID == "" {
+		return "", fmt.Errorf("LINE_LOGIN_CHANNEL_ID not configured")
+	}
+	endpoint := l.verifyEndpoint
+	if endpoint == "" {
+		endpoint = "https://api.line.me/oauth2/v2.1/verify"
+	}
+
+	form := url.Values{}
+	form.Set("id_token", token)
+	form.Set("client_id", clientID)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	resp, err := l.client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("line id token verification failed with status %d", resp.StatusCode)
+	}
+
+	var parsed struct {
+		Sub string `json:"sub"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return "", err
+	}
+	sub := strings.TrimSpace(parsed.Sub)
+	if sub == "" {
+		return "", fmt.Errorf("verified line id token missing sub")
+	}
+	return sub, nil
 }
 
 func (l *LineService) VerifySignature(body []byte, signature string) bool {
@@ -113,8 +163,8 @@ func (l *LineService) SendBookingNotification(ctx context.Context, booking model
 		if booking.SlipTransRef != nil && *booking.SlipTransRef != "" {
 			ref = *booking.SlipTransRef
 		}
-		msg := fmt.Sprintf("🎉 [PawSoon] มีคิวจองสัตว์เลี้ยงใหม่ & ยืนยันสลิปแล้ว!\n----------------------------------\n🏢 ร้าน: %s\n🔖 รหัสคิว: #%s\n🐾 บริการ: %s (%d นาที)\n👤 เจ้าของ/น้อง: %s (%s)\n💰 มัดจำ: ฿%.0f บาท\n🏷️ Ref: %s\n----------------------------------\nดู Dashboard: %s/%s/dashboard",
-			shop.Name, shortID, svc.Title, svc.DurationMin, booking.CustomerName, booking.CustomerPhone, booking.DepositAmount, ref, strings.TrimRight(l.cfg.SiteURL, "/"), shop.Slug)
+		msg := fmt.Sprintf("🎉 [PawSoon] มีคิวจองสัตว์เลี้ยงใหม่ & ยืนยันสลิปแล้ว!\n----------------------------------\n🏢 ร้าน: %s\n🔖 รหัสคิว: #%s\n🐾 บริการ: %s (%s)\n👤 เจ้าของ/น้อง: %s (%s)\n💰 มัดจำ: ฿%.0f บาท\n🏷️ Ref: %s\n----------------------------------\nดู Dashboard: %s/%s/dashboard",
+			shop.Name, shortID, svc.Title, formatBookingDurationSummary(booking, svc), formatCustomerPetLabel(booking), booking.CustomerPhone, booking.DepositAmount, ref, strings.TrimRight(l.cfg.SiteURL, "/"), shop.Slug)
 
 		form := url.Values{}
 		form.Set("message", msg)
@@ -136,6 +186,18 @@ func (l *LineService) SendBookingNotification(ctx context.Context, booking model
 func (l *LineService) BuildBookingSuccessFlex(booking models.Booking, shop models.Shop, svc models.Service) map[string]any {
 	dateFormatted := FormatBangkokDate(booking.StartTime)
 	timeFormatted := fmt.Sprintf("%s - %s น.", FormatBangkokTime(booking.StartTime), FormatBangkokTime(booking.EndTime))
+	dateLabel := "วันที่"
+	timeLabel := "เวลา"
+	if booking.BookingType == "boarding" && booking.CheckInDate != nil && booking.CheckOutDate != nil {
+		dateLabel = "เข้าพัก"
+		dateFormatted = fmt.Sprintf("%s → %s", *booking.CheckInDate, *booking.CheckOutDate)
+		timeLabel = "ระยะเวลา"
+		if *booking.CheckInDate == *booking.CheckOutDate {
+			timeFormatted = "ฝากรายวัน (Daycare)"
+		} else {
+			timeFormatted = fmt.Sprintf("%d คืน", booking.Nights)
+		}
+	}
 	bookingURL := fmt.Sprintf("%s/%s/booking/%s", strings.TrimRight(l.cfg.SiteURL, "/"), shop.Slug, booking.ID)
 	shortID := strings.ToUpper(booking.ID)
 	if len(shortID) > 8 {
@@ -181,9 +243,9 @@ func (l *LineService) BuildBookingSuccessFlex(booking models.Booking, shop model
 						"spacing": "sm",
 						"contents": []any{
 							flexRow("บริการ", svc.Title, "#0F172A", true),
-							flexRow("วันที่", dateFormatted, "#0F172A", false),
-							flexRow("เวลา", timeFormatted, "#4F46E5", true),
-							flexRow("ผู้จอง", booking.CustomerName, "#0F172A", false),
+							flexRow(dateLabel, dateFormatted, "#0F172A", false),
+							flexRow(timeLabel, timeFormatted, "#4F46E5", true),
+							flexRow("ผู้จอง", formatCustomerPetLabel(booking), "#0F172A", false),
 							map[string]any{
 								"type":   "box",
 								"layout": "horizontal",
@@ -247,7 +309,7 @@ func (l *LineService) BuildMerchantAlertFlex(booking models.Booking, shop models
 				"spacing":         "sm",
 				"contents": []any{
 					map[string]any{"type": "text", "text": svc.Title, "color": "#0F172A", "size": "md", "weight": "bold"},
-					map[string]any{"type": "text", "text": fmt.Sprintf("📅 %s (%d นาที)", dateFormatted, svc.DurationMin), "color": "#4F46E5", "size": "xs", "weight": "bold"},
+					map[string]any{"type": "text", "text": fmt.Sprintf("📅 %s (%s)", dateFormatted, formatBookingDurationSummary(booking, svc)), "color": "#4F46E5", "size": "xs", "weight": "bold"},
 					map[string]any{"type": "separator", "margin": "md"},
 					map[string]any{
 						"type":    "box",
@@ -255,7 +317,7 @@ func (l *LineService) BuildMerchantAlertFlex(booking models.Booking, shop models
 						"margin":  "md",
 						"spacing": "xs",
 						"contents": []any{
-							map[string]any{"type": "text", "text": fmt.Sprintf("👤 ลูกค้า: %s (%s)", booking.CustomerName, booking.CustomerPhone), "color": "#334155", "size": "xs"},
+							map[string]any{"type": "text", "text": fmt.Sprintf("👤 ลูกค้า: %s (%s)", formatCustomerPetLabel(booking), booking.CustomerPhone), "color": "#334155", "size": "xs"},
 							map[string]any{"type": "text", "text": fmt.Sprintf("💰 ยอดมัดจำ: ฿%.0f บาท", booking.DepositAmount), "color": "#10B981", "size": "xs", "weight": "bold"},
 							map[string]any{"type": "text", "text": fmt.Sprintf("🏷️ Ref: %s", ref), "color": "#64748B", "size": "xxs"},
 						},
@@ -369,4 +431,59 @@ func flexRow(label, value, valueColor string, bold bool) map[string]any {
 			valObj,
 		},
 	}
+}
+
+func formatBookingDurationSummary(b models.Booking, svc models.Service) string {
+	if b.BookingType == "boarding" && b.CheckInDate != nil && b.CheckOutDate != nil {
+		if *b.CheckInDate == *b.CheckOutDate {
+			return fmt.Sprintf("Daycare %s", *b.CheckInDate)
+		}
+		return fmt.Sprintf("%s → %s (%d คืน)", *b.CheckInDate, *b.CheckOutDate, b.Nights)
+	}
+	return fmt.Sprintf("%d นาที", svc.DurationMin)
+}
+
+func formatCustomerPetLabel(b models.Booking) string {
+	if b.PetName != nil && strings.TrimSpace(*b.PetName) != "" {
+		return fmt.Sprintf("%s (น้อง%s)", b.CustomerName, strings.TrimSpace(*b.PetName))
+	}
+	return b.CustomerName
+}
+
+func (l *LineService) SendLowBalanceAlert(ctx context.Context, shop models.Shop, remaining int) {
+	if shop.LineUserID == nil || !strings.HasPrefix(*shop.LineUserID, "U") {
+		return
+	}
+	billingURL := fmt.Sprintf("%s/%s/settings?tab=billing", strings.TrimRight(l.cfg.SiteURL, "/"), shop.Slug)
+	flex := map[string]any{
+		"type":    "flex",
+		"altText": fmt.Sprintf("สิทธิ์ตรวจสลิปออโต้ของ %s เหลือ %d คิว", shop.Name, remaining),
+		"contents": map[string]any{
+			"type": "bubble",
+			"body": map[string]any{
+				"type":    "box",
+				"layout":  "vertical",
+				"spacing": "sm",
+				"contents": []any{
+					map[string]any{"type": "text", "text": "PAWSOON ALERT", "color": "#C2410C", "size": "xxs", "weight": "bold"},
+					map[string]any{"type": "text", "text": fmt.Sprintf("โควตาตรวจสลิปออโต้เหลือ %d คิว", remaining), "size": "md", "weight": "bold", "wrap": true},
+					map[string]any{"type": "text", "text": "เมื่อหมดลูกค้ายังจองต่อได้ตามปกติ (สลับเป็นกดตรวจมือ) เติมเครดิตไม่มีวันหมดอายุเริ่ม ฿99 เพื่อเปิดตรวจออโต้ต่อได้ทันที", "size": "xs", "color": "#57534E", "wrap": true},
+				},
+			},
+			"footer": map[string]any{
+				"type":   "box",
+				"layout": "vertical",
+				"contents": []any{
+					map[string]any{
+						"type":   "button",
+						"style":  "primary",
+						"color":  "#C2410C",
+						"height": "sm",
+						"action": map[string]any{"type": "uri", "label": "เติมเครดิต ฿99 (10 วินาที)", "uri": billingURL},
+					},
+				},
+			},
+		},
+	}
+	_ = l.SendPushMessage(ctx, *shop.LineUserID, []any{flex})
 }

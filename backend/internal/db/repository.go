@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"qflow/backend/internal/models"
+	"qflow/backend/internal/services"
 )
 
 var (
@@ -39,10 +40,12 @@ const shopSelectCols = `
 	default_deposit::float8, open_time::text, close_time::text,
 	COALESCE(has_break, true), break_start_time::text, break_end_time::text,
 	COALESCE(closed_days, '{}'::int[]), branch_name, branch_address, branch_phone,
-	slot_interval_min, line_user_id, line_notify_token, COALESCE(admin_pin, '1234'),
-	COALESCE(plan, 'basic'), COALESCE(subscription_status, 'active'),
+	slot_interval_min, COALESCE(enabled_services, ARRAY['grooming']::text[]), line_user_id, line_notify_token, COALESCE(admin_pin, '1234'),
+	COALESCE(plan, 'free'), COALESCE(subscription_status, 'active'),
 	stripe_customer_id, stripe_subscription_id,
 	COALESCE(monthly_slip_quota, 30), COALESCE(used_slips_this_month, 0),
+	COALESCE(credit_balance, 0), COALESCE(grace_used_this_month, 0),
+	COALESCE(quota_month, to_char(now() AT TIME ZONE 'Asia/Bangkok', 'YYYY-MM')), low_balance_alert_month,
 	current_period_end, is_active, created_at, updated_at
 `
 
@@ -53,10 +56,11 @@ func scanShop(row pgx.Row) (models.Shop, error) {
 		&s.DefaultDeposit, &s.OpenTime, &s.CloseTime,
 		&s.HasBreak, &s.BreakStartTime, &s.BreakEndTime,
 		&s.ClosedDays, &s.BranchName, &s.BranchAddress, &s.BranchPhone,
-		&s.SlotIntervalMin, &s.LineUserID, &s.LineNotifyToken, &s.AdminPIN,
+		&s.SlotIntervalMin, &s.EnabledServices, &s.LineUserID, &s.LineNotifyToken, &s.AdminPIN,
 		&s.Plan, &s.SubscriptionStatus,
 		&s.StripeCustomerID, &s.StripeSubID,
 		&s.MonthlySlipQuota, &s.UsedSlipsThisMonth,
+		&s.CreditBalance, &s.GraceUsedThisMonth, &s.QuotaMonth, &s.LowBalanceAlertMonth,
 		&s.CurrentPeriodEnd, &s.IsActive, &s.CreatedAt, &s.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -104,6 +108,12 @@ func (r *Repository) LinkShopLineUserID(ctx context.Context, shopID, lineUserID 
 	return err
 }
 
+type BoardingRoomInput struct {
+	Title     string
+	RoomCount int
+	Price     float64
+}
+
 type CreateShopParams struct {
 	Name              string
 	Slug              string
@@ -128,6 +138,20 @@ type CreateShopParams struct {
 	ServiceTitle      string
 	ServiceDuration   int
 	ServicePrice      float64
+	EnabledServices   []string
+	BoardingRoomTitle string
+	BoardingRoomCount int
+	BoardingRoomPrice float64
+	BoardingRooms     []BoardingRoomInput
+}
+
+func hasService(list []string, target string) bool {
+	for _, s := range list {
+		if s == target {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *Repository) CreateShopTx(ctx context.Context, p CreateShopParams) (models.Shop, error) {
@@ -138,25 +162,29 @@ func (r *Repository) CreateShopTx(ctx context.Context, p CreateShopParams) (mode
 	defer tx.Rollback(ctx)
 
 	plan := p.Plan
-	if plan == "" {
-		plan = "basic"
+	if plan == "" || plan == "basic" {
+		plan = "free"
 	}
 	quota := p.MonthlySlipQuota
 	if quota <= 0 {
-		quota = 30
+		quota = services.FreeMonthlyQuota
+	}
+	enabled := p.EnabledServices
+	if len(enabled) == 0 {
+		enabled = []string{"grooming"}
 	}
 
 	qShop := `
 		INSERT INTO public.shops (
 			name, slug, logo_url, promptpay_id, promptpay_name, default_deposit,
-			line_user_id, phone, open_time, close_time, slot_interval_min,
+			line_user_id, phone, open_time, close_time, slot_interval_min, enabled_services,
 			is_active, plan, subscription_status, monthly_slip_quota
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::time, $10::time, 30, true, $11, 'active', $12)
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::time, $10::time, 30, $11, true, $12, 'active', $13)
 		RETURNING ` + shopSelectCols
 
 	shop, err := scanShop(tx.QueryRow(ctx, qShop,
 		p.Name, p.Slug, p.LogoURL, p.PromptPayID, p.PromptPayName, p.DefaultDeposit,
-		p.LineUserID, p.Phone, p.OpenTime, p.CloseTime, plan, quota,
+		p.LineUserID, p.Phone, p.OpenTime, p.CloseTime, enabled, plan, quota,
 	))
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -177,33 +205,67 @@ func (r *Repository) CreateShopTx(ctx context.Context, p CreateShopParams) (mode
 		return models.Shop{}, err
 	}
 
-	var staffID string
-	err = tx.QueryRow(ctx, `
-		INSERT INTO public.staff (
-			shop_id, branch_id, name, nickname, role_title, is_active
-		) VALUES ($1::uuid, $2::uuid, $3, $4, $5, true)
-		RETURNING id::text
-	`, shop.ID, branchID, p.StaffName, p.StaffNickname, p.StaffRole).Scan(&staffID)
-	if err != nil {
-		return models.Shop{}, err
+	if hasService(enabled, "grooming") {
+		var staffID string
+		err = tx.QueryRow(ctx, `
+			INSERT INTO public.staff (
+				shop_id, branch_id, name, nickname, role_title, is_active
+			) VALUES ($1::uuid, $2::uuid, $3, $4, $5, true)
+			RETURNING id::text
+		`, shop.ID, branchID, p.StaffName, p.StaffNickname, p.StaffRole).Scan(&staffID)
+		if err != nil {
+			return models.Shop{}, err
+		}
+
+		var serviceID string
+		err = tx.QueryRow(ctx, `
+			INSERT INTO public.services (
+				shop_id, title, service_type, room_count, duration_min, price, deposit_amount, is_active, sort_order
+			) VALUES ($1::uuid, $2, 'grooming', 1, $3, $4, $5, true, 1)
+			RETURNING id::text
+		`, shop.ID, p.ServiceTitle, p.ServiceDuration, p.ServicePrice, p.DefaultDeposit).Scan(&serviceID)
+		if err != nil {
+			return models.Shop{}, err
+		}
+
+		if _, err = tx.Exec(ctx, `
+			INSERT INTO public.staff_services (staff_id, service_id)
+			VALUES ($1::uuid, $2::uuid) ON CONFLICT DO NOTHING
+		`, staffID, serviceID); err != nil {
+			return models.Shop{}, err
+		}
 	}
 
-	var serviceID string
-	err = tx.QueryRow(ctx, `
-		INSERT INTO public.services (
-			shop_id, title, duration_min, price, deposit_amount, is_active, sort_order
-		) VALUES ($1::uuid, $2, $3, $4, $5, true, 1)
-		RETURNING id::text
-	`, shop.ID, p.ServiceTitle, p.ServiceDuration, p.ServicePrice, p.DefaultDeposit).Scan(&serviceID)
-	if err != nil {
-		return models.Shop{}, err
-	}
-
-	if _, err = tx.Exec(ctx, `
-		INSERT INTO public.staff_services (staff_id, service_id)
-		VALUES ($1::uuid, $2::uuid) ON CONFLICT DO NOTHING
-	`, staffID, serviceID); err != nil {
-		return models.Shop{}, err
+	if hasService(enabled, "boarding") {
+		roomsToCreate := p.BoardingRooms
+		if len(roomsToCreate) == 0 {
+			roomsToCreate = []BoardingRoomInput{{
+				Title:     p.BoardingRoomTitle,
+				RoomCount: p.BoardingRoomCount,
+				Price:     p.BoardingRoomPrice,
+			}}
+		}
+		for i, rm := range roomsToCreate {
+			roomTitle := strings.TrimSpace(rm.Title)
+			if roomTitle == "" {
+				roomTitle = "ห้องพักมาตรฐาน (Standard)"
+			}
+			roomCount := rm.RoomCount
+			if roomCount <= 0 {
+				roomCount = 5
+			}
+			roomPrice := rm.Price
+			if roomPrice < 0 {
+				roomPrice = 0
+			}
+			if _, err = tx.Exec(ctx, `
+				INSERT INTO public.services (
+					shop_id, title, service_type, room_count, duration_min, price, deposit_amount, is_active, sort_order
+				) VALUES ($1::uuid, $2, 'boarding', $3, 1440, $4, $5, true, $6)
+			`, shop.ID, roomTitle, roomCount, roomPrice, p.DefaultDeposit, 2+i); err != nil {
+				return models.Shop{}, err
+			}
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -271,14 +333,14 @@ func (r *Repository) ListBranchesByShop(ctx context.Context, shopID string, acti
 }
 
 const serviceSelectCols = `
-	id::text, shop_id::text, title, description, duration_min,
+	id::text, shop_id::text, title, description, COALESCE(service_type, 'grooming'), COALESCE(room_count, 1), duration_min,
 	price::float8, deposit_amount::float8, is_active, sort_order, created_at, updated_at
 `
 
 func scanService(row pgx.Row) (models.Service, error) {
 	var s models.Service
 	err := row.Scan(
-		&s.ID, &s.ShopID, &s.Title, &s.Description, &s.DurationMin,
+		&s.ID, &s.ShopID, &s.Title, &s.Description, &s.ServiceType, &s.RoomCount, &s.DurationMin,
 		&s.Price, &s.DepositAmount, &s.IsActive, &s.SortOrder, &s.CreatedAt, &s.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -416,9 +478,9 @@ func (r *Repository) ListActiveStaffForBranch(ctx context.Context, shopID string
 
 func (r *Repository) ListSlotsByRange(ctx context.Context, shopID string, start, end time.Time) ([]models.Slot, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id::text, shop_id::text, start_time, end_time, reason, is_blocked, created_at
+		SELECT id::text, shop_id::text, service_id::text, start_time, end_time, reason, is_blocked, created_at
 		FROM public.slots
-		WHERE shop_id = $1::uuid AND start_time >= $2 AND start_time <= $3
+		WHERE shop_id = $1::uuid AND service_id IS NULL AND start_time >= $2 AND start_time <= $3
 		ORDER BY start_time ASC
 	`, shopID, start, end)
 	if err != nil {
@@ -429,7 +491,7 @@ func (r *Repository) ListSlotsByRange(ctx context.Context, shopID string, start,
 	out := make([]models.Slot, 0)
 	for rows.Next() {
 		var sl models.Slot
-		if err := rows.Scan(&sl.ID, &sl.ShopID, &sl.StartTime, &sl.EndTime, &sl.Reason, &sl.IsBlocked, &sl.CreatedAt); err != nil {
+		if err := rows.Scan(&sl.ID, &sl.ShopID, &sl.ServiceID, &sl.StartTime, &sl.EndTime, &sl.Reason, &sl.IsBlocked, &sl.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, sl)
@@ -439,7 +501,7 @@ func (r *Repository) ListSlotsByRange(ctx context.Context, shopID string, start,
 
 func (r *Repository) ListAllSlotsByShop(ctx context.Context, shopID string) ([]models.Slot, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id::text, shop_id::text, start_time, end_time, reason, is_blocked, created_at
+		SELECT id::text, shop_id::text, service_id::text, start_time, end_time, reason, is_blocked, created_at
 		FROM public.slots
 		WHERE shop_id = $1::uuid
 		ORDER BY start_time ASC
@@ -452,7 +514,7 @@ func (r *Repository) ListAllSlotsByShop(ctx context.Context, shopID string) ([]m
 	out := make([]models.Slot, 0)
 	for rows.Next() {
 		var sl models.Slot
-		if err := rows.Scan(&sl.ID, &sl.ShopID, &sl.StartTime, &sl.EndTime, &sl.Reason, &sl.IsBlocked, &sl.CreatedAt); err != nil {
+		if err := rows.Scan(&sl.ID, &sl.ShopID, &sl.ServiceID, &sl.StartTime, &sl.EndTime, &sl.Reason, &sl.IsBlocked, &sl.CreatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, sl)
@@ -463,6 +525,8 @@ func (r *Repository) ListAllSlotsByShop(ctx context.Context, shopID string) ([]m
 const bookingSelectCols = `
 	id::text, shop_id::text, service_id::text, branch_id::text, staff_id::text,
 	customer_name, COALESCE(customer_phone, ''), customer_line_id, customer_notes,
+	COALESCE(booking_type, 'grooming'), check_in_date::text, check_out_date::text, COALESCE(nights, 1),
+	pet_name, pet_type, pet_size,
 	start_time, end_time, total_price::float8, deposit_amount::float8, status::text,
 	slip_url, slip_trans_ref, slip_verified_at, slip_raw_data, created_at, updated_at
 `
@@ -472,6 +536,8 @@ func scanBooking(row pgx.Row) (models.Booking, error) {
 	err := row.Scan(
 		&b.ID, &b.ShopID, &b.ServiceID, &b.BranchID, &b.StaffID,
 		&b.CustomerName, &b.CustomerPhone, &b.CustomerLineID, &b.CustomerNotes,
+		&b.BookingType, &b.CheckInDate, &b.CheckOutDate, &b.Nights,
+		&b.PetName, &b.PetType, &b.PetSize,
 		&b.StartTime, &b.EndTime, &b.TotalPrice, &b.DepositAmount, &b.Status,
 		&b.SlipURL, &b.SlipTransRef, &b.SlipVerifiedAt, &b.SlipRawData, &b.CreatedAt, &b.UpdatedAt,
 	)
@@ -485,7 +551,7 @@ func (r *Repository) ListBookingsForSlotCheck(ctx context.Context, shopID string
 	q := `
 		SELECT ` + bookingSelectCols + `
 		FROM public.bookings
-		WHERE shop_id = $1::uuid AND status <> 'cancelled' AND start_time >= $2 AND start_time <= $3
+		WHERE shop_id = $1::uuid AND status <> 'cancelled' AND COALESCE(booking_type, 'grooming') = 'grooming' AND start_time >= $2 AND start_time <= $3
 	`
 	args := []any{shopID, start, end}
 	if branchID != nil && *branchID != "" {
@@ -519,6 +585,13 @@ type CreateBookingParams struct {
 	CustomerPhone  string
 	CustomerLineID *string
 	CustomerNotes  *string
+	BookingType    string
+	CheckInDate    *string
+	CheckOutDate   *string
+	Nights         int
+	PetName        *string
+	PetType        *string
+	PetSize        *string
 	StartTime      time.Time
 	EndTime        time.Time
 	TotalPrice     float64
@@ -557,93 +630,169 @@ func (r *Repository) CreateBookingTx(ctx context.Context, p CreateBookingParams)
 		}
 	}
 
-	// Fetch active staff pool
-	staffQ := `SELECT id::text FROM public.staff WHERE shop_id = $1::uuid AND is_active = true`
-	staffArgs := []any{p.ShopID}
-	if resolvedBranchID != nil && *resolvedBranchID != "" {
-		staffQ += ` AND (branch_id = $2::uuid OR branch_id IS NULL)`
-		staffArgs = append(staffArgs, *resolvedBranchID)
+	bookingType := p.BookingType
+	if bookingType == "" {
+		bookingType = "grooming"
 	}
-	staffQ += ` ORDER BY created_at ASC`
+	nights := p.Nights
+	if nights <= 0 {
+		nights = 1
+	}
 
-	sRows, err := tx.Query(ctx, staffQ, staffArgs...)
-	if err != nil {
-		return models.Booking{}, err
-	}
-	var activeStaffIDs []string
-	for sRows.Next() {
-		var id string
-		if err := sRows.Scan(&id); err != nil {
-			sRows.Close()
+	var assignedStaffID *string
+	if bookingType == "boarding" {
+		if p.CheckInDate == nil || p.CheckOutDate == nil || *p.CheckInDate == "" || *p.CheckOutDate == "" {
+			return models.Booking{}, fmt.Errorf("%w: กรุณาเลือกวันเช็คอินและเช็คเอาท์", ErrSlotUnavailable)
+		}
+		var roomCount int
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(room_count, 1) FROM public.services WHERE id = $1::uuid AND shop_id = $2::uuid`, p.ServiceID, p.ShopID).Scan(&roomCount); err != nil {
 			return models.Booking{}, err
 		}
-		activeStaffIDs = append(activeStaffIDs, id)
-	}
-	sRows.Close()
-
-	// Check overlapping bookings
-	confQ := `
-		SELECT staff_id::text, status::text, created_at
-		FROM public.bookings
-		WHERE shop_id = $1::uuid AND status <> 'cancelled' AND start_time < $2 AND end_time > $3
-	`
-	confArgs := []any{p.ShopID, p.EndTime, p.StartTime}
-	if resolvedBranchID != nil && *resolvedBranchID != "" {
-		confQ += ` AND branch_id = $4::uuid`
-		confArgs = append(confArgs, *resolvedBranchID)
-	}
-
-	cRows, err := tx.Query(ctx, confQ, confArgs...)
-	if err != nil {
-		return models.Booking{}, err
-	}
-	now := time.Now()
-	type overlap struct {
-		staffID *string
-	}
-	var activeOverlaps []overlap
-	for cRows.Next() {
-		var stID *string
-		var status string
-		var createdAt time.Time
-		if err := cRows.Scan(&stID, &status, &createdAt); err != nil {
-			cRows.Close()
+		if roomCount <= 0 {
+			roomCount = 1
+		}
+		bRows, err := tx.Query(ctx, `
+			SELECT check_in_date::text, check_out_date::text, status::text, created_at
+			FROM public.bookings
+			WHERE shop_id = $1::uuid AND service_id = $2::uuid
+			  AND COALESCE(booking_type, 'grooming') = 'boarding'
+			  AND status <> 'cancelled'
+			  AND check_in_date IS NOT NULL AND check_out_date IS NOT NULL
+		`, p.ShopID, p.ServiceID)
+		if err != nil {
 			return models.Booking{}, err
 		}
-		if status == "pending_payment" && now.Sub(createdAt) > 10*time.Minute {
-			continue
-		}
-		activeOverlaps = append(activeOverlaps, overlap{staffID: stID})
-	}
-	cRows.Close()
-
-	assignedStaffID := p.StaffID
-	if assignedStaffID != nil && *assignedStaffID != "" {
-		for _, ov := range activeOverlaps {
-			if ov.staffID != nil && *ov.staffID == *assignedStaffID {
-				return models.Booking{}, fmt.Errorf("%w: ช่างหรือผู้ให้บริการท่านนี้ติดคิวในช่วงเวลาดังกล่าวแล้ว กรุณาเลือกช่างท่านอื่นหรือเลือกรอบเวลาอื่น", ErrSlotUnavailable)
+		now := time.Now()
+		booked := 0
+		for bRows.Next() {
+			var cIn, cOut, st string
+			var createdAt time.Time
+			if err := bRows.Scan(&cIn, &cOut, &st, &createdAt); err != nil {
+				bRows.Close()
+				return models.Booking{}, err
 			}
+			if st == "pending_payment" && now.Sub(createdAt) > 10*time.Minute {
+				continue
+			}
+			if services.BoardingDateRangesOverlap(*p.CheckInDate, *p.CheckOutDate, cIn, cOut) {
+				booked++
+			}
+		}
+		bRows.Close()
+
+		slRows, err := tx.Query(ctx, `
+			SELECT start_time, end_time FROM public.slots
+			WHERE shop_id = $1::uuid AND service_id = $2::uuid AND is_blocked = true
+		`, p.ShopID, p.ServiceID)
+		if err != nil {
+			return models.Booking{}, err
+		}
+		bkk := time.FixedZone("Asia/Bangkok", 7*3600)
+		blocked := 0
+		for slRows.Next() {
+			var st, en time.Time
+			if err := slRows.Scan(&st, &en); err != nil {
+				slRows.Close()
+				return models.Booking{}, err
+			}
+			if services.BoardingDateRangesOverlap(*p.CheckInDate, *p.CheckOutDate, st.In(bkk).Format("2006-01-02"), en.In(bkk).Format("2006-01-02")) {
+				blocked++
+			}
+		}
+		slRows.Close()
+
+		if booked+blocked >= roomCount {
+			return models.Booking{}, fmt.Errorf("%w: ห้องพักประเภทนี้เต็มแล้วในช่วงวันที่เลือก กรุณาเลือกวันหรือประเภทห้องอื่น", ErrSlotUnavailable)
 		}
 	} else {
-		totalCap := 1
-		if len(activeStaffIDs) > 1 {
-			totalCap = len(activeStaffIDs)
+		// Fetch active staff pool
+		staffQ := `SELECT id::text FROM public.staff WHERE shop_id = $1::uuid AND is_active = true`
+		staffArgs := []any{p.ShopID}
+		if resolvedBranchID != nil && *resolvedBranchID != "" {
+			staffQ += ` AND (branch_id = $2::uuid OR branch_id IS NULL)`
+			staffArgs = append(staffArgs, *resolvedBranchID)
 		}
-		if len(activeOverlaps) >= totalCap {
-			return models.Booking{}, fmt.Errorf("%w: รอบเวลานี้มีผู้จองเต็มจำนวนแล้ว กรุณาเลือกรอบเวลาอื่น", ErrSlotUnavailable)
+		staffQ += ` ORDER BY created_at ASC`
+
+		sRows, err := tx.Query(ctx, staffQ, staffArgs...)
+		if err != nil {
+			return models.Booking{}, err
 		}
-		if len(activeStaffIDs) > 0 {
-			busy := make(map[string]bool)
+		var activeStaffIDs []string
+		for sRows.Next() {
+			var id string
+			if err := sRows.Scan(&id); err != nil {
+				sRows.Close()
+				return models.Booking{}, err
+			}
+			activeStaffIDs = append(activeStaffIDs, id)
+		}
+		sRows.Close()
+
+		// Check overlapping bookings
+		confQ := `
+			SELECT staff_id::text, status::text, created_at
+			FROM public.bookings
+			WHERE shop_id = $1::uuid AND status <> 'cancelled' AND COALESCE(booking_type, 'grooming') = 'grooming' AND start_time < $2 AND end_time > $3
+		`
+		confArgs := []any{p.ShopID, p.EndTime, p.StartTime}
+		if resolvedBranchID != nil && *resolvedBranchID != "" {
+			confQ += ` AND branch_id = $4::uuid`
+			confArgs = append(confArgs, *resolvedBranchID)
+		}
+
+		cRows, err := tx.Query(ctx, confQ, confArgs...)
+		if err != nil {
+			return models.Booking{}, err
+		}
+		now := time.Now()
+		type overlap struct {
+			staffID *string
+		}
+		var activeOverlaps []overlap
+		for cRows.Next() {
+			var stID *string
+			var status string
+			var createdAt time.Time
+			if err := cRows.Scan(&stID, &status, &createdAt); err != nil {
+				cRows.Close()
+				return models.Booking{}, err
+			}
+			if status == "pending_payment" && now.Sub(createdAt) > 10*time.Minute {
+				continue
+			}
+			activeOverlaps = append(activeOverlaps, overlap{staffID: stID})
+		}
+		cRows.Close()
+
+		assignedStaffID = p.StaffID
+		if assignedStaffID != nil && *assignedStaffID != "" {
 			for _, ov := range activeOverlaps {
-				if ov.staffID != nil {
-					busy[*ov.staffID] = true
+				if ov.staffID != nil && *ov.staffID == *assignedStaffID {
+					return models.Booking{}, fmt.Errorf("%w: ช่างหรือผู้ให้บริการท่านนี้ติดคิวในช่วงเวลาดังกล่าวแล้ว กรุณาเลือกช่างท่านอื่นหรือเลือกรอบเวลาอื่น", ErrSlotUnavailable)
 				}
 			}
-			for _, id := range activeStaffIDs {
-				if !busy[id] {
-					chosen := id
-					assignedStaffID = &chosen
-					break
+		} else {
+			totalCap := 1
+			if len(activeStaffIDs) > 1 {
+				totalCap = len(activeStaffIDs)
+			}
+			if len(activeOverlaps) >= totalCap {
+				return models.Booking{}, fmt.Errorf("%w: รอบเวลานี้มีผู้จองเต็มจำนวนแล้ว กรุณาเลือกรอบเวลาอื่น", ErrSlotUnavailable)
+			}
+			if len(activeStaffIDs) > 0 {
+				busy := make(map[string]bool)
+				for _, ov := range activeOverlaps {
+					if ov.staffID != nil {
+						busy[*ov.staffID] = true
+					}
+				}
+				for _, id := range activeStaffIDs {
+					if !busy[id] {
+						chosen := id
+						assignedStaffID = &chosen
+						break
+					}
 				}
 			}
 		}
@@ -653,13 +802,15 @@ func (r *Repository) CreateBookingTx(ctx context.Context, p CreateBookingParams)
 		INSERT INTO public.bookings (
 			shop_id, service_id, branch_id, staff_id,
 			customer_name, customer_phone, customer_line_id, customer_notes,
+			booking_type, check_in_date, check_out_date, nights, pet_name, pet_type, pet_size,
 			start_time, end_time, total_price, deposit_amount, status
-		) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10, $11, $12, $13::public.booking_status)
+		) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17, $18, $19, $20::public.booking_status)
 		RETURNING ` + bookingSelectCols
 
 	booking, err := scanBooking(tx.QueryRow(ctx, qIns,
 		p.ShopID, p.ServiceID, resolvedBranchID, assignedStaffID,
 		p.CustomerName, p.CustomerPhone, p.CustomerLineID, p.CustomerNotes,
+		bookingType, p.CheckInDate, p.CheckOutDate, nights, p.PetName, p.PetType, p.PetSize,
 		p.StartTime, p.EndTime, p.TotalPrice, p.DepositAmount, p.Status,
 	))
 	if err != nil {
@@ -753,7 +904,23 @@ func (r *Repository) RecordSlipAttempt(ctx context.Context, bookingID string, ra
 	return err
 }
 
-func (r *Repository) ConfirmBookingWithSlipTx(ctx context.Context, bookingID, shopID string, slipURL *string, transRef string, raw json.RawMessage) error {
+func (r *Repository) SaveManualSlipPending(ctx context.Context, bookingID string, slipURL *string) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE public.bookings
+		SET slip_url = COALESCE($1, slip_url), updated_at = now()
+		WHERE id = $2::uuid
+	`, slipURL, bookingID)
+	return err
+}
+
+func (r *Repository) MarkLowBalanceAlertSent(ctx context.Context, shopID, month string) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE public.shops SET low_balance_alert_month = $1, updated_at = now() WHERE id = $2::uuid
+	`, month, shopID)
+	return err
+}
+
+func (r *Repository) ConfirmBookingWithSlipTx(ctx context.Context, bookingID, shopID string, slipURL *string, transRef string, raw json.RawMessage, mode, currentMonth string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -793,16 +960,152 @@ func (r *Repository) ConfirmBookingWithSlipTx(ctx context.Context, bookingID, sh
 		return err
 	}
 
-	_, err = tx.Exec(ctx, `
-		UPDATE public.shops
-		SET used_slips_this_month = COALESCE(used_slips_this_month, 0) + 1, updated_at = now()
-		WHERE id = $1::uuid
-	`, shopID)
+	switch mode {
+	case services.ModeAutoCredit:
+		_, err = tx.Exec(ctx, `
+			UPDATE public.shops
+			SET used_slips_this_month = CASE WHEN quota_month = $2 THEN COALESCE(used_slips_this_month, 0) ELSE 0 END,
+			    grace_used_this_month = CASE WHEN quota_month = $2 THEN COALESCE(grace_used_this_month, 0) ELSE 0 END,
+			    quota_month = $2,
+			    credit_balance = GREATEST(0, COALESCE(credit_balance, 0) - 1),
+			    updated_at = now()
+			WHERE id = $1::uuid
+		`, shopID, currentMonth)
+	case services.ModeAutoGrace:
+		_, err = tx.Exec(ctx, `
+			UPDATE public.shops
+			SET used_slips_this_month = CASE WHEN quota_month = $2 THEN COALESCE(used_slips_this_month, 0) ELSE 0 END,
+			    grace_used_this_month = CASE WHEN quota_month = $2 THEN COALESCE(grace_used_this_month, 0) + 1 ELSE 1 END,
+			    quota_month = $2,
+			    updated_at = now()
+			WHERE id = $1::uuid
+		`, shopID, currentMonth)
+	default:
+		_, err = tx.Exec(ctx, `
+			UPDATE public.shops
+			SET used_slips_this_month = CASE WHEN quota_month = $2 THEN COALESCE(used_slips_this_month, 0) + 1 ELSE 1 END,
+			    grace_used_this_month = CASE WHEN quota_month = $2 THEN COALESCE(grace_used_this_month, 0) ELSE 0 END,
+			    quota_month = $2,
+			    updated_at = now()
+			WHERE id = $1::uuid
+		`, shopID, currentMonth)
+	}
 	if err != nil {
 		return err
 	}
 
 	return tx.Commit(ctx)
+}
+
+func (r *Repository) RecordCreditTopupTx(ctx context.Context, shopID, packID string, credits int, amountTHB float64, slipURL *string, transRef string) (models.CreditTopup, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return models.CreditTopup{}, err
+	}
+	defer tx.Rollback(ctx)
+
+	var refPtr *string
+	if transRef != "" {
+		var existing string
+		if err := tx.QueryRow(ctx, `SELECT id::text FROM public.credit_topups WHERE slip_trans_ref = $1 LIMIT 1`, transRef).Scan(&existing); err == nil && existing != "" {
+			return models.CreditTopup{}, ErrDuplicateSlipRef
+		}
+		refPtr = &transRef
+	}
+
+	var topup models.CreditTopup
+	err = tx.QueryRow(ctx, `
+		INSERT INTO public.credit_topups (shop_id, pack_id, credits, amount_thb, slip_url, slip_trans_ref, status)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, 'completed')
+		RETURNING id::text, shop_id::text, pack_id, credits, amount_thb::float8, slip_url, slip_trans_ref, status, created_at
+	`, shopID, packID, credits, amountTHB, slipURL, refPtr).Scan(
+		&topup.ID, &topup.ShopID, &topup.PackID, &topup.Credits, &topup.AmountTHB,
+		&topup.SlipURL, &topup.SlipTransRef, &topup.Status, &topup.CreatedAt,
+	)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return models.CreditTopup{}, ErrDuplicateSlipRef
+		}
+		return models.CreditTopup{}, err
+	}
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE public.shops SET credit_balance = COALESCE(credit_balance, 0) + $1, updated_at = now() WHERE id = $2::uuid
+	`, credits, shopID); err != nil {
+		return models.CreditTopup{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return models.CreditTopup{}, err
+	}
+	return topup, nil
+}
+
+func (r *Repository) GetBillingSummary(ctx context.Context, shop models.Shop, currentMonth, platformPromptPayID, platformPromptPayName string) (models.BillingSummary, error) {
+	used := shop.UsedSlipsThisMonth
+	graceUsed := shop.GraceUsedThisMonth
+	if shop.QuotaMonth != currentMonth {
+		used = 0
+		graceUsed = 0
+	}
+	monthlyQuota := services.EffectiveMonthlyQuota(shop.Plan)
+	monthlyRem := monthlyQuota - used
+	if monthlyRem < 0 {
+		monthlyRem = 0
+	}
+	graceRem := services.GraceBufferLimit - graceUsed
+	if graceRem < 0 {
+		graceRem = 0
+	}
+
+	var roiTotal float64
+	var roiCount int
+	_ = r.pool.QueryRow(ctx, `
+		SELECT COALESCE(SUM(deposit_amount), 0)::float8, COUNT(*)::int
+		FROM public.bookings
+		WHERE shop_id = $1::uuid
+		  AND status IN ('confirmed', 'completed')
+		  AND to_char(created_at AT TIME ZONE 'Asia/Bangkok', 'YYYY-MM') = $2
+	`, shop.ID, currentMonth).Scan(&roiTotal, &roiCount)
+
+	rows, err := r.pool.Query(ctx, `
+		SELECT id::text, shop_id::text, pack_id, credits, amount_thb::float8, slip_url, slip_trans_ref, status, created_at
+		FROM public.credit_topups
+		WHERE shop_id = $1::uuid
+		ORDER BY created_at DESC
+		LIMIT 20
+	`, shop.ID)
+	topups := make([]models.CreditTopup, 0)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var tp models.CreditTopup
+			if err := rows.Scan(&tp.ID, &tp.ShopID, &tp.PackID, &tp.Credits, &tp.AmountTHB, &tp.SlipURL, &tp.SlipTransRef, &tp.Status, &tp.CreatedAt); err == nil {
+				topups = append(topups, tp)
+			}
+		}
+	}
+
+	return models.BillingSummary{
+		Plan:                  shop.Plan,
+		SubscriptionStatus:    shop.SubscriptionStatus,
+		QuotaMonth:            currentMonth,
+		MonthlyQuota:          monthlyQuota,
+		UsedThisMonth:         used,
+		MonthlyRemaining:      monthlyRem,
+		CreditBalance:         shop.CreditBalance,
+		GraceLimit:            services.GraceBufferLimit,
+		GraceUsed:             graceUsed,
+		GraceRemaining:        graceRem,
+		TotalAutoRemaining:    monthlyRem + shop.CreditBalance,
+		ROIDepositTotal:       roiTotal,
+		ROIVerifiedCount:      roiCount,
+		SuggestPro:            services.ShouldSuggestProUpgrade(shop.Plan, used),
+		PlatformPromptPayID:   platformPromptPayID,
+		PlatformPromptPayName: platformPromptPayName,
+		Topups:                topups,
+	}, nil
 }
 
 func (r *Repository) SearchBookings(ctx context.Context, shopID, query string) ([]models.Booking, error) {
@@ -891,15 +1194,26 @@ func (r *Repository) CreateManualBooking(ctx context.Context, p CreateBookingPar
 		}
 	}
 
+	bookingType := p.BookingType
+	if bookingType == "" {
+		bookingType = "grooming"
+	}
+	nights := p.Nights
+	if nights <= 0 {
+		nights = 1
+	}
+
 	b, err := scanBooking(r.pool.QueryRow(ctx, `
 		INSERT INTO public.bookings (
 			shop_id, service_id, branch_id, staff_id,
 			customer_name, customer_phone, customer_line_id, customer_notes,
+			booking_type, check_in_date, check_out_date, nights, pet_name, pet_type, pet_size,
 			start_time, end_time, total_price, deposit_amount, status
-		) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10, $11, $12, $13::public.booking_status)
+		) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17, $18, $19, $20::public.booking_status)
 		RETURNING `+bookingSelectCols,
 		p.ShopID, p.ServiceID, resolvedBranchID, p.StaffID,
 		p.CustomerName, p.CustomerPhone, p.CustomerLineID, p.CustomerNotes,
+		bookingType, p.CheckInDate, p.CheckOutDate, nights, p.PetName, p.PetType, p.PetSize,
 		p.StartTime, p.EndTime, p.TotalPrice, p.DepositAmount, p.Status,
 	))
 	if err != nil {
@@ -912,14 +1226,115 @@ func (r *Repository) CreateManualBooking(ctx context.Context, p CreateBookingPar
 	return b, nil
 }
 
-func (r *Repository) CreateBlockedSlot(ctx context.Context, shopID string, start, end time.Time, reason string) (models.Slot, error) {
+func (r *Repository) GetBoardingAvailability(ctx context.Context, shopID, checkIn, checkOut string) ([]models.BoardingRoomAvailability, error) {
+	nights, err := services.ComputeBoardingNights(checkIn, checkOut)
+	if err != nil {
+		return nil, err
+	}
+
+	svcs, err := r.ListServicesByShop(ctx, shopID, true)
+	if err != nil {
+		return nil, err
+	}
+
+	bRows, err := r.pool.Query(ctx, `
+		SELECT service_id::text, check_in_date::text, check_out_date::text, status::text, created_at
+		FROM public.bookings
+		WHERE shop_id = $1::uuid
+		  AND COALESCE(booking_type, 'grooming') = 'boarding'
+		  AND status <> 'cancelled'
+		  AND check_in_date IS NOT NULL AND check_out_date IS NOT NULL
+	`, shopID)
+	if err != nil {
+		return nil, err
+	}
+	defer bRows.Close()
+
+	now := time.Now()
+	bookedBySvc := make(map[string]int)
+	for bRows.Next() {
+		var svcID, cIn, cOut, st string
+		var createdAt time.Time
+		if err := bRows.Scan(&svcID, &cIn, &cOut, &st, &createdAt); err != nil {
+			return nil, err
+		}
+		if st == "pending_payment" && now.Sub(createdAt) > 10*time.Minute {
+			continue
+		}
+		if services.BoardingDateRangesOverlap(checkIn, checkOut, cIn, cOut) {
+			bookedBySvc[svcID]++
+		}
+	}
+	if err := bRows.Err(); err != nil {
+		return nil, err
+	}
+
+	slRows, err := r.pool.Query(ctx, `
+		SELECT service_id::text, start_time, end_time
+		FROM public.slots
+		WHERE shop_id = $1::uuid AND service_id IS NOT NULL AND is_blocked = true
+	`, shopID)
+	if err != nil {
+		return nil, err
+	}
+	defer slRows.Close()
+
+	bkk := time.FixedZone("Asia/Bangkok", 7*3600)
+	blockedBySvc := make(map[string]int)
+	for slRows.Next() {
+		var svcID string
+		var st, en time.Time
+		if err := slRows.Scan(&svcID, &st, &en); err != nil {
+			return nil, err
+		}
+		if services.BoardingDateRangesOverlap(checkIn, checkOut, st.In(bkk).Format("2006-01-02"), en.In(bkk).Format("2006-01-02")) {
+			blockedBySvc[svcID]++
+		}
+	}
+	if err := slRows.Err(); err != nil {
+		return nil, err
+	}
+
+	rooms := make([]models.BoardingRoomAvailability, 0)
+	for _, svc := range svcs {
+		if svc.ServiceType != "boarding" {
+			continue
+		}
+		total := svc.RoomCount
+		if total <= 0 {
+			total = 1
+		}
+		booked := bookedBySvc[svc.ID]
+		blocked := blockedBySvc[svc.ID]
+		avail := total - booked - blocked
+		if avail < 0 {
+			avail = 0
+		}
+		rooms = append(rooms, models.BoardingRoomAvailability{
+			ServiceID:      svc.ID,
+			Title:          svc.Title,
+			Description:    svc.Description,
+			Price:          svc.Price,
+			DepositAmount:  svc.DepositAmount,
+			TotalRooms:     total,
+			BookedRooms:    booked,
+			BlockedRooms:   blocked,
+			AvailableRooms: avail,
+			Nights:         nights,
+			TotalPrice:     svc.Price * float64(nights),
+		})
+	}
+	return rooms, nil
+}
+
+func (r *Repository) CreateBlockedSlot(ctx context.Context, shopID string, serviceID *string, start, end time.Time, reason string) (models.Slot, error) {
 	var sl models.Slot
 	err := r.pool.QueryRow(ctx, `
-		INSERT INTO public.slots (shop_id, start_time, end_time, reason, is_blocked)
-		VALUES ($1::uuid, $2, $3, $4, true)
-		RETURNING id::text, shop_id::text, start_time, end_time, reason, is_blocked, created_at
-	`, shopID, start, end, reason).Scan(
-		&sl.ID, &sl.ShopID, &sl.StartTime, &sl.EndTime, &sl.Reason, &sl.IsBlocked, &sl.CreatedAt,
+		INSERT INTO public.slots (shop_id, service_id, start_time, end_time, reason, is_blocked)
+		VALUES ($1::uuid, $2::uuid, $3, $4, $5, true)
+		RETURNING id::text, shop_id::text, service_id::text, start_time, end_time, reason, is_blocked, created_at
+	`, shopID, serviceID, start, end, reason).Scan(
+		&sl.ID, &sl.ShopID, &sl.ServiceID, &sl.StartTime, &sl.EndTime, &sl.Reason, &sl.IsBlocked, &sl.CreatedAt,
 	)
 	return sl, err
 }
@@ -929,19 +1344,25 @@ func (r *Repository) DeleteBlockedSlot(ctx context.Context, slotID, shopID strin
 	return err
 }
 
-func (r *Repository) SaveService(ctx context.Context, id *string, shopID, title string, desc *string, durationMin int, price float64, deposit *float64, isActive bool) error {
+func (r *Repository) SaveService(ctx context.Context, id *string, shopID, title string, desc *string, serviceType string, roomCount, durationMin int, price float64, deposit *float64, isActive bool) error {
+	if serviceType == "" {
+		serviceType = "grooming"
+	}
+	if roomCount <= 0 {
+		roomCount = 1
+	}
 	if id != nil && *id != "" {
 		_, err := r.pool.Exec(ctx, `
 			UPDATE public.services
-			SET title = $1, description = $2, duration_min = $3, price = $4, deposit_amount = $5, is_active = $6, updated_at = now()
-			WHERE id = $7::uuid AND shop_id = $8::uuid
-		`, title, desc, durationMin, price, deposit, isActive, *id, shopID)
+			SET title = $1, description = $2, service_type = $3, room_count = $4, duration_min = $5, price = $6, deposit_amount = $7, is_active = $8, updated_at = now()
+			WHERE id = $9::uuid AND shop_id = $10::uuid
+		`, title, desc, serviceType, roomCount, durationMin, price, deposit, isActive, *id, shopID)
 		return err
 	}
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO public.services (shop_id, title, description, duration_min, price, deposit_amount, is_active, sort_order)
-		VALUES ($1::uuid, $2, $3, $4, $5, $6, true, 99)
-	`, shopID, title, desc, durationMin, price, deposit)
+		INSERT INTO public.services (shop_id, title, description, service_type, room_count, duration_min, price, deposit_amount, is_active, sort_order)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, true, 99)
+	`, shopID, title, desc, serviceType, roomCount, durationMin, price, deposit)
 	return err
 }
 
@@ -975,6 +1396,7 @@ type UpdateShopSettingsParams struct {
 	BreakEndTime    *string
 	ClosedDays      []int
 	SlotIntervalMin int
+	EnabledServices []string
 	LineNotifyToken *string
 }
 
@@ -988,12 +1410,13 @@ func (r *Repository) UpdateShopSettings(ctx context.Context, p UpdateShopSetting
 			SET name = $1, logo_url = $2, phone = $3, promptpay_id = $4, promptpay_name = $5,
 			    default_deposit = $6, open_time = $7::time, close_time = $8::time,
 			    has_break = $9, break_start_time = $10::time, break_end_time = $11::time,
-			    closed_days = $12, slot_interval_min = $13, line_notify_token = $14, updated_at = now()
-			WHERE id = $15::uuid
+			    closed_days = $12, slot_interval_min = $13, line_notify_token = $14,
+			    enabled_services = COALESCE($15, enabled_services), updated_at = now()
+			WHERE id = $16::uuid
 		`, p.Name, p.LogoURL, p.Phone, p.PromptPayID, p.PromptPayName,
 			p.DefaultDeposit, p.OpenTime, p.CloseTime,
 			p.HasBreak, p.BreakStartTime, p.BreakEndTime,
-			p.ClosedDays, p.SlotIntervalMin, p.LineNotifyToken, p.ShopID)
+			p.ClosedDays, p.SlotIntervalMin, p.LineNotifyToken, nilIfEmptySlice(p.EnabledServices), p.ShopID)
 		return err
 	}
 	_, err := r.pool.Exec(ctx, `
@@ -1001,13 +1424,21 @@ func (r *Repository) UpdateShopSettings(ctx context.Context, p UpdateShopSetting
 		SET name = $1, phone = $2, promptpay_id = $3, promptpay_name = $4,
 		    default_deposit = $5, open_time = $6::time, close_time = $7::time,
 		    has_break = $8, break_start_time = $9::time, break_end_time = $10::time,
-		    closed_days = $11, slot_interval_min = $12, line_notify_token = $13, updated_at = now()
-		WHERE id = $14::uuid
+		    closed_days = $11, slot_interval_min = $12, line_notify_token = $13,
+		    enabled_services = COALESCE($14, enabled_services), updated_at = now()
+		WHERE id = $15::uuid
 	`, p.Name, p.Phone, p.PromptPayID, p.PromptPayName,
 		p.DefaultDeposit, p.OpenTime, p.CloseTime,
 		p.HasBreak, p.BreakStartTime, p.BreakEndTime,
-		p.ClosedDays, p.SlotIntervalMin, p.LineNotifyToken, p.ShopID)
+		p.ClosedDays, p.SlotIntervalMin, p.LineNotifyToken, nilIfEmptySlice(p.EnabledServices), p.ShopID)
 	return err
+}
+
+func nilIfEmptySlice(s []string) []string {
+	if len(s) == 0 {
+		return nil
+	}
+	return s
 }
 
 func (r *Repository) UpdateShopLogoURL(ctx context.Context, shopID, logoURL string) error {
@@ -1052,16 +1483,9 @@ func (r *Repository) SaveBranch(ctx context.Context, p SaveBranchParams) error {
 	}
 
 	plan := strings.ToLower(p.Plan)
-	if plan == "" {
-		plan = "professional"
-	}
-	maxBranches := -1
-	if plan == "professional" {
-		maxBranches = 2
-	} else if plan == "business" {
-		maxBranches = 5
-	} else if plan == "basic" || plan == "free" {
-		maxBranches = 1
+	maxBranches := 1
+	if plan == "pro" {
+		maxBranches = -1
 	}
 
 	if maxBranches > 0 {
@@ -1070,7 +1494,7 @@ func (r *Repository) SaveBranch(ctx context.Context, p SaveBranchParams) error {
 			return err
 		}
 		if count >= maxBranches {
-			return fmt.Errorf("%w: แพ็กเกจ %s รองรับสูงสุด %d สาขา (กรุณาอัปเกรดแพ็กเกจเพื่อเพิ่มสาขา)", ErrPlanLimitReached, strings.Title(plan), maxBranches)
+			return fmt.Errorf("%w: แพ็กเกจฟรีรองรับ %d สาขา อัปเกรดเป็น PawSoon Pro เพื่อเพิ่มสาขาไม่จำกัด", ErrPlanLimitReached, maxBranches)
 		}
 	}
 
@@ -1122,16 +1546,9 @@ func (r *Repository) SaveStaffTx(ctx context.Context, p SaveStaffParams) (string
 		}
 	} else {
 		plan := strings.ToLower(p.Plan)
-		if plan == "" {
-			plan = "professional"
-		}
-		maxStaff := -1
-		if plan == "professional" {
-			maxStaff = 5
-		} else if plan == "business" {
-			maxStaff = 20
-		} else if plan == "basic" || plan == "free" {
-			maxStaff = 1
+		maxStaff := 2
+		if plan == "pro" {
+			maxStaff = -1
 		}
 		if maxStaff > 0 {
 			var count int
@@ -1139,7 +1556,7 @@ func (r *Repository) SaveStaffTx(ctx context.Context, p SaveStaffParams) (string
 				return "", err
 			}
 			if count >= maxStaff {
-				return "", fmt.Errorf("%w: แพ็กเกจ %s รองรับช่างสูงสุด %d ท่าน (กรุณาอัปเกรดแพ็กเกจเพื่อเพิ่มช่าง)", ErrPlanLimitReached, strings.Title(plan), maxStaff)
+				return "", fmt.Errorf("%w: แพ็กเกจฟรีรองรับช่างสูงสุด %d ท่าน อัปเกรดเป็น PawSoon Pro เพื่อเพิ่มไม่จำกัด", ErrPlanLimitReached, maxStaff)
 			}
 		}
 

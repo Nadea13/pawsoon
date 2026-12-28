@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api-client'
-import type { Booking } from '@/types/database'
+import type { Booking, BoardingRoomAvailability } from '@/types/database'
 
 interface CreateBookingInput {
   merchantSlug: string
@@ -12,7 +12,28 @@ interface CreateBookingInput {
   customerPhone: string
   customerLineId?: string
   customerNotes?: string
+  bookingType?: 'grooming' | 'boarding'
+  checkInDate?: string
+  checkOutDate?: string
+  petName?: string
+  petType?: string
+  petSize?: string
   turnstileToken?: string
+}
+
+export async function getBoardingAvailabilityAction(
+  merchantSlug: string,
+  checkIn: string,
+  checkOut: string
+) {
+  return apiFetch<{
+    success: boolean
+    rooms?: BoardingRoomAvailability[]
+    error?: string
+  }>(
+    `/api/v1/shops/${encodeURIComponent(merchantSlug)}/boarding-availability?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`,
+    { method: 'GET' }
+  )
 }
 
 export async function createBookingAction(input: CreateBookingInput) {
@@ -31,6 +52,7 @@ export async function createBookingAction(input: CreateBookingInput) {
 export async function verifyAndConfirmBookingAction(bookingId: string, formData: FormData) {
   return apiFetch<{
     success: boolean
+    manualReview?: boolean
     message?: string
     transRef?: string
     error?: string

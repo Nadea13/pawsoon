@@ -24,6 +24,7 @@ type Shop struct {
 	BranchAddress       *string    `json:"branch_address"`
 	BranchPhone         *string    `json:"branch_phone"`
 	SlotIntervalMin     int        `json:"slot_interval_min"`
+	EnabledServices     []string   `json:"enabled_services"`
 	LineUserID          *string    `json:"line_user_id"`
 	LineNotifyToken     *string    `json:"line_notify_token"`
 	AdminPIN            string     `json:"-"`
@@ -31,9 +32,13 @@ type Shop struct {
 	SubscriptionStatus  string     `json:"subscription_status"`
 	StripeCustomerID    *string    `json:"stripe_customer_id"`
 	StripeSubID         *string    `json:"stripe_subscription_id"`
-	MonthlySlipQuota    int        `json:"monthly_slip_quota"`
-	UsedSlipsThisMonth  int        `json:"used_slips_this_month"`
-	CurrentPeriodEnd    *time.Time `json:"current_period_end"`
+	MonthlySlipQuota     int        `json:"monthly_slip_quota"`
+	UsedSlipsThisMonth   int        `json:"used_slips_this_month"`
+	CreditBalance        int        `json:"credit_balance"`
+	GraceUsedThisMonth   int        `json:"grace_used_this_month"`
+	QuotaMonth           string     `json:"quota_month"`
+	LowBalanceAlertMonth *string    `json:"-"`
+	CurrentPeriodEnd     *time.Time `json:"current_period_end"`
 	IsActive            bool       `json:"is_active"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
@@ -88,6 +93,8 @@ type Service struct {
 	ShopID        string    `json:"shop_id"`
 	Title         string    `json:"title"`
 	Description   *string   `json:"description"`
+	ServiceType   string    `json:"service_type"`
+	RoomCount     int       `json:"room_count"`
 	DurationMin   int       `json:"duration_min"`
 	Price         float64   `json:"price"`
 	DepositAmount *float64  `json:"deposit_amount"`
@@ -100,6 +107,7 @@ type Service struct {
 type Slot struct {
 	ID        string    `json:"id"`
 	ShopID    string    `json:"shop_id"`
+	ServiceID *string   `json:"service_id"`
 	StartTime time.Time `json:"start_time"`
 	EndTime   time.Time `json:"end_time"`
 	Reason    *string   `json:"reason"`
@@ -117,6 +125,13 @@ type Booking struct {
 	CustomerPhone  string          `json:"customer_phone"`
 	CustomerLineID *string         `json:"customer_line_id"`
 	CustomerNotes  *string         `json:"customer_notes"`
+	BookingType    string          `json:"booking_type"`
+	CheckInDate    *string         `json:"check_in_date"`
+	CheckOutDate   *string         `json:"check_out_date"`
+	Nights         int             `json:"nights"`
+	PetName        *string         `json:"pet_name"`
+	PetType        *string         `json:"pet_type"`
+	PetSize        *string         `json:"pet_size"`
 	StartTime      time.Time       `json:"start_time"`
 	EndTime        time.Time       `json:"end_time"`
 	TotalPrice     float64         `json:"total_price"`
@@ -147,4 +162,50 @@ type TimeSlotOption struct {
 	Capacity          int    `json:"capacity"`
 	BookedCount       int    `json:"bookedCount"`
 	RemainingCapacity int    `json:"remainingCapacity"`
+}
+
+type BoardingRoomAvailability struct {
+	ServiceID      string   `json:"service_id"`
+	Title          string   `json:"title"`
+	Description    *string  `json:"description"`
+	Price          float64  `json:"price"`
+	DepositAmount  *float64 `json:"deposit_amount"`
+	TotalRooms     int      `json:"total_rooms"`
+	BookedRooms    int      `json:"booked_rooms"`
+	BlockedRooms   int      `json:"blocked_rooms"`
+	AvailableRooms int      `json:"available_rooms"`
+	Nights         int      `json:"nights"`
+	TotalPrice     float64  `json:"total_price"`
+}
+
+type CreditTopup struct {
+	ID           string    `json:"id"`
+	ShopID       string    `json:"shop_id"`
+	PackID       string    `json:"pack_id"`
+	Credits      int       `json:"credits"`
+	AmountTHB    float64   `json:"amount_thb"`
+	SlipURL      *string   `json:"slip_url"`
+	SlipTransRef *string   `json:"slip_trans_ref"`
+	Status       string    `json:"status"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+type BillingSummary struct {
+	Plan                  string        `json:"plan"`
+	SubscriptionStatus    string        `json:"subscription_status"`
+	QuotaMonth            string        `json:"quota_month"`
+	MonthlyQuota          int           `json:"monthly_quota"`
+	UsedThisMonth         int           `json:"used_this_month"`
+	MonthlyRemaining      int           `json:"monthly_remaining"`
+	CreditBalance         int           `json:"credit_balance"`
+	GraceLimit            int           `json:"grace_limit"`
+	GraceUsed             int           `json:"grace_used"`
+	GraceRemaining        int           `json:"grace_remaining"`
+	TotalAutoRemaining    int           `json:"total_auto_remaining"`
+	ROIDepositTotal       float64       `json:"roi_deposit_total"`
+	ROIVerifiedCount      int           `json:"roi_verified_count"`
+	SuggestPro            bool          `json:"suggest_pro"`
+	PlatformPromptPayID   string        `json:"platform_promptpay_id"`
+	PlatformPromptPayName string        `json:"platform_promptpay_name"`
+	Topups                []CreditTopup `json:"topups"`
 }

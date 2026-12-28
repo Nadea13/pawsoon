@@ -5,8 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { QFlowLogo } from '@/components/QFlowLogo'
 import { listShopsByLineUserIdAction } from '@/app/actions/portal'
-import { syncStripeSessionAction } from '@/app/actions/stripe'
-import { PRICING_PLANS } from '@/lib/stripe'
+import { syncProSessionAction } from '@/app/actions/billing'
 import { resolveMediaUrl } from '@/lib/api-client'
 import { useRealtimeEvents } from '@/hooks/useRealtimeEvents'
 import { toast } from 'sonner'
@@ -63,15 +62,13 @@ function ShopsPortalContent() {
         } catch { }
       }
 
-      // 3. If returning from Stripe checkout, sync session
+      // 3. If returning from Stripe Pro checkout, sync session
       if (sessionId) {
-        await syncStripeSessionAction(sessionId)
-        const planName = upgradedPlanId && PRICING_PLANS[upgradedPlanId] ? PRICING_PLANS[upgradedPlanId].name : ''
-        toast.success(lang === 'th' ? `อัปเกรดเป็น ${planName || 'แพ็กเกจใหม่'} เรียบร้อยแล้ว!` : `Upgraded to ${planName || 'plan'} successfully!`)
+        await syncProSessionAction(sessionId)
+        toast.success(lang === 'th' ? 'อัปเกรดเป็น PawSoon Pro เรียบร้อยแล้ว!' : 'Upgraded to PawSoon Pro!')
         router.replace('/shops')
       } else if (upgradedPlanId) {
-        const planName = PRICING_PLANS[upgradedPlanId] ? PRICING_PLANS[upgradedPlanId].name : upgradedPlanId
-        toast.success(lang === 'th' ? `เลือกแพ็กเกจ ${planName} เรียบร้อยแล้ว!` : `Selected ${planName} plan successfully!`)
+        toast.success(lang === 'th' ? 'อัปเดตแพ็กเกจเรียบร้อยแล้ว!' : 'Plan updated successfully!')
         router.replace('/shops')
       }
 
@@ -109,7 +106,7 @@ function ShopsPortalContent() {
   })
 
   async function handleCreateNewShop() {
-    router.push('/pricing')
+    router.push('/create-shop')
   }
 
   function handleSelectShop(slug: string) {

@@ -27,6 +27,12 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		CustomerPhone  string  `json:"customerPhone"`
 		CustomerLineID *string `json:"customerLineId"`
 		CustomerNotes  *string `json:"customerNotes"`
+		BookingType    string  `json:"bookingType"`
+		CheckInDate    *string `json:"checkInDate"`
+		CheckOutDate   *string `json:"checkOutDate"`
+		PetName        *string `json:"petName"`
+		PetType        *string `json:"petType"`
+		PetSize        *string `json:"petSize"`
 		TurnstileToken string  `json:"turnstileToken"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
@@ -52,11 +58,50 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	startTime, err1 := time.Parse(time.RFC3339, req.StartTime)
-	endTime, err2 := time.Parse(time.RFC3339, req.EndTime)
-	if err1 != nil || err2 != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "รูปแบบเวลาไม่ถูกต้อง"})
-		return
+	bookingType := "grooming"
+	if svc.ServiceType == "boarding" || strings.ToLower(strings.TrimSpace(req.BookingType)) == "boarding" {
+		bookingType = "boarding"
+	}
+
+	var startTime, endTime time.Time
+	var checkInPtr, checkOutPtr *string
+	nights := 1
+	totalPrice := svc.Price
+
+	if bookingType == "boarding" {
+		if req.CheckInDate == nil || req.CheckOutDate == nil || strings.TrimSpace(*req.CheckInDate) == "" || strings.TrimSpace(*req.CheckOutDate) == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "กรุณาเลือกวันเช็คอินและเช็คเอาท์"})
+			return
+		}
+		cIn := strings.TrimSpace(*req.CheckInDate)
+		cOut := strings.TrimSpace(*req.CheckOutDate)
+		n, err := services.ComputeBoardingNights(cIn, cOut)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": err.Error()})
+			return
+		}
+		nights = n
+		totalPrice = svc.Price * float64(nights)
+		checkInPtr = &cIn
+		checkOutPtr = &cOut
+
+		openT := shortTimeOrDefault(shop.OpenTime, "10:00")
+		closeT := shortTimeOrDefault(shop.CloseTime, "20:00")
+		var err1, err2 error
+		startTime, err1 = time.Parse(time.RFC3339, fmt.Sprintf("%sT%s:00+07:00", cIn, openT))
+		endTime, err2 = time.Parse(time.RFC3339, fmt.Sprintf("%sT%s:00+07:00", cOut, closeT))
+		if err1 != nil || err2 != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "รูปแบบวันที่ไม่ถูกต้อง"})
+			return
+		}
+	} else {
+		var err1, err2 error
+		startTime, err1 = time.Parse(time.RFC3339, req.StartTime)
+		endTime, err2 = time.Parse(time.RFC3339, req.EndTime)
+		if err1 != nil || err2 != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "รูปแบบเวลาไม่ถูกต้อง"})
+			return
+		}
 	}
 
 	depositAmount := shop.DefaultDeposit
@@ -69,15 +114,11 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		initialStatus = "confirmed"
 	}
 
-	var linePtr, notesPtr *string
-	if req.CustomerLineID != nil && strings.TrimSpace(*req.CustomerLineID) != "" {
-		v := strings.TrimSpace(*req.CustomerLineID)
-		linePtr = &v
-	}
-	if req.CustomerNotes != nil && strings.TrimSpace(*req.CustomerNotes) != "" {
-		v := strings.TrimSpace(*req.CustomerNotes)
-		notesPtr = &v
-	}
+	linePtr := trimOptional(req.CustomerLineID)
+	notesPtr := trimOptional(req.CustomerNotes)
+	petNamePtr := trimOptional(req.PetName)
+	petTypePtr := trimOptional(req.PetType)
+	petSizePtr := trimOptional(req.PetSize)
 
 	booking, err := s.Repo.CreateBookingTx(r.Context(), db.CreateBookingParams{
 		ShopID:         shop.ID,
@@ -88,9 +129,16 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		CustomerPhone:  strings.TrimSpace(req.CustomerPhone),
 		CustomerLineID: linePtr,
 		CustomerNotes:  notesPtr,
+		BookingType:    bookingType,
+		CheckInDate:    checkInPtr,
+		CheckOutDate:   checkOutPtr,
+		Nights:         nights,
+		PetName:        petNamePtr,
+		PetType:        petTypePtr,
+		PetSize:        petSizePtr,
 		StartTime:      startTime,
 		EndTime:        endTime,
-		TotalPrice:     svc.Price,
+		TotalPrice:     totalPrice,
 		DepositAmount:  depositAmount,
 		Status:         initialStatus,
 	})
@@ -203,6 +251,27 @@ func (s *Server) VerifySlipAndConfirm(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	currentMonth := services.CurrentBangkokMonth(time.Now())
+	var decision services.VerificationDecision
+	if booking.Shop != nil {
+		decision = services.ResolveVerificationMode(*booking.Shop, currentMonth)
+	} else {
+		decision = services.VerificationDecision{Mode: services.ModeAutoMonthly}
+	}
+
+	if decision.Mode == services.ModeManualOnly {
+		_ = s.Repo.SaveManualSlipPending(r.Context(), booking.ID, slipPublicURL)
+		if booking.Shop != nil {
+			s.publishShopEvent("bookings", "UPDATE", booking.ID, booking.ShopID, booking.Shop.Slug, booking.Shop.LineUserID, &booking.StartTime)
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"success":      true,
+			"manualReview": true,
+			"message":      "ส่งสลิปเรียบร้อยแล้ว รอทางร้านตรวจสอบและยืนยันคิว",
+		})
+		return
+	}
+
 	targetPromptPay := ""
 	if booking.Branch != nil && booking.Branch.PromptPayID != nil && *booking.Branch.PromptPayID != "" {
 		targetPromptPay = *booking.Branch.PromptPayID
@@ -220,7 +289,7 @@ func (s *Server) VerifySlipAndConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := s.Repo.ConfirmBookingWithSlipTx(r.Context(), booking.ID, booking.ShopID, slipPublicURL, ver.TransRef, ver.RawResponse); err != nil {
+	if err := s.Repo.ConfirmBookingWithSlipTx(r.Context(), booking.ID, booking.ShopID, slipPublicURL, ver.TransRef, ver.RawResponse, decision.Mode, currentMonth); err != nil {
 		if errors.Is(err, db.ErrDuplicateSlipRef) {
 			writeJSON(w, http.StatusConflict, map[string]any{"success": false, "error": "สลิปนี้ถูกใช้ยืนยันการจองในระบบแล้ว ไม่สามารถใช้ซ้ำได้ (ป้องกันสลิปวน)"})
 			return
@@ -239,6 +308,12 @@ func (s *Server) VerifySlipAndConfirm(w http.ResponseWriter, r *http.Request) {
 
 	if booking.Shop != nil {
 		s.publishShopEvent("bookings", "UPDATE", booking.ID, booking.ShopID, booking.Shop.Slug, booking.Shop.LineUserID, &booking.StartTime)
+		if decision.ShouldSendLowBalanceAlert {
+			_ = s.Repo.MarkLowBalanceAlertSent(r.Context(), booking.ShopID, currentMonth)
+			shopAlertCopy := *booking.Shop
+			rem := decision.RemainingTotalAfter
+			go s.Line.SendLowBalanceAlert(r.Context(), shopAlertCopy, rem)
+		}
 		if booking.Service != nil {
 			shopCopy := *booking.Shop
 			svcCopy := *booking.Service
@@ -311,4 +386,23 @@ func (s *Server) ViewSlip(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
+}
+
+func trimOptional(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	v := strings.TrimSpace(*p)
+	if v == "" {
+		return nil
+	}
+	return &v
+}
+
+func shortTimeOrDefault(t, fallback string) string {
+	t = strings.TrimSpace(t)
+	if len(t) >= 5 {
+		return t[:5]
+	}
+	return fallback
 }

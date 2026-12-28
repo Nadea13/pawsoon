@@ -1,6 +1,9 @@
 export type BookingStatus = 'pending_payment' | 'confirmed' | 'cancelled' | 'completed' | 'no_show'
-export type PlanType = 'basic' | 'free' | 'professional' | 'business' | 'enterprise' | 'starter' | 'growth'
+export type PlanType = 'free' | 'pro'
 export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'canceled'
+export type ServiceMode = 'grooming' | 'boarding'
+export type PetType = 'dog' | 'cat' | 'other'
+export type PetSize = 'small' | 'medium' | 'large'
 
 export interface Shop {
   id: string
@@ -21,6 +24,7 @@ export interface Shop {
   branch_address?: string | null
   branch_phone?: string | null
   slot_interval_min: number
+  enabled_services?: ServiceMode[]
   line_user_id: string | null
   line_notify_token: string | null
   admin_pin?: string
@@ -30,6 +34,9 @@ export interface Shop {
   stripe_subscription_id?: string | null
   monthly_slip_quota?: number
   used_slips_this_month?: number
+  credit_balance?: number
+  grace_used_this_month?: number
+  quota_month?: string
   current_period_end?: string | null
   is_active: boolean
   created_at: string
@@ -96,6 +103,8 @@ export interface Service {
   merchant_id?: string
   title: string
   description: string | null
+  service_type?: ServiceMode
+  room_count?: number
   duration_min: number
   price: number
   deposit_amount: number | null
@@ -108,6 +117,7 @@ export interface Service {
 export interface Slot {
   id: string
   shop_id: string
+  service_id?: string | null
   /** @deprecated use shop_id */
   merchant_id?: string
   start_time: string
@@ -129,6 +139,13 @@ export interface Booking {
   customer_phone: string
   customer_line_id: string | null
   customer_notes: string | null
+  booking_type?: ServiceMode
+  check_in_date?: string | null
+  check_out_date?: string | null
+  nights?: number
+  pet_name?: string | null
+  pet_type?: PetType | string | null
+  pet_size?: PetSize | string | null
   start_time: string
   end_time: string
   total_price: number
@@ -160,4 +177,50 @@ export interface TimeSlotOption {
   capacity?: number
   bookedCount?: number
   remainingCapacity?: number
+}
+
+export interface BoardingRoomAvailability {
+  service_id: string
+  title: string
+  description: string | null
+  price: number
+  deposit_amount: number | null
+  total_rooms: number
+  booked_rooms: number
+  blocked_rooms: number
+  available_rooms: number
+  nights: number
+  total_price: number
+}
+
+export interface CreditTopup {
+  id: string
+  shop_id: string
+  pack_id: string
+  credits: number
+  amount_thb: number
+  slip_url: string | null
+  slip_trans_ref: string | null
+  status: string
+  created_at: string
+}
+
+export interface BillingSummary {
+  plan: PlanType | string
+  subscription_status: string
+  quota_month: string
+  monthly_quota: number
+  used_this_month: number
+  monthly_remaining: number
+  credit_balance: number
+  grace_limit: number
+  grace_used: number
+  grace_remaining: number
+  total_auto_remaining: number
+  roi_deposit_total: number
+  roi_verified_count: number
+  suggest_pro: boolean
+  platform_promptpay_id: string
+  platform_promptpay_name: string
+  topups: CreditTopup[]
 }

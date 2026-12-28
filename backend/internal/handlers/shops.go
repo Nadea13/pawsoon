@@ -108,6 +108,15 @@ func (s *Server) CreateShop(w http.ResponseWriter, r *http.Request) {
 		ServiceTitle      string   `json:"service_title"`
 		ServiceDuration   int      `json:"service_duration"`
 		ServicePrice      *float64 `json:"service_price"`
+		EnabledServices   []string `json:"enabled_services"`
+		BoardingRoomTitle string   `json:"boarding_room_title"`
+		BoardingRoomCount int      `json:"boarding_room_count"`
+		BoardingRoomPrice *float64 `json:"boarding_room_price"`
+		BoardingRooms     []struct {
+			Title     string  `json:"title"`
+			RoomCount int     `json:"room_count"`
+			Price     float64 `json:"price"`
+		} `json:"boarding_rooms"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid JSON"})
@@ -151,14 +160,8 @@ func (s *Server) CreateShop(w http.ResponseWriter, r *http.Request) {
 		deposit = *req.DefaultDeposit
 	}
 
-	plan := strings.ToLower(strings.TrimSpace(req.Plan))
-	if plan == "" || plan == "free" {
-		plan = "basic"
-	}
-	quota := 30
-	if p, ok := services.PricingPlans[plan]; ok {
-		quota = p.Quota
-	}
+	plan := "free"
+	quota := services.FreeMonthlyQuota
 
 	staffName := strings.TrimSpace(req.StaffName)
 	if staffName == "" {
@@ -179,6 +182,30 @@ func (s *Server) CreateShop(w http.ResponseWriter, r *http.Request) {
 	svcPrice := 300.0
 	if req.ServicePrice != nil {
 		svcPrice = *req.ServicePrice
+	}
+
+	enabledServices := normalizeEnabledServices(req.EnabledServices)
+	if len(enabledServices) == 0 {
+		enabledServices = []string{"grooming"}
+	}
+	boardingPrice := 350.0
+	if req.BoardingRoomPrice != nil {
+		boardingPrice = *req.BoardingRoomPrice
+	}
+	boardingCount := req.BoardingRoomCount
+	if boardingCount <= 0 {
+		boardingCount = 5
+	}
+	var boardingRooms []db.BoardingRoomInput
+	for _, rm := range req.BoardingRooms {
+		if strings.TrimSpace(rm.Title) == "" {
+			continue
+		}
+		boardingRooms = append(boardingRooms, db.BoardingRoomInput{
+			Title:     strings.TrimSpace(rm.Title),
+			RoomCount: rm.RoomCount,
+			Price:     rm.Price,
+		})
 	}
 
 	var logoPtr, lineUIDPtr, brAddrPtr, brPPIDPtr, brPPNamePtr, stNickPtr *string
@@ -225,6 +252,11 @@ func (s *Server) CreateShop(w http.ResponseWriter, r *http.Request) {
 		ServiceTitle:      svcTitle,
 		ServiceDuration:   svcDuration,
 		ServicePrice:      svcPrice,
+		EnabledServices:   enabledServices,
+		BoardingRoomTitle: strings.TrimSpace(req.BoardingRoomTitle),
+		BoardingRoomCount: boardingCount,
+		BoardingRoomPrice: boardingPrice,
+		BoardingRooms:     boardingRooms,
 	})
 	if err != nil {
 		if errors.Is(err, db.ErrDuplicateSlug) {
@@ -265,4 +297,17 @@ func (s *Server) DeleteShop(w http.ResponseWriter, r *http.Request) {
 	s.publishShopEvent("shops", "DELETE", shopID, shopID, slug, shop.LineUserID, nil)
 
 	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+}
+
+func normalizeEnabledServices(list []string) []string {
+	seen := map[string]bool{}
+	out := make([]string, 0, 2)
+	for _, s := range list {
+		v := strings.ToLower(strings.TrimSpace(s))
+		if (v == "grooming" || v == "boarding") && !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
 }

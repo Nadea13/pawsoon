@@ -13,58 +13,6 @@ import (
 	"qflow/backend/internal/config"
 )
 
-type PricingPlan struct {
-	ID              string `json:"id"`
-	Name            string `json:"name"`
-	Tagline         string `json:"tagline"`
-	PriceTHB        int64  `json:"priceTHB"`
-	PriceYearlyTHB  int64  `json:"priceYearlyTHB"`
-	Quota           int    `json:"quota"`
-}
-
-var PricingPlans = map[string]PricingPlan{
-	"basic": {
-		ID:             "basic",
-		Name:           "PawSoon Basic",
-		Tagline:        "เหมาะสำหรับร้านอาบน้ำหรือโฮมบอร์ดดิ้งขนาดเล็กเริ่มต้นทดลองระบบ",
-		PriceTHB:       0,
-		PriceYearlyTHB: 0,
-		Quota:          30,
-	},
-	"free": {
-		ID:             "basic",
-		Name:           "PawSoon Basic",
-		Tagline:        "เหมาะสำหรับร้านอาบน้ำหรือโฮมบอร์ดดิ้งขนาดเล็กเริ่มต้นทดลองระบบ",
-		PriceTHB:       0,
-		PriceYearlyTHB: 0,
-		Quota:          30,
-	},
-	"professional": {
-		ID:             "professional",
-		Name:           "PawSoon Grooming",
-		Tagline:        "เหมาะสำหรับร้านอาบน้ำ-ตัดขน หรือโรงแรมแมว 1-2 สาขา",
-		PriceTHB:       790,
-		PriceYearlyTHB: 7900,
-		Quota:          500,
-	},
-	"business": {
-		ID:             "business",
-		Name:           "PawSoon Hotel & Spa",
-		Tagline:        "โรงแรมสัตว์เลี้ยง & เพ็ทสปา 2-5 สาขา ที่มีทีมช่างและพี่เลี้ยงหลายคน",
-		PriceTHB:       1590,
-		PriceYearlyTHB: 15900,
-		Quota:          1500,
-	},
-	"enterprise": {
-		ID:             "enterprise",
-		Name:           "PawSoon Pet Resort",
-		Tagline:        "เชนโรงแรมสัตว์เลี้ยง / แฟรนไชส์เพ็ทช็อป ไร้ข้อจำกัดสาขาและทีมงาน",
-		PriceTHB:       3990,
-		PriceYearlyTHB: 39900,
-		Quota:          5000,
-	},
-}
-
 type StripeService struct {
 	cfg config.Config
 }
@@ -98,15 +46,15 @@ func (s *StripeService) CreateCustomer(name, phone, shopID, slug string) (string
 	return c.ID, nil
 }
 
-func (s *StripeService) CreateCheckoutSession(plan PricingPlan, isYearly bool, customerID, shopID, merchantSlug, lineUserID, successURL, cancelURL string) (string, error) {
-	unitAmount := plan.PriceTHB * 100
+func (s *StripeService) CreateProCheckoutSession(isYearly bool, customerID, shopID, merchantSlug, successURL, cancelURL string) (string, error) {
+	unitAmount := ProPlan.PriceTHB * 100
 	interval := "month"
-	cycleLabel := "รายเดือน / Monthly"
+	cycleLabel := "รายเดือน"
 	billingCycle := "monthly"
 	if isYearly {
-		unitAmount = plan.PriceYearlyTHB * 100
+		unitAmount = ProPlan.PriceYearlyTHB * 100
 		interval = "year"
-		cycleLabel = "รายปี / Yearly"
+		cycleLabel = "รายปี"
 		billingCycle = "yearly"
 	}
 
@@ -117,8 +65,8 @@ func (s *StripeService) CreateCheckoutSession(plan PricingPlan, isYearly bool, c
 				PriceData: &stripe.CheckoutSessionLineItemPriceDataParams{
 					Currency: stripe.String("thb"),
 					ProductData: &stripe.CheckoutSessionLineItemPriceDataProductDataParams{
-						Name:        stripe.String(fmt.Sprintf("%s (%s)", plan.Name, cycleLabel)),
-						Description: stripe.String(fmt.Sprintf("%s • %d คิว/เดือน", plan.Tagline, plan.Quota)),
+						Name:        stripe.String(fmt.Sprintf("%s (%s)", ProPlan.Name, cycleLabel)),
+						Description: stripe.String(fmt.Sprintf("ตรวจสลิปออโต้ %d คิว/เดือน • ไม่จำกัดสาขา & ช่าง", ProPlan.Quota)),
 					},
 					UnitAmount: stripe.Int64(unitAmount),
 					Recurring: &stripe.CheckoutSessionLineItemPriceDataRecurringParams{
@@ -131,9 +79,8 @@ func (s *StripeService) CreateCheckoutSession(plan PricingPlan, isYearly bool, c
 		Metadata: map[string]string{
 			"shop_id":       shopID,
 			"merchant_slug": merchantSlug,
-			"plan_id":       plan.ID,
+			"plan_id":       ProPlan.ID,
 			"billing_cycle": billingCycle,
-			"line_user_id":  lineUserID,
 		},
 		SuccessURL: stripe.String(successURL),
 		CancelURL:  stripe.String(cancelURL),

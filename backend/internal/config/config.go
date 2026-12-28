@@ -26,9 +26,12 @@ type Config struct {
 	SlipOKBranchID            string
 	LineChannelAccessToken    string
 	LineChannelSecret         string
+	LineLoginChannelID        string
 	LineLiffID                string
 	LineAdminUserID           string
 	LineNotifyDefaultToken    string
+	PlatformPromptPayID       string
+	PlatformPromptPayName     string
 	StripeSecretKey           string
 	StripeWebhookSecret       string
 	AxiomToken                string
@@ -75,9 +78,12 @@ func Load() Config {
 		SlipOKBranchID:         strings.TrimPrefix(strings.TrimSpace(os.Getenv("SLIPOK_BRANCH_ID")), "#"),
 		LineChannelAccessToken: os.Getenv("LINE_CHANNEL_ACCESS_TOKEN"),
 		LineChannelSecret:      os.Getenv("LINE_CHANNEL_SECRET"),
+		LineLoginChannelID:     os.Getenv("LINE_LOGIN_CHANNEL_ID"),
 		LineLiffID:             getEnv("LINE_LIFF_ID", os.Getenv("NEXT_PUBLIC_LINE_LIFF_ID")),
 		LineAdminUserID:        os.Getenv("LINE_ADMIN_USER_ID"),
 		LineNotifyDefaultToken: os.Getenv("LINE_NOTIFY_DEFAULT_TOKEN"),
+		PlatformPromptPayID:    os.Getenv("PLATFORM_PROMPTPAY_ID"),
+		PlatformPromptPayName:  getEnv("PLATFORM_PROMPTPAY_NAME", "PawSoon Platform"),
 		StripeSecretKey:        os.Getenv("STRIPE_SECRET_KEY"),
 		StripeWebhookSecret:    os.Getenv("STRIPE_WEBHOOK_SECRET"),
 		AxiomToken:             os.Getenv("AXIOM_TOKEN"),
