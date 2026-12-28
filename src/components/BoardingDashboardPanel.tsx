@@ -37,24 +37,17 @@ import {
   saveServiceAction,
   updateBookingStatusAction,
 } from '@/app/actions/dashboard'
-import type { Booking, BookingStatus, Merchant, PetSize, PetType, Service, Slot } from '@/types/database'
+import {
+  clampMaxPets,
+  getBookingPets,
+  petSizeLabel,
+  petTypeLabel,
+  resolveBoardingNightlyPrice,
+} from '@/lib/boarding'
+import type { Booking, BookingPet, BookingStatus, Merchant, PetSize, PetType, Service, Slot } from '@/types/database'
 
 const INPUT_BASE =
   'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:outline-none transition-colors px-3.5'
-
-function petTypeLabel(type?: string | null, lang: string = 'th') {
-  if (type === 'dog') return lang === 'th' ? 'สุนัข' : 'Dog'
-  if (type === 'cat') return lang === 'th' ? 'แมว' : 'Cat'
-  if (type === 'other') return lang === 'th' ? 'อื่นๆ' : 'Other'
-  return ''
-}
-
-function petSizeLabel(size?: string | null, lang: string = 'th') {
-  if (size === 'small') return lang === 'th' ? 'เล็ก' : 'S'
-  if (size === 'medium') return lang === 'th' ? 'กลาง' : 'M'
-  if (size === 'large') return lang === 'th' ? 'ใหญ่' : 'L'
-  return ''
-}
 
 function bookingOccupiesDay(b: Booking, dayStr: string): boolean {
   const cIn = b.check_in_date?.slice(0, 10) || b.start_time.slice(0, 10)
@@ -130,11 +123,22 @@ export function BoardingDashboardPanel({
   // Room Type CRUD state
   const [roomModalOpen, setRoomModalOpen] = useState(false)
   const [editingRoom, setEditingRoom] = useState<Partial<Service> | null>(null)
-  const [roomForm, setRoomForm] = useState({
+  const [roomForm, setRoomForm] = useState<{
+    title: string
+    description: string
+    room_count: string
+    max_pets: string
+    price: string
+    pet_count_prices: Record<string, string>
+    deposit_amount: string
+    is_active: boolean
+  }>({
     title: '',
     description: '',
     room_count: '5',
+    max_pets: '1',
     price: '350',
+    pet_count_prices: {},
     deposit_amount: String(merchant.default_deposit ?? 200),
     is_active: true,
   })
@@ -142,15 +146,23 @@ export function BoardingDashboardPanel({
 
   // Manual Boarding Booking state
   const defaultRoom = roomTypes.find((r) => r.id === preselectedRoomId) || roomTypes[0]
-  const [manualForm, setManualForm] = useState({
+  const [manualForm, setManualForm] = useState<{
+    serviceId: string
+    checkInDate: string
+    checkOutDate: string
+    customerName: string
+    customerPhone: string
+    pets: BookingPet[]
+    notes: string
+    depositAmount: string
+    status: BookingStatus
+  }>({
     serviceId: defaultRoom?.id || '',
     checkInDate: selectedDate,
     checkOutDate: selectedDate,
     customerName: '',
     customerPhone: '',
-    petName: '',
-    petType: 'dog' as PetType,
-    petSize: 'small' as PetSize,
+    pets: [{ name: '', type: 'dog', size: 'small' }],
     notes: 'ลูกค้าโทรจอง / หน้าร้าน',
     depositAmount: String(defaultRoom?.deposit_amount ?? merchant.default_deposit ?? 0),
     status: 'confirmed' as BookingStatus,
@@ -250,7 +262,9 @@ export function BoardingDashboardPanel({
       title: '',
       description: '',
       room_count: '5',
+      max_pets: '1',
       price: '350',
+      pet_count_prices: {},
       deposit_amount: String(merchant.default_deposit ?? 200),
       is_active: true,
     })
@@ -259,11 +273,19 @@ export function BoardingDashboardPanel({
 
   function openEditRoomModal(room: Service) {
     setEditingRoom(room)
+    const strTiers: Record<string, string> = {}
+    if (room.pet_count_prices) {
+      for (const [k, v] of Object.entries(room.pet_count_prices)) {
+        if (typeof v === 'number' && v > 0) strTiers[k] = String(v)
+      }
+    }
     setRoomForm({
       title: room.title,
       description: room.description || '',
       room_count: String(room.room_count || 1),
+      max_pets: String(clampMaxPets(room.max_pets || 1)),
       price: String(room.price || 0),
+      pet_count_prices: strTiers,
       deposit_amount: room.deposit_amount != null ? String(room.deposit_amount) : String(merchant.default_deposit ?? 0),
       is_active: room.is_active !== false,
     })
@@ -276,6 +298,14 @@ export function BoardingDashboardPanel({
       toast.error(lang === 'th' ? 'กรุณาระบุชื่อประเภทห้อง' : 'Room name required')
       return
     }
+    const maxPets = clampMaxPets(Number(roomForm.max_pets) || 1)
+    const basePrice = Math.max(0, Number(roomForm.price) || 0)
+    const tiers: Record<string, number> = {}
+    if (basePrice > 0) tiers['1'] = basePrice
+    for (let i = 2; i <= maxPets; i++) {
+      const val = Number(roomForm.pet_count_prices[String(i)])
+      if (val > 0) tiers[String(i)] = val
+    }
     setSavingRoom(true)
     const res = await saveServiceAction({
       id: editingRoom?.id,
@@ -285,8 +315,10 @@ export function BoardingDashboardPanel({
       description: roomForm.description.trim() || undefined,
       service_type: 'boarding',
       room_count: Math.max(1, Number(roomForm.room_count) || 1),
+      max_pets: maxPets,
+      pet_count_prices: tiers,
       duration_min: 1440,
-      price: Math.max(0, Number(roomForm.price) || 0),
+      price: basePrice,
       deposit_amount: roomForm.deposit_amount !== '' ? Number(roomForm.deposit_amount) : undefined,
       is_active: roomForm.is_active,
     })
@@ -325,6 +357,14 @@ export function BoardingDashboardPanel({
       toast.error(lang === 'th' ? 'วันเช็คเอาท์ต้องไม่ก่อนวันเช็คอิน' : 'Invalid check-out date')
       return
     }
+    const targetRoom = roomTypes.find((r) => r.id === svcId)
+    const roomMax = clampMaxPets(targetRoom?.max_pets || 1)
+    const trimmedPets = manualForm.pets.slice(0, roomMax).map((p) => ({
+      name: p.name.trim(),
+      type: p.type || 'dog',
+      size: p.size || 'small',
+    }))
+    const firstPet = trimmedPets[0]
     setSavingManual(true)
     const openT = (merchant.open_time || '10:00').slice(0, 5)
     const closeT = (merchant.close_time || '20:00').slice(0, 5)
@@ -339,9 +379,10 @@ export function BoardingDashboardPanel({
       checkOutDate: manualForm.checkOutDate,
       customerName: manualForm.customerName.trim(),
       customerPhone: manualForm.customerPhone.trim(),
-      petName: manualForm.petName.trim() || undefined,
-      petType: manualForm.petType,
-      petSize: manualForm.petSize,
+      petName: firstPet?.name || undefined,
+      petType: firstPet?.type || 'dog',
+      petSize: firstPet?.size || 'small',
+      pets: trimmedPets,
       notes: manualForm.notes.trim(),
       depositAmount: Number(manualForm.depositAmount) || 0,
       status: manualForm.status,
@@ -350,7 +391,12 @@ export function BoardingDashboardPanel({
     if (res.success) {
       toast.success(lang === 'th' ? 'บันทึกการจองรับฝากเรียบร้อยแล้ว' : 'Boarding booking created')
       onCloseManualModal()
-      setManualForm((prev) => ({ ...prev, customerName: '', customerPhone: '', petName: '' }))
+      setManualForm((prev) => ({
+        ...prev,
+        customerName: '',
+        customerPhone: '',
+        pets: [{ name: '', type: 'dog', size: 'small' }],
+      }))
       await onReload()
     } else {
       toast.error(res.error || 'Error')
@@ -358,8 +404,15 @@ export function BoardingDashboardPanel({
   }
 
   const manualRoom = roomTypes.find((r) => r.id === (manualForm.serviceId || preselectedRoomId || roomTypes[0]?.id))
+  const manualMaxPets = clampMaxPets(manualRoom?.max_pets || 1)
+  const manualEffectivePetCount = Math.min(Math.max(1, manualForm.pets.length), manualMaxPets)
   const manualNights = calcNights(manualForm.checkInDate, manualForm.checkOutDate)
-  const manualTotal = (manualRoom?.price || 0) * manualNights
+  const manualNightly = resolveBoardingNightlyPrice(
+    manualRoom?.price || 0,
+    manualRoom?.pet_count_prices,
+    manualEffectivePetCount
+  )
+  const manualTotal = manualNightly * manualNights
 
   return (
     <div className="ps-stack">
@@ -521,38 +574,52 @@ export function BoardingDashboardPanel({
                             {lang === 'th' ? 'ยังไม่มีน้องเข้าพักในวันที่เลือก' : 'No pets staying on this date'}
                           </div>
                         ) : (
-                          stayingHere.map((b) => (
-                            <div
-                              key={b.id}
-                              className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/6 dark:border-stone-100/6 px-3.5 py-2.5 flex items-center justify-between gap-2"
-                            >
-                              <div className="min-w-0">
-                                <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
-                                  {b.pet_name ? `น้อง${b.pet_name}` : b.customer_name}
-                                  {b.pet_type ? ` · ${petTypeLabel(b.pet_type, lang)}` : ''}
-                                  {b.pet_size ? ` (${petSizeLabel(b.pet_size, lang)})` : ''}
-                                </div>
-                                <div className="text-[11px] text-stone-500 dark:text-stone-400 font-mono truncate">
-                                  {b.check_in_date?.slice(0, 10) || b.start_time.slice(0, 10)} → {b.check_out_date?.slice(0, 10) || b.end_time.slice(0, 10)}
-                                </div>
-                              </div>
-                              <span
-                                className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${
-                                  b.status === 'confirmed'
-                                    ? 'bg-teal-100/80 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300'
-                                    : b.status === 'completed'
-                                      ? 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                                      : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
-                                }`}
+                          stayingHere.map((b) => {
+                            const bPets = getBookingPets(b)
+                            const petLabel =
+                              bPets.length > 0
+                                ? bPets
+                                    .map((p, idx) =>
+                                      `${p.name ? `น้อง${p.name}` : `#${idx + 1}`}${petTypeLabel(p.type, lang) ? ` · ${petTypeLabel(p.type, lang)}` : ''}${petSizeLabel(p.size, lang) ? ` (${petSizeLabel(p.size, lang)})` : ''}`
+                                    )
+                                    .join(', ')
+                                : b.customer_name
+                            return (
+                              <div
+                                key={b.id}
+                                className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/6 dark:border-stone-100/6 px-3.5 py-2.5 flex items-center justify-between gap-2"
                               >
-                                {b.status === 'confirmed'
-                                  ? lang === 'th' ? 'ยืนยันแล้ว' : 'Confirmed'
-                                  : b.status === 'completed'
-                                    ? lang === 'th' ? 'รับกลับแล้ว' : 'Checked out'
-                                    : lang === 'th' ? 'รอสลิป' : 'Pending'}
-                              </span>
-                            </div>
-                          ))
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
+                                    {petLabel}
+                                    {bPets.length > 1 && (
+                                      <span className="ml-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-200/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
+                                        {bPets.length} ตัว
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] text-stone-500 dark:text-stone-400 font-mono truncate">
+                                    {b.check_in_date?.slice(0, 10) || b.start_time.slice(0, 10)} → {b.check_out_date?.slice(0, 10) || b.end_time.slice(0, 10)}
+                                  </div>
+                                </div>
+                                <span
+                                  className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${
+                                    b.status === 'confirmed'
+                                      ? 'bg-teal-100/80 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300'
+                                      : b.status === 'completed'
+                                        ? 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+                                        : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {b.status === 'confirmed'
+                                    ? lang === 'th' ? 'ยืนยันแล้ว' : 'Confirmed'
+                                    : b.status === 'completed'
+                                      ? lang === 'th' ? 'รับกลับแล้ว' : 'Checked out'
+                                      : lang === 'th' ? 'รอสลิป' : 'Pending'}
+                                </span>
+                              </div>
+                            )
+                          })
                         )}
                       </div>
 
@@ -676,6 +743,10 @@ export function BoardingDashboardPanel({
                     const cIn = b.check_in_date?.slice(0, 10) || b.start_time.slice(0, 10)
                     const cOut = b.check_out_date?.slice(0, 10) || b.end_time.slice(0, 10)
                     const stayLabel = cIn === cOut ? 'Daycare' : `${b.nights || calcNights(cIn, cOut)} คืน`
+                    const bPets = getBookingPets(b)
+                    const petNamesLine = bPets
+                      .map((p, idx) => (p.name ? `น้อง${p.name}` : `#${idx + 1}`))
+                      .join(', ')
                     return (
                       <div
                         key={b.id}
@@ -684,7 +755,12 @@ export function BoardingDashboardPanel({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
-                              {b.customer_name} {b.pet_name ? `· น้อง${b.pet_name}` : ''}
+                              {b.customer_name}
+                              {bPets.length > 0 && (
+                                <span className="ml-1 font-medium text-stone-600 dark:text-stone-300">
+                                  · {bPets.length} ตัว ({petNamesLine})
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-stone-500 dark:text-stone-400">
                               {b.services?.title || b.service?.title || 'ห้องพัก'} · {stayLabel}
@@ -704,19 +780,23 @@ export function BoardingDashboardPanel({
                         </div>
 
                         <div className="flex items-center justify-between gap-2 pt-1 border-t border-stone-900/8 dark:border-stone-100/8">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 min-w-0">
                             {b.slip_url && (
                               <button
                                 type="button"
                                 onClick={() => onPreviewSlip(b.slip_url!)}
-                                className="h-7 px-2 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/10 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                                className="h-7 px-2 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/10 text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
                               >
                                 <ImageIcon className="w-3 h-3" />
                                 สลิป
                               </button>
                             )}
-                            <span className="text-[11px] text-stone-500">
-                              {petTypeLabel(b.pet_type, lang)} {petSizeLabel(b.pet_size, lang)}
+                            <span className="text-[11px] text-stone-500 truncate">
+                              {bPets.length > 0
+                                ? bPets
+                                    .map((p) => `${petTypeLabel(p.type, lang)}${petSizeLabel(p.size, lang) ? `(${petSizeLabel(p.size, lang)})` : ''}`)
+                                    .join(', ')
+                                : `${petTypeLabel(b.pet_type, lang)} ${petSizeLabel(b.pet_size, lang)}`}
                             </span>
                           </div>
                           <div className="flex items-center gap-1">
@@ -887,52 +967,76 @@ export function BoardingDashboardPanel({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {roomTypes.map((room) => (
-              <div
-                key={room.id}
-                className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 p-5 flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold font-heading text-stone-900 dark:text-stone-100">
-                      {room.title}
-                    </h3>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 text-stone-700 dark:text-stone-300">
-                      {room.room_count || 1} ห้อง
-                    </span>
+            {roomTypes.map((room) => {
+              const rMax = clampMaxPets(room.max_pets || 1)
+              const tierList = Array.from({ length: rMax }, (_, i) => i + 1)
+              return (
+                <div
+                  key={room.id}
+                  className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-semibold font-heading text-stone-900 dark:text-stone-100">
+                        {room.title}
+                      </h3>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 text-stone-700 dark:text-stone-300">
+                          {room.room_count || 1} ห้อง
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/60 text-teal-700 dark:text-teal-300">
+                          สูงสุด {rMax} ตัว
+                        </span>
+                      </div>
+                    </div>
+                    {room.description && (
+                      <p className="text-xs text-stone-500 dark:text-stone-400">{room.description}</p>
+                    )}
+                    <div className="pt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono">
+                      <span className="font-semibold text-[#C2410C] dark:text-[#FB923C]">
+                        ฿{Number(room.price || 0).toLocaleString()} / คืน
+                      </span>
+                      <span className="text-stone-400">
+                        มัดจำ ฿{Number(room.deposit_amount ?? merchant.default_deposit ?? 0).toLocaleString()}
+                      </span>
+                    </div>
+                    {rMax > 1 && (
+                      <div className="pt-1 flex flex-wrap gap-1.5">
+                        {tierList.map((cnt) => {
+                          const p = resolveBoardingNightlyPrice(room.price || 0, room.pet_count_prices, cnt)
+                          return (
+                            <span
+                              key={cnt}
+                              className="px-2 py-0.5 rounded-md bg-[#FAF7F2] dark:bg-[#161412] text-[11px] font-mono text-stone-600 dark:text-stone-300 border border-stone-900/8 dark:border-stone-100/8"
+                            >
+                              {cnt} ตัว ฿{Number(p).toLocaleString()}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
-                  {room.description && (
-                    <p className="text-xs text-stone-500 dark:text-stone-400">{room.description}</p>
-                  )}
-                  <div className="pt-2 flex items-center gap-3 text-xs font-mono">
-                    <span className="font-semibold text-[#C2410C] dark:text-[#FB923C]">
-                      ฿{Number(room.price || 0).toLocaleString()} / คืน
-                    </span>
-                    <span className="text-stone-400">
-                      มัดจำ ฿{Number(room.deposit_amount ?? merchant.default_deposit ?? 0).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-2 pt-3 border-t border-stone-900/8 dark:border-stone-100/8">
-                  <button
-                    type="button"
-                    onClick={() => openEditRoomModal(room)}
-                    className="flex-1 h-9 rounded-xl border border-stone-900/12 dark:border-stone-100/12 text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#FAF7F2] dark:hover:bg-[#161412]"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    แก้ไข
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteRoom(room.id)}
-                    className="h-9 px-3 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-medium inline-flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-2 pt-3 border-t border-stone-900/8 dark:border-stone-100/8">
+                    <button
+                      type="button"
+                      onClick={() => openEditRoomModal(room)}
+                      className="flex-1 h-9 rounded-xl border border-stone-900/12 dark:border-stone-100/12 text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-[#FAF7F2] dark:hover:bg-[#161412]"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      แก้ไข
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteRoom(room.id)}
+                      className="h-9 px-3 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-medium inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}
@@ -973,7 +1077,7 @@ export function BoardingDashboardPanel({
                 className={INPUT_BASE}
               />
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label className="text-xs font-medium block mb-1">จำนวนห้อง</label>
                 <input
@@ -985,7 +1089,21 @@ export function BoardingDashboardPanel({
                 />
               </div>
               <div>
-                <label className="text-xs font-medium block mb-1">ราคา/คืน</label>
+                <label className="text-xs font-medium block mb-1">รับสูงสุด (ตัว)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={roomForm.max_pets}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '')
+                    const clamped = digits === '' ? '' : String(clampMaxPets(Number(digits)))
+                    setRoomForm({ ...roomForm, max_pets: clamped })
+                  }}
+                  className={INPUT_BASE}
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium block mb-1">ราคา/คืน (1 ตัว)</label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -1005,6 +1123,37 @@ export function BoardingDashboardPanel({
                 />
               </div>
             </div>
+            {clampMaxPets(Number(roomForm.max_pets) || 1) > 1 && (
+              <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 p-3.5 space-y-2">
+                <div className="text-xs font-medium text-stone-700 dark:text-stone-300">
+                  ราคาต่อคืนตามจำนวนน้อง (เว้นว่างจะใช้ราคา 1 ตัว)
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {Array.from(
+                    { length: clampMaxPets(Number(roomForm.max_pets) || 1) - 1 },
+                    (_, idx) => idx + 2
+                  ).map((cnt) => (
+                    <div key={cnt}>
+                      <label className="text-[11px] text-stone-500 block mb-1">{cnt} ตัว (บาท/คืน)</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder={roomForm.price || '0'}
+                        value={roomForm.pet_count_prices[String(cnt)] || ''}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, '')
+                          setRoomForm((prev) => ({
+                            ...prev,
+                            pet_count_prices: { ...prev.pet_count_prices, [String(cnt)]: val },
+                          }))
+                        }}
+                        className="w-full h-9 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 px-3 text-xs font-mono tabular-nums focus:border-[#C2410C] focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -1048,17 +1197,24 @@ export function BoardingDashboardPanel({
                 value={manualForm.serviceId || preselectedRoomId || roomTypes[0]?.id || ''}
                 onChange={(val) => {
                   const r = roomTypes.find((x) => x.id === val)
-                  setManualForm((prev) => ({
-                    ...prev,
-                    serviceId: val,
-                    depositAmount: String(r?.deposit_amount ?? merchant.default_deposit ?? 0),
-                  }))
+                  const rMax = clampMaxPets(r?.max_pets || 1)
+                  setManualForm((prev) => {
+                    if (prev.pets.length > rMax) {
+                      toast.info(`ห้องนี้รับได้สูงสุด ${rMax} ตัว ปรับจำนวนน้องเหลือ ${rMax} ตัวแล้ว`)
+                    }
+                    return {
+                      ...prev,
+                      serviceId: val,
+                      depositAmount: String(r?.deposit_amount ?? merchant.default_deposit ?? 0),
+                      pets: prev.pets.slice(0, rMax),
+                    }
+                  })
                 }}
                 className="w-full"
                 options={roomTypes.map((r) => ({
                   value: r.id,
                   label: r.title,
-                  sublabel: `฿${Number(r.price || 0).toLocaleString()}/คืน · ${r.room_count || 1} ห้อง`,
+                  sublabel: `฿${Number(r.price || 0).toLocaleString()}/คืน · สูงสุด ${clampMaxPets(r.max_pets || 1)} ตัว · ${r.room_count || 1} ห้อง`,
                 }))}
               />
             </div>
@@ -1086,12 +1242,12 @@ export function BoardingDashboardPanel({
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] px-3.5 py-2.5 flex items-center justify-between text-xs gap-2">
               <span>
-                {manualForm.checkInDate === manualForm.checkOutDate ? 'ฝากรายวัน (Daycare)' : `${manualNights} คืน`}
+                {manualForm.checkInDate === manualForm.checkOutDate ? 'ฝากรายวัน (Daycare)' : `${manualNights} คืน`} · {manualEffectivePetCount} ตัว
               </span>
               <span className="font-semibold font-mono text-[#C2410C] dark:text-[#FB923C]">
-                รวม ฿{manualTotal.toLocaleString()}
+                รวม ฿{manualTotal.toLocaleString()} (฿{manualNightly.toLocaleString()}/คืน)
               </span>
             </div>
 
@@ -1117,45 +1273,114 @@ export function BoardingDashboardPanel({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs font-medium block mb-1">ชื่อน้อง</label>
-                <input
-                  type="text"
-                  value={manualForm.petName}
-                  onChange={(e) => setManualForm({ ...manualForm, petName: e.target.value })}
-                  placeholder="เช่น โมจิ"
-                  className={INPUT_BASE}
-                />
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-stone-700 dark:text-stone-300">
+                  รายชื่อน้อง ({manualForm.pets.length}/{manualMaxPets})
+                </span>
+                <button
+                  type="button"
+                  disabled={manualForm.pets.length >= manualMaxPets}
+                  onClick={() =>
+                    setManualForm((prev) =>
+                      prev.pets.length >= manualMaxPets
+                        ? prev
+                        : { ...prev, pets: [...prev.pets, { name: '', type: 'dog', size: 'small' }] }
+                    )
+                  }
+                  className="h-8 px-3 rounded-lg bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 hover:border-[#C2410C] text-xs font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>เพิ่มน้อง</span>
+                </button>
               </div>
-              <div>
-                <label className="text-xs font-medium block mb-1">ชนิดสัตว์</label>
-                <CustomDropdown
-                  size="md"
-                  value={manualForm.petType}
-                  onChange={(v) => setManualForm({ ...manualForm, petType: v as PetType })}
-                  className="w-full"
-                  options={[
-                    { value: 'dog', label: 'สุนัข' },
-                    { value: 'cat', label: 'แมว' },
-                    { value: 'other', label: 'อื่นๆ' },
-                  ]}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium block mb-1">ขนาด</label>
-                <CustomDropdown
-                  size="md"
-                  value={manualForm.petSize}
-                  onChange={(v) => setManualForm({ ...manualForm, petSize: v as PetSize })}
-                  className="w-full"
-                  options={[
-                    { value: 'small', label: 'เล็ก' },
-                    { value: 'medium', label: 'กลาง' },
-                    { value: 'large', label: 'ใหญ่' },
-                  ]}
-                />
-              </div>
+
+              {manualForm.pets.map((pet, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/8 dark:border-stone-100/8 p-3 space-y-2.5"
+                >
+                  {manualForm.pets.length > 1 && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-stone-500">น้องตัวที่ {idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setManualForm((prev) => ({
+                            ...prev,
+                            pets: prev.pets.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="text-[11px] text-rose-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        ลบ
+                      </button>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1">ชื่อน้อง</label>
+                      <input
+                        type="text"
+                        value={pet.name}
+                        onChange={(e) =>
+                          setManualForm((prev) => ({
+                            ...prev,
+                            pets: prev.pets.map((item, i) =>
+                              i === idx ? { ...item, name: e.target.value } : item
+                            ),
+                          }))
+                        }
+                        placeholder="เช่น โมจิ"
+                        className={`${INPUT_BASE} bg-white dark:bg-[#1E1B18]`}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1">ชนิดสัตว์</label>
+                      <CustomDropdown
+                        size="md"
+                        value={pet.type}
+                        onChange={(v) =>
+                          setManualForm((prev) => ({
+                            ...prev,
+                            pets: prev.pets.map((item, i) =>
+                              i === idx ? { ...item, type: v as PetType } : item
+                            ),
+                          }))
+                        }
+                        className="w-full"
+                        options={[
+                          { value: 'dog', label: 'สุนัข' },
+                          { value: 'cat', label: 'แมว' },
+                          { value: 'other', label: 'อื่นๆ' },
+                        ]}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1">ขนาด</label>
+                      <CustomDropdown
+                        size="md"
+                        value={pet.size}
+                        onChange={(v) =>
+                          setManualForm((prev) => ({
+                            ...prev,
+                            pets: prev.pets.map((item, i) =>
+                              i === idx ? { ...item, size: v as PetSize } : item
+                            ),
+                          }))
+                        }
+                        className="w-full"
+                        options={[
+                          { value: 'small', label: 'เล็ก' },
+                          { value: 'medium', label: 'กลาง' },
+                          { value: 'large', label: 'ใหญ่' },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="grid grid-cols-2 gap-3">

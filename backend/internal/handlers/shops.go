@@ -113,9 +113,11 @@ func (s *Server) CreateShop(w http.ResponseWriter, r *http.Request) {
 		BoardingRoomCount int      `json:"boarding_room_count"`
 		BoardingRoomPrice *float64 `json:"boarding_room_price"`
 		BoardingRooms     []struct {
-			Title     string  `json:"title"`
-			RoomCount int     `json:"room_count"`
-			Price     float64 `json:"price"`
+			Title          string             `json:"title"`
+			RoomCount      int                `json:"room_count"`
+			MaxPets        int                `json:"max_pets"`
+			PetCountPrices map[string]float64 `json:"pet_count_prices"`
+			Price          float64            `json:"price"`
 		} `json:"boarding_rooms"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
@@ -201,10 +203,13 @@ func (s *Server) CreateShop(w http.ResponseWriter, r *http.Request) {
 		if strings.TrimSpace(rm.Title) == "" {
 			continue
 		}
+		maxPets, normPrice, normTiers := services.NormalizePetCountPrices(rm.MaxPets, rm.Price, rm.PetCountPrices)
 		boardingRooms = append(boardingRooms, db.BoardingRoomInput{
-			Title:     strings.TrimSpace(rm.Title),
-			RoomCount: rm.RoomCount,
-			Price:     rm.Price,
+			Title:          strings.TrimSpace(rm.Title),
+			RoomCount:      rm.RoomCount,
+			MaxPets:        maxPets,
+			PetCountPrices: normTiers,
+			Price:          normPrice,
 		})
 	}
 

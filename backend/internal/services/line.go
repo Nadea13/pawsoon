@@ -444,6 +444,18 @@ func formatBookingDurationSummary(b models.Booking, svc models.Service) string {
 }
 
 func formatCustomerPetLabel(b models.Booking) string {
+	if len(b.Pets) > 1 {
+		names := make([]string, 0, len(b.Pets))
+		for _, p := range b.Pets {
+			if n := strings.TrimSpace(p.Name); n != "" {
+				names = append(names, n)
+			}
+		}
+		if len(names) > 0 {
+			return fmt.Sprintf("%s (%d ตัว: %s)", b.CustomerName, len(b.Pets), strings.Join(names, ", "))
+		}
+		return fmt.Sprintf("%s (%d ตัว)", b.CustomerName, len(b.Pets))
+	}
 	if b.PetName != nil && strings.TrimSpace(*b.PetName) != "" {
 		return fmt.Sprintf("%s (น้อง%s)", b.CustomerName, strings.TrimSpace(*b.PetName))
 	}

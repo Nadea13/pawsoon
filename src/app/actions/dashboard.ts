@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api-client'
-import type { Booking, BookingStatus, Slot } from '@/types/database'
+import type { Booking, BookingPet, BookingStatus, Slot } from '@/types/database'
 
 export async function updateBookingStatusAction(
   bookingId: string,
@@ -33,6 +33,7 @@ export async function createManualBookingAction(input: {
   petName?: string
   petType?: string
   petSize?: string
+  pets?: BookingPet[]
   depositAmount: number
   status: BookingStatus
 }) {
@@ -79,6 +80,8 @@ export async function saveServiceAction(input: {
   description?: string
   service_type?: 'grooming' | 'boarding'
   room_count?: number
+  max_pets?: number
+  pet_count_prices?: Record<string, number>
   duration_min: number
   price: number
   deposit_amount?: number

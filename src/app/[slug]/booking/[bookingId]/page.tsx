@@ -27,6 +27,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { QFlowLogo } from '@/components/QFlowLogo'
 import { formatBangkokDate, formatBangkokTime, formatBangkokDateTime } from '@/lib/date-utils'
+import { getBookingPets, petSizeLabel, petTypeLabel } from '@/lib/boarding'
 import type { Booking, Merchant, Service } from '@/types/database'
 
 interface PageProps {
@@ -289,6 +290,16 @@ export default function BookingDetailPage({ params }: PageProps) {
   const isCancelledOrExpired = !isZeroDeposit && (isExpired || booking.status === 'cancelled')
   const startTime = new Date(booking.start_time)
   const endTime = new Date(booking.end_time)
+  const isBoarding = booking.booking_type === 'boarding'
+  const boardingPets = getBookingPets(booking)
+  const stayCheckIn = booking.check_in_date?.slice(0, 10) || ''
+  const stayCheckOut = booking.check_out_date?.slice(0, 10) || ''
+  const stayDurationText =
+    isBoarding && stayCheckIn && stayCheckOut
+      ? stayCheckIn === stayCheckOut
+        ? lang === 'th' ? 'ฝากรายวัน (Daycare)' : 'Daycare'
+        : `${booking.nights || 1} ${lang === 'th' ? 'คืน' : 'night(s)'}`
+      : `${service.duration_min} ${t('minutes')}`
 
   // Timer formatting
   const minutes = secondsLeft !== null ? Math.floor(secondsLeft / 60) : 0
@@ -478,29 +489,70 @@ export default function BookingDetailPage({ params }: PageProps) {
                         <div className="flex items-center justify-between pb-3.5 border-b border-stone-200/80 dark:border-stone-800">
                           <div>
                             <span className="text-[10px] font-bold tracking-wider text-stone-400 dark:text-stone-500 uppercase block">
-                              {t('dateTime')}
+                              {isBoarding ? (lang === 'th' ? 'เช็คอิน – เช็คเอาท์' : 'Check-in – Out') : t('dateTime')}
                             </span>
-                            <span className="text-base font-extrabold text-stone-900 dark:text-white mt-0.5 block">
-                              {formatBangkokDate(startTime)}
-                            </span>
-                            <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                              {format(startTime, 'EEEE')}
-                            </span>
+                            {isBoarding && stayCheckIn && stayCheckOut ? (
+                              <span className="text-sm font-extrabold font-mono text-stone-900 dark:text-white mt-0.5 block">
+                                {stayCheckIn} → {stayCheckOut}
+                              </span>
+                            ) : (
+                              <>
+                                <span className="text-base font-extrabold text-stone-900 dark:text-white mt-0.5 block">
+                                  {formatBangkokDate(startTime)}
+                                </span>
+                                <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                                  {format(startTime, 'EEEE')}
+                                </span>
+                              </>
+                            )}
                           </div>
 
                           <div className="text-right">
                             <span className="text-[10px] font-bold tracking-wider text-stone-400 dark:text-stone-500 uppercase block">
-                              {t('selectTimeSlot')}
+                              {isBoarding ? (lang === 'th' ? 'ระยะเวลา' : 'Stay') : t('selectTimeSlot')}
                             </span>
-                            <span className="text-lg font-black text-orange-600 dark:text-orange-400 tracking-tight mt-0.5 block">
-                              {formatBangkokTime(startTime)} - {formatBangkokTime(endTime)} น.
-                            </span>
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-stone-400">
-                              <Clock className="w-3 h-3 text-stone-400" />
-                              {service.duration_min} {t('minutes')}
-                            </span>
+                            {isBoarding ? (
+                              <>
+                                <span className="text-base font-black text-orange-600 dark:text-orange-400 tracking-tight mt-0.5 block">
+                                  {stayDurationText}
+                                </span>
+                                <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                                  ฿{Number(booking.total_price || 0).toLocaleString()}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-lg font-black text-orange-600 dark:text-orange-400 tracking-tight mt-0.5 block">
+                                  {formatBangkokTime(startTime)} - {formatBangkokTime(endTime)} น.
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                                  <Clock className="w-3 h-3 text-stone-400" />
+                                  {service.duration_min} {t('minutes')}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
+
+                        {isBoarding && boardingPets.length > 0 && (
+                          <div className="pb-3.5 border-b border-stone-200/80 dark:border-stone-800 space-y-1.5">
+                            <span className="text-[10px] font-bold tracking-wider text-stone-400 dark:text-stone-500 uppercase block">
+                              {lang === 'th' ? `น้องที่เข้าพัก (${boardingPets.length} ตัว)` : `Pets (${boardingPets.length})`}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {boardingPets.map((p, i) => (
+                                <span
+                                  key={i}
+                                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-[11px] font-semibold text-stone-800 dark:text-stone-200"
+                                >
+                                  {p.name ? `น้อง${p.name}` : `#${i + 1}`}
+                                  {petTypeLabel(p.type, lang) ? ` · ${petTypeLabel(p.type, lang)}` : ''}
+                                  {petSizeLabel(p.size, lang) ? ` (${petSizeLabel(p.size, lang)})` : ''}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         {/* Clean 2-Column Metadata */}
                         <div className="grid grid-cols-2 gap-y-3.5 gap-x-4 text-xs">
@@ -740,7 +792,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                       </div>
                       <div className="flex justify-between items-baseline text-xs mb-1">
                         <span className="font-bold text-stone-900 dark:text-white text-sm">{service.title}</span>
-                        <span className="text-stone-500 dark:text-stone-400">{service.duration_min} {t('minutes')}</span>
+                        <span className="text-stone-500 dark:text-stone-400">{stayDurationText}</span>
                       </div>
                     </div>
 
@@ -752,12 +804,38 @@ export default function BookingDetailPage({ params }: PageProps) {
                     </div>
 
                     <div className="p-4 sm:p-5 pt-3 space-y-2 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-stone-500 dark:text-stone-400">{t('dateTime')}:</span>
-                        <span className="font-bold text-orange-600 dark:text-orange-400">
-                          {formatBangkokDate(startTime)} ({formatBangkokTime(startTime)} - {formatBangkokTime(endTime)} น.)
+                      <div className="flex justify-between gap-3">
+                        <span className="text-stone-500 dark:text-stone-400 shrink-0">
+                          {isBoarding ? (lang === 'th' ? 'เข้าพัก:' : 'Stay:') : `${t('dateTime')}:`}
+                        </span>
+                        <span className="font-bold text-orange-600 dark:text-orange-400 text-right">
+                          {isBoarding && stayCheckIn && stayCheckOut
+                            ? `${stayCheckIn} → ${stayCheckOut}`
+                            : `${formatBangkokDate(startTime)} (${formatBangkokTime(startTime)} - ${formatBangkokTime(endTime)} น.)`}
                         </span>
                       </div>
+                      {isBoarding && boardingPets.length > 0 && (
+                        <div className="flex justify-between gap-3">
+                          <span className="text-stone-500 dark:text-stone-400 shrink-0">
+                            {lang === 'th' ? `น้อง (${boardingPets.length} ตัว):` : `Pets (${boardingPets.length}):`}
+                          </span>
+                          <span className="text-stone-800 dark:text-stone-200 font-medium text-right">
+                            {boardingPets
+                              .map((p, i) => `${p.name ? `น้อง${p.name}` : `#${i + 1}`}${petTypeLabel(p.type, lang) ? ` (${petTypeLabel(p.type, lang)})` : ''}`)
+                              .join(', ')}
+                          </span>
+                        </div>
+                      )}
+                      {isBoarding && (
+                        <div className="flex justify-between gap-3">
+                          <span className="text-stone-500 dark:text-stone-400 shrink-0">
+                            {lang === 'th' ? 'ยอดรวมค่าห้อง:' : 'Room Total:'}
+                          </span>
+                          <span className="font-mono font-semibold text-stone-900 dark:text-white">
+                            ฿{Number(booking.total_price || 0).toLocaleString()} {t('baht')}
+                          </span>
+                        </div>
+                      )}
                       <div className="flex justify-between">
                         <span className="text-stone-500 dark:text-stone-400">{t('customer')}:</span>
                         <span className="text-stone-800 dark:text-stone-200 font-medium">{booking.customer_name} ({booking.customer_phone})</span>

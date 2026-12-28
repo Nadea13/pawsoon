@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"qflow/backend/internal/db"
+	"qflow/backend/internal/models"
 	"qflow/backend/internal/services"
 )
 
@@ -89,11 +91,12 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 		BookingType    string  `json:"bookingType"`
 		CheckInDate    *string `json:"checkInDate"`
 		CheckOutDate   *string `json:"checkOutDate"`
-		PetName        *string `json:"petName"`
-		PetType        *string `json:"petType"`
-		PetSize        *string `json:"petSize"`
-		DepositAmount  float64 `json:"depositAmount"`
-		Status         string  `json:"status"`
+		PetName        *string             `json:"petName"`
+		PetType        *string             `json:"petType"`
+		PetSize        *string             `json:"petSize"`
+		Pets           []models.BookingPet `json:"pets"`
+		DepositAmount  float64             `json:"depositAmount"`
+		Status         string              `json:"status"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid JSON"})
@@ -108,14 +111,29 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 	var checkInPtr, checkOutPtr *string
 	nights := 1
 	var totalPrice float64
+	var svcMaxPets = 1
+	var svcPetTiers map[string]float64
+	var svcBasePrice float64
 	if svc, err := s.Repo.GetServiceByID(r.Context(), req.ServiceID, shop.ID); err == nil {
+		svcBasePrice = svc.Price
 		totalPrice = svc.Price
+		svcMaxPets = svc.MaxPets
+		if svcMaxPets < 1 {
+			svcMaxPets = 1
+		}
+		svcPetTiers = svc.PetCountPrices
 		if svc.ServiceType == "boarding" {
 			bookingType = "boarding"
 		}
 	}
 
+	pets, petCount, petNamePtr, petTypePtr, petSizePtr := services.NormalizeBookingPets(req.Pets, req.PetName, req.PetType, req.PetSize)
+
 	if bookingType == "boarding" && req.CheckInDate != nil && req.CheckOutDate != nil && strings.TrimSpace(*req.CheckInDate) != "" && strings.TrimSpace(*req.CheckOutDate) != "" {
+		if petCount > svcMaxPets {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": fmt.Sprintf("ห้องนี้รองรับสัตว์เลี้ยงได้สูงสุด %d ตัว", svcMaxPets)})
+			return
+		}
 		cIn := strings.TrimSpace(*req.CheckInDate)
 		cOut := strings.TrimSpace(*req.CheckOutDate)
 		n, err := services.ComputeBoardingNights(cIn, cOut)
@@ -124,7 +142,8 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		nights = n
-		totalPrice = totalPrice * float64(nights)
+		nightly := services.ResolveBoardingNightlyPrice(svcBasePrice, svcPetTiers, petCount)
+		totalPrice = nightly * float64(nights)
 		checkInPtr = &cIn
 		checkOutPtr = &cOut
 		openT := shortTimeOrDefault(shop.OpenTime, "10:00")
@@ -158,6 +177,10 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 	if status == "" {
 		status = "confirmed"
 	}
+	depositAmount := req.DepositAmount
+	if totalPrice > 0 && depositAmount > totalPrice {
+		depositAmount = totalPrice
+	}
 
 	booking, err := s.Repo.CreateManualBooking(r.Context(), db.CreateBookingParams{
 		ShopID:         shop.ID,
@@ -172,13 +195,15 @@ func (s *Server) CreateManualBooking(w http.ResponseWriter, r *http.Request) {
 		CheckInDate:    checkInPtr,
 		CheckOutDate:   checkOutPtr,
 		Nights:         nights,
-		PetName:        trimOptional(req.PetName),
-		PetType:        trimOptional(req.PetType),
-		PetSize:        trimOptional(req.PetSize),
+		PetName:        petNamePtr,
+		PetType:        petTypePtr,
+		PetSize:        petSizePtr,
+		PetCount:       petCount,
+		Pets:           pets,
 		StartTime:      startTime,
 		EndTime:        endTime,
 		TotalPrice:     totalPrice,
-		DepositAmount:  req.DepositAmount,
+		DepositAmount:  depositAmount,
 		Status:         status,
 	})
 	if err != nil {
@@ -257,15 +282,17 @@ func (s *Server) SaveService(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		ID            *string  `json:"id"`
-		Title         string   `json:"title"`
-		Description   *string  `json:"description"`
-		ServiceType   string   `json:"service_type"`
-		RoomCount     int      `json:"room_count"`
-		DurationMin   int      `json:"duration_min"`
-		Price         float64  `json:"price"`
-		DepositAmount *float64 `json:"deposit_amount"`
-		IsActive      *bool    `json:"is_active"`
+		ID             *string            `json:"id"`
+		Title          string             `json:"title"`
+		Description    *string            `json:"description"`
+		ServiceType    string             `json:"service_type"`
+		RoomCount      int                `json:"room_count"`
+		MaxPets        int                `json:"max_pets"`
+		PetCountPrices map[string]float64 `json:"pet_count_prices"`
+		DurationMin    int                `json:"duration_min"`
+		Price          float64            `json:"price"`
+		DepositAmount  *float64           `json:"deposit_amount"`
+		IsActive       *bool              `json:"is_active"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid JSON"})
@@ -279,9 +306,13 @@ func (s *Server) SaveService(w http.ResponseWriter, r *http.Request) {
 	if roomCount <= 0 {
 		roomCount = 1
 	}
+	maxPets := 1
+	normPrice := req.Price
+	petCountPrices := map[string]float64{}
 	dur := req.DurationMin
 	if svcType == "boarding" {
 		dur = 1440
+		maxPets, normPrice, petCountPrices = services.NormalizePetCountPrices(req.MaxPets, req.Price, req.PetCountPrices)
 	} else if dur <= 0 {
 		dur = 60
 	}
@@ -295,7 +326,7 @@ func (s *Server) SaveService(w http.ResponseWriter, r *http.Request) {
 		descPtr = &v
 	}
 
-	if err := s.Repo.SaveService(r.Context(), req.ID, shop.ID, strings.TrimSpace(req.Title), descPtr, svcType, roomCount, dur, req.Price, req.DepositAmount, isActive); err != nil {
+	if err := s.Repo.SaveService(r.Context(), req.ID, shop.ID, strings.TrimSpace(req.Title), descPtr, svcType, roomCount, maxPets, petCountPrices, dur, normPrice, req.DepositAmount, isActive); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": err.Error()})
 		return
 	}

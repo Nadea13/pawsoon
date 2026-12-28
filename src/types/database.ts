@@ -5,6 +5,12 @@ export type ServiceMode = 'grooming' | 'boarding'
 export type PetType = 'dog' | 'cat' | 'other'
 export type PetSize = 'small' | 'medium' | 'large'
 
+export interface BookingPet {
+  name: string
+  type: PetType | string
+  size: PetSize | string
+}
+
 export interface Shop {
   id: string
   slug: string
@@ -105,6 +111,8 @@ export interface Service {
   description: string | null
   service_type?: ServiceMode
   room_count?: number
+  max_pets?: number
+  pet_count_prices?: Record<string, number>
   duration_min: number
   price: number
   deposit_amount: number | null
@@ -146,6 +154,8 @@ export interface Booking {
   pet_name?: string | null
   pet_type?: PetType | string | null
   pet_size?: PetSize | string | null
+  pet_count?: number
+  pets?: BookingPet[]
   start_time: string
   end_time: string
   total_price: number
@@ -184,6 +194,8 @@ export interface BoardingRoomAvailability {
   title: string
   description: string | null
   price: number
+  max_pets?: number
+  pet_count_prices?: Record<string, number>
   deposit_amount: number | null
   total_rooms: number
   booked_rooms: number

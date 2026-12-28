@@ -28,7 +28,13 @@ interface CreateMerchantInput {
   boarding_room_title?: string
   boarding_room_count?: number
   boarding_room_price?: number
-  boarding_rooms?: { title: string; room_count: number; price: number }[]
+  boarding_rooms?: {
+    title: string
+    room_count: number
+    max_pets?: number
+    pet_count_prices?: Record<string, number>
+    price: number
+  }[]
 }
 
 export async function createMerchantAction(input: CreateMerchantInput) {

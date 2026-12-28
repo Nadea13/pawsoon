@@ -109,9 +109,11 @@ func (r *Repository) LinkShopLineUserID(ctx context.Context, shopID, lineUserID 
 }
 
 type BoardingRoomInput struct {
-	Title     string
-	RoomCount int
-	Price     float64
+	Title          string
+	RoomCount      int
+	MaxPets        int
+	PetCountPrices map[string]float64
+	Price          float64
 }
 
 type CreateShopParams struct {
@@ -258,11 +260,13 @@ func (r *Repository) CreateShopTx(ctx context.Context, p CreateShopParams) (mode
 			if roomPrice < 0 {
 				roomPrice = 0
 			}
+			maxPets, normBasePrice, normTiers := services.NormalizePetCountPrices(rm.MaxPets, roomPrice, rm.PetCountPrices)
+			tierJSON, _ := json.Marshal(normTiers)
 			if _, err = tx.Exec(ctx, `
 				INSERT INTO public.services (
-					shop_id, title, service_type, room_count, duration_min, price, deposit_amount, is_active, sort_order
-				) VALUES ($1::uuid, $2, 'boarding', $3, 1440, $4, $5, true, $6)
-			`, shop.ID, roomTitle, roomCount, roomPrice, p.DefaultDeposit, 2+i); err != nil {
+					shop_id, title, service_type, room_count, max_pets, pet_count_prices, duration_min, price, deposit_amount, is_active, sort_order
+				) VALUES ($1::uuid, $2, 'boarding', $3, $4, $5::jsonb, 1440, $6, $7, true, $8)
+			`, shop.ID, roomTitle, roomCount, maxPets, tierJSON, normBasePrice, p.DefaultDeposit, 2+i); err != nil {
 				return models.Shop{}, err
 			}
 		}
@@ -333,18 +337,30 @@ func (r *Repository) ListBranchesByShop(ctx context.Context, shopID string, acti
 }
 
 const serviceSelectCols = `
-	id::text, shop_id::text, title, description, COALESCE(service_type, 'grooming'), COALESCE(room_count, 1), duration_min,
+	id::text, shop_id::text, title, description, COALESCE(service_type, 'grooming'), COALESCE(room_count, 1),
+	COALESCE(max_pets, 1), COALESCE(pet_count_prices, '{}'::jsonb), duration_min,
 	price::float8, deposit_amount::float8, is_active, sort_order, created_at, updated_at
 `
 
 func scanService(row pgx.Row) (models.Service, error) {
 	var s models.Service
+	var tierBytes []byte
 	err := row.Scan(
-		&s.ID, &s.ShopID, &s.Title, &s.Description, &s.ServiceType, &s.RoomCount, &s.DurationMin,
+		&s.ID, &s.ShopID, &s.Title, &s.Description, &s.ServiceType, &s.RoomCount,
+		&s.MaxPets, &tierBytes, &s.DurationMin,
 		&s.Price, &s.DepositAmount, &s.IsActive, &s.SortOrder, &s.CreatedAt, &s.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return s, ErrNotFound
+	}
+	if err == nil {
+		s.PetCountPrices = map[string]float64{}
+		if len(tierBytes) > 0 {
+			_ = json.Unmarshal(tierBytes, &s.PetCountPrices)
+		}
+		if s.MaxPets < 1 {
+			s.MaxPets = 1
+		}
 	}
 	return s, err
 }
@@ -526,23 +542,33 @@ const bookingSelectCols = `
 	id::text, shop_id::text, service_id::text, branch_id::text, staff_id::text,
 	customer_name, COALESCE(customer_phone, ''), customer_line_id, customer_notes,
 	COALESCE(booking_type, 'grooming'), check_in_date::text, check_out_date::text, COALESCE(nights, 1),
-	pet_name, pet_type, pet_size,
+	pet_name, pet_type, pet_size, COALESCE(pet_count, 1), COALESCE(pets, '[]'::jsonb),
 	start_time, end_time, total_price::float8, deposit_amount::float8, status::text,
 	slip_url, slip_trans_ref, slip_verified_at, slip_raw_data, created_at, updated_at
 `
 
 func scanBooking(row pgx.Row) (models.Booking, error) {
 	var b models.Booking
+	var petsBytes []byte
 	err := row.Scan(
 		&b.ID, &b.ShopID, &b.ServiceID, &b.BranchID, &b.StaffID,
 		&b.CustomerName, &b.CustomerPhone, &b.CustomerLineID, &b.CustomerNotes,
 		&b.BookingType, &b.CheckInDate, &b.CheckOutDate, &b.Nights,
-		&b.PetName, &b.PetType, &b.PetSize,
+		&b.PetName, &b.PetType, &b.PetSize, &b.PetCount, &petsBytes,
 		&b.StartTime, &b.EndTime, &b.TotalPrice, &b.DepositAmount, &b.Status,
 		&b.SlipURL, &b.SlipTransRef, &b.SlipVerifiedAt, &b.SlipRawData, &b.CreatedAt, &b.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return b, ErrNotFound
+	}
+	if err == nil {
+		b.Pets = []models.BookingPet{}
+		if len(petsBytes) > 0 {
+			_ = json.Unmarshal(petsBytes, &b.Pets)
+		}
+		if b.PetCount < 1 {
+			b.PetCount = 1
+		}
 	}
 	return b, err
 }
@@ -592,6 +618,8 @@ type CreateBookingParams struct {
 	PetName        *string
 	PetType        *string
 	PetSize        *string
+	PetCount       int
+	Pets           []models.BookingPet
 	StartTime      time.Time
 	EndTime        time.Time
 	TotalPrice     float64
@@ -798,19 +826,25 @@ func (r *Repository) CreateBookingTx(ctx context.Context, p CreateBookingParams)
 		}
 	}
 
+	petsJSON := marshalPetsJSON(p.Pets)
+	petCount := p.PetCount
+	if petCount < 1 {
+		petCount = 1
+	}
+
 	qIns := `
 		INSERT INTO public.bookings (
 			shop_id, service_id, branch_id, staff_id,
 			customer_name, customer_phone, customer_line_id, customer_notes,
-			booking_type, check_in_date, check_out_date, nights, pet_name, pet_type, pet_size,
+			booking_type, check_in_date, check_out_date, nights, pet_name, pet_type, pet_size, pet_count, pets,
 			start_time, end_time, total_price, deposit_amount, status
-		) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17, $18, $19, $20::public.booking_status)
+		) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17::jsonb, $18, $19, $20, $21, $22::public.booking_status)
 		RETURNING ` + bookingSelectCols
 
 	booking, err := scanBooking(tx.QueryRow(ctx, qIns,
 		p.ShopID, p.ServiceID, resolvedBranchID, assignedStaffID,
 		p.CustomerName, p.CustomerPhone, p.CustomerLineID, p.CustomerNotes,
-		bookingType, p.CheckInDate, p.CheckOutDate, nights, p.PetName, p.PetType, p.PetSize,
+		bookingType, p.CheckInDate, p.CheckOutDate, nights, p.PetName, p.PetType, p.PetSize, petCount, petsJSON,
 		p.StartTime, p.EndTime, p.TotalPrice, p.DepositAmount, p.Status,
 	))
 	if err != nil {
@@ -1203,17 +1237,23 @@ func (r *Repository) CreateManualBooking(ctx context.Context, p CreateBookingPar
 		nights = 1
 	}
 
+	petsJSON := marshalPetsJSON(p.Pets)
+	petCount := p.PetCount
+	if petCount < 1 {
+		petCount = 1
+	}
+
 	b, err := scanBooking(r.pool.QueryRow(ctx, `
 		INSERT INTO public.bookings (
 			shop_id, service_id, branch_id, staff_id,
 			customer_name, customer_phone, customer_line_id, customer_notes,
-			booking_type, check_in_date, check_out_date, nights, pet_name, pet_type, pet_size,
+			booking_type, check_in_date, check_out_date, nights, pet_name, pet_type, pet_size, pet_count, pets,
 			start_time, end_time, total_price, deposit_amount, status
-		) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17, $18, $19, $20::public.booking_status)
+		) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17::jsonb, $18, $19, $20, $21, $22::public.booking_status)
 		RETURNING `+bookingSelectCols,
 		p.ShopID, p.ServiceID, resolvedBranchID, p.StaffID,
 		p.CustomerName, p.CustomerPhone, p.CustomerLineID, p.CustomerNotes,
-		bookingType, p.CheckInDate, p.CheckOutDate, nights, p.PetName, p.PetType, p.PetSize,
+		bookingType, p.CheckInDate, p.CheckOutDate, nights, p.PetName, p.PetType, p.PetSize, petCount, petsJSON,
 		p.StartTime, p.EndTime, p.TotalPrice, p.DepositAmount, p.Status,
 	))
 	if err != nil {
@@ -1310,11 +1350,17 @@ func (r *Repository) GetBoardingAvailability(ctx context.Context, shopID, checkI
 		if avail < 0 {
 			avail = 0
 		}
+		maxPets := svc.MaxPets
+		if maxPets < 1 {
+			maxPets = 1
+		}
 		rooms = append(rooms, models.BoardingRoomAvailability{
 			ServiceID:      svc.ID,
 			Title:          svc.Title,
 			Description:    svc.Description,
 			Price:          svc.Price,
+			MaxPets:        maxPets,
+			PetCountPrices: svc.PetCountPrices,
 			DepositAmount:  svc.DepositAmount,
 			TotalRooms:     total,
 			BookedRooms:    booked,
@@ -1344,25 +1390,46 @@ func (r *Repository) DeleteBlockedSlot(ctx context.Context, slotID, shopID strin
 	return err
 }
 
-func (r *Repository) SaveService(ctx context.Context, id *string, shopID, title string, desc *string, serviceType string, roomCount, durationMin int, price float64, deposit *float64, isActive bool) error {
+func marshalPetsJSON(pets []models.BookingPet) []byte {
+	if len(pets) == 0 {
+		return []byte("[]")
+	}
+	b, err := json.Marshal(pets)
+	if err != nil {
+		return []byte("[]")
+	}
+	return b
+}
+
+func (r *Repository) SaveService(ctx context.Context, id *string, shopID, title string, desc *string, serviceType string, roomCount, maxPets int, petCountPrices map[string]float64, durationMin int, price float64, deposit *float64, isActive bool) error {
 	if serviceType == "" {
 		serviceType = "grooming"
 	}
 	if roomCount <= 0 {
 		roomCount = 1
 	}
+	if maxPets <= 0 {
+		maxPets = 1
+	}
+	if petCountPrices == nil {
+		petCountPrices = map[string]float64{}
+	}
+	tierJSON, err := json.Marshal(petCountPrices)
+	if err != nil {
+		tierJSON = []byte("{}")
+	}
 	if id != nil && *id != "" {
 		_, err := r.pool.Exec(ctx, `
 			UPDATE public.services
-			SET title = $1, description = $2, service_type = $3, room_count = $4, duration_min = $5, price = $6, deposit_amount = $7, is_active = $8, updated_at = now()
-			WHERE id = $9::uuid AND shop_id = $10::uuid
-		`, title, desc, serviceType, roomCount, durationMin, price, deposit, isActive, *id, shopID)
+			SET title = $1, description = $2, service_type = $3, room_count = $4, max_pets = $5, pet_count_prices = $6::jsonb, duration_min = $7, price = $8, deposit_amount = $9, is_active = $10, updated_at = now()
+			WHERE id = $11::uuid AND shop_id = $12::uuid
+		`, title, desc, serviceType, roomCount, maxPets, tierJSON, durationMin, price, deposit, isActive, *id, shopID)
 		return err
 	}
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO public.services (shop_id, title, description, service_type, room_count, duration_min, price, deposit_amount, is_active, sort_order)
-		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, true, 99)
-	`, shopID, title, desc, serviceType, roomCount, durationMin, price, deposit)
+	_, err = r.pool.Exec(ctx, `
+		INSERT INTO public.services (shop_id, title, description, service_type, room_count, max_pets, pet_count_prices, duration_min, price, deposit_amount, is_active, sort_order)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, true, 99)
+	`, shopID, title, desc, serviceType, roomCount, maxPets, tierJSON, durationMin, price, deposit)
 	return err
 }
 

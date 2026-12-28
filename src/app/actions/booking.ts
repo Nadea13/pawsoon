@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api-client'
-import type { Booking, BoardingRoomAvailability } from '@/types/database'
+import type { Booking, BookingPet, BoardingRoomAvailability } from '@/types/database'
 
 interface CreateBookingInput {
   merchantSlug: string
@@ -18,6 +18,7 @@ interface CreateBookingInput {
   petName?: string
   petType?: string
   petSize?: string
+  pets?: BookingPet[]
   turnstileToken?: string
 }
 

@@ -88,20 +88,28 @@ type Staff struct {
 	StaffServices []StaffService `json:"staff_services,omitempty"`
 }
 
+type BookingPet struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+	Size string `json:"size"`
+}
+
 type Service struct {
-	ID            string    `json:"id"`
-	ShopID        string    `json:"shop_id"`
-	Title         string    `json:"title"`
-	Description   *string   `json:"description"`
-	ServiceType   string    `json:"service_type"`
-	RoomCount     int       `json:"room_count"`
-	DurationMin   int       `json:"duration_min"`
-	Price         float64   `json:"price"`
-	DepositAmount *float64  `json:"deposit_amount"`
-	IsActive      bool      `json:"is_active"`
-	SortOrder     int       `json:"sort_order"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID             string             `json:"id"`
+	ShopID         string             `json:"shop_id"`
+	Title          string             `json:"title"`
+	Description    *string            `json:"description"`
+	ServiceType    string             `json:"service_type"`
+	RoomCount      int                `json:"room_count"`
+	MaxPets        int                `json:"max_pets"`
+	PetCountPrices map[string]float64 `json:"pet_count_prices"`
+	DurationMin    int                `json:"duration_min"`
+	Price          float64            `json:"price"`
+	DepositAmount  *float64           `json:"deposit_amount"`
+	IsActive       bool               `json:"is_active"`
+	SortOrder      int                `json:"sort_order"`
+	CreatedAt      time.Time          `json:"created_at"`
+	UpdatedAt      time.Time          `json:"updated_at"`
 }
 
 type Slot struct {
@@ -132,6 +140,8 @@ type Booking struct {
 	PetName        *string         `json:"pet_name"`
 	PetType        *string         `json:"pet_type"`
 	PetSize        *string         `json:"pet_size"`
+	PetCount       int             `json:"pet_count"`
+	Pets           []BookingPet    `json:"pets"`
 	StartTime      time.Time       `json:"start_time"`
 	EndTime        time.Time       `json:"end_time"`
 	TotalPrice     float64         `json:"total_price"`
@@ -165,17 +175,19 @@ type TimeSlotOption struct {
 }
 
 type BoardingRoomAvailability struct {
-	ServiceID      string   `json:"service_id"`
-	Title          string   `json:"title"`
-	Description    *string  `json:"description"`
-	Price          float64  `json:"price"`
-	DepositAmount  *float64 `json:"deposit_amount"`
-	TotalRooms     int      `json:"total_rooms"`
-	BookedRooms    int      `json:"booked_rooms"`
-	BlockedRooms   int      `json:"blocked_rooms"`
-	AvailableRooms int      `json:"available_rooms"`
-	Nights         int      `json:"nights"`
-	TotalPrice     float64  `json:"total_price"`
+	ServiceID      string             `json:"service_id"`
+	Title          string             `json:"title"`
+	Description    *string            `json:"description"`
+	Price          float64            `json:"price"`
+	MaxPets        int                `json:"max_pets"`
+	PetCountPrices map[string]float64 `json:"pet_count_prices"`
+	DepositAmount  *float64           `json:"deposit_amount"`
+	TotalRooms     int                `json:"total_rooms"`
+	BookedRooms    int                `json:"booked_rooms"`
+	BlockedRooms   int                `json:"blocked_rooms"`
+	AvailableRooms int                `json:"available_rooms"`
+	Nights         int                `json:"nights"`
+	TotalPrice     float64            `json:"total_price"`
 }
 
 type CreditTopup struct {

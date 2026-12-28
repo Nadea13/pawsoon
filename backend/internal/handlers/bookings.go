@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"qflow/backend/internal/db"
+	"qflow/backend/internal/models"
 	"qflow/backend/internal/services"
 )
 
@@ -30,10 +31,11 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		BookingType    string  `json:"bookingType"`
 		CheckInDate    *string `json:"checkInDate"`
 		CheckOutDate   *string `json:"checkOutDate"`
-		PetName        *string `json:"petName"`
-		PetType        *string `json:"petType"`
-		PetSize        *string `json:"petSize"`
-		TurnstileToken string  `json:"turnstileToken"`
+		PetName        *string             `json:"petName"`
+		PetType        *string             `json:"petType"`
+		PetSize        *string             `json:"petSize"`
+		Pets           []models.BookingPet `json:"pets"`
+		TurnstileToken string              `json:"turnstileToken"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid JSON"})
@@ -67,10 +69,19 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 	var checkInPtr, checkOutPtr *string
 	nights := 1
 	totalPrice := svc.Price
+	pets, petCount, petNamePtr, petTypePtr, petSizePtr := services.NormalizeBookingPets(req.Pets, req.PetName, req.PetType, req.PetSize)
 
 	if bookingType == "boarding" {
 		if req.CheckInDate == nil || req.CheckOutDate == nil || strings.TrimSpace(*req.CheckInDate) == "" || strings.TrimSpace(*req.CheckOutDate) == "" {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "กรุณาเลือกวันเช็คอินและเช็คเอาท์"})
+			return
+		}
+		maxPets := svc.MaxPets
+		if maxPets < 1 {
+			maxPets = 1
+		}
+		if petCount > maxPets {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": fmt.Sprintf("ห้องนี้รองรับสัตว์เลี้ยงได้สูงสุด %d ตัว", maxPets)})
 			return
 		}
 		cIn := strings.TrimSpace(*req.CheckInDate)
@@ -81,7 +92,8 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		nights = n
-		totalPrice = svc.Price * float64(nights)
+		nightly := services.ResolveBoardingNightlyPrice(svc.Price, svc.PetCountPrices, petCount)
+		totalPrice = nightly * float64(nights)
 		checkInPtr = &cIn
 		checkOutPtr = &cOut
 
@@ -108,6 +120,9 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 	if svc.DepositAmount != nil {
 		depositAmount = *svc.DepositAmount
 	}
+	if totalPrice > 0 && depositAmount > totalPrice {
+		depositAmount = totalPrice
+	}
 	isZeroDeposit := depositAmount <= 0
 	initialStatus := "pending_payment"
 	if isZeroDeposit {
@@ -116,9 +131,6 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 
 	linePtr := trimOptional(req.CustomerLineID)
 	notesPtr := trimOptional(req.CustomerNotes)
-	petNamePtr := trimOptional(req.PetName)
-	petTypePtr := trimOptional(req.PetType)
-	petSizePtr := trimOptional(req.PetSize)
 
 	booking, err := s.Repo.CreateBookingTx(r.Context(), db.CreateBookingParams{
 		ShopID:         shop.ID,
@@ -136,6 +148,8 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		PetName:        petNamePtr,
 		PetType:        petTypePtr,
 		PetSize:        petSizePtr,
+		PetCount:       petCount,
+		Pets:           pets,
 		StartTime:      startTime,
 		EndTime:        endTime,
 		TotalPrice:     totalPrice,

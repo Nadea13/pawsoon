@@ -95,8 +95,10 @@ function CreateShopContent() {
     service_duration: '60',
     service_price: '650',
   })
-  const [boardingRooms, setBoardingRooms] = useState([
-    { title: 'ห้องพักมาตรฐาน (Standard)', room_count: '5', price: '350' },
+  const [boardingRooms, setBoardingRooms] = useState<
+    { title: string; room_count: string; max_pets: string; price: string; pet_count_prices: Record<string, string> }[]
+  >([
+    { title: 'ห้องพักมาตรฐาน (Standard)', room_count: '5', max_pets: '1', price: '350', pet_count_prices: {} },
   ])
   const [enabledServices, setEnabledServices] = useState<('grooming' | 'boarding')[]>(['grooming'])
 
@@ -248,11 +250,23 @@ function CreateShopContent() {
       service_price: Number(formData.service_price) || 0,
       enabled_services: enabledServices,
       boarding_rooms: boardingRooms
-        .map((rm) => ({
-          title: rm.title.trim(),
-          room_count: Number(rm.room_count) || 1,
-          price: Number(rm.price) || 0,
-        }))
+        .map((rm) => {
+          const maxPets = Math.min(20, Math.max(1, Number(rm.max_pets) || 1))
+          const basePrice = Number(rm.price) || 0
+          const tiers: Record<string, number> = {}
+          if (basePrice > 0) tiers['1'] = basePrice
+          for (let i = 2; i <= maxPets; i++) {
+            const raw = Number(rm.pet_count_prices[String(i)])
+            if (raw > 0) tiers[String(i)] = raw
+          }
+          return {
+            title: rm.title.trim(),
+            room_count: Number(rm.room_count) || 1,
+            max_pets: maxPets,
+            pet_count_prices: tiers,
+            price: basePrice,
+          }
+        })
         .filter((rm) => rm.title !== ''),
     })
 
@@ -1190,7 +1204,7 @@ function CreateShopContent() {
                               onClick={() =>
                                 setBoardingRooms((prev) => [
                                   ...prev,
-                                  { title: '', room_count: '2', price: '500' },
+                                  { title: '', room_count: '2', max_pets: '1', price: '500', pet_count_prices: {} },
                                 ])
                               }
                               className="h-8 px-3 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 hover:border-[#C2410C] dark:hover:border-[#FB923C] text-xs font-medium text-stone-700 dark:text-stone-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
@@ -1247,7 +1261,7 @@ function CreateShopContent() {
                                   )}
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
                                   <div>
                                     <label
                                       htmlFor={`boarding-room-count-${idx}`}
@@ -1281,10 +1295,42 @@ function CreateShopContent() {
 
                                   <div>
                                     <label
+                                      htmlFor={`boarding-room-max-pets-${idx}`}
+                                      className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
+                                    >
+                                      {lang === 'th' ? 'รับสูงสุดต่อห้อง' : 'Max Pets / Room'}
+                                    </label>
+                                    <div className="relative">
+                                      <input
+                                        id={`boarding-room-max-pets-${idx}`}
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        placeholder="1"
+                                        value={room.max_pets}
+                                        onChange={(e) => {
+                                          const digits = e.target.value.replace(/\D/g, '')
+                                          const clamped = digits === '' ? '' : String(Math.min(20, Math.max(1, Number(digits))))
+                                          setBoardingRooms((prev) =>
+                                            prev.map((item, i) =>
+                                              i === idx ? { ...item, max_pets: clamped } : item
+                                            )
+                                          )
+                                        }}
+                                        className={`${INPUT_BASE} pl-3.5 pr-10 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
+                                      />
+                                      <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
+                                        {lang === 'th' ? 'ตัว' : 'pets'}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div>
+                                    <label
                                       htmlFor={`boarding-room-price-${idx}`}
                                       className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
                                     >
-                                      {lang === 'th' ? 'ราคาต่อคืน / วัน (Daycare)' : 'Price per Night / Day'}
+                                      {lang === 'th' ? 'ราคา/คืน (1 ตัว)' : 'Price/Night (1 pet)'}
                                     </label>
                                     <div className="relative">
                                       <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
@@ -1313,6 +1359,61 @@ function CreateShopContent() {
                                     </div>
                                   </div>
                                 </div>
+
+                                {(Number(room.max_pets) || 1) > 1 && (
+                                  <div className="rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/8 dark:border-stone-100/8 p-3.5 space-y-2.5">
+                                    <p className="text-xs font-medium text-stone-700 dark:text-stone-300">
+                                      {lang === 'th'
+                                        ? 'ราคาต่อคืนตามจำนวนน้อง (เว้นว่างจะใช้ราคา 1 ตัว)'
+                                        : 'Nightly price by pet count (blank falls back to 1-pet price)'}
+                                    </p>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                      {Array.from(
+                                        { length: Math.min(20, Math.max(1, Number(room.max_pets) || 1)) - 1 },
+                                        (_, k) => k + 2
+                                      ).map((count) => (
+                                        <div key={count}>
+                                          <label
+                                            htmlFor={`boarding-room-${idx}-tier-${count}`}
+                                            className="block text-[11px] font-medium text-stone-500 dark:text-stone-400 mb-1"
+                                          >
+                                            {lang === 'th' ? `${count} ตัว` : `${count} pets`}
+                                          </label>
+                                          <div className="relative">
+                                            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-xs text-stone-400">
+                                              ฿
+                                            </span>
+                                            <input
+                                              id={`boarding-room-${idx}-tier-${count}`}
+                                              type="text"
+                                              inputMode="numeric"
+                                              pattern="[0-9]*"
+                                              placeholder={room.price || '0'}
+                                              value={room.pet_count_prices[String(count)] || ''}
+                                              onChange={(e) => {
+                                                const val = e.target.value.replace(/\D/g, '')
+                                                setBoardingRooms((prev) =>
+                                                  prev.map((item, i) =>
+                                                    i === idx
+                                                      ? {
+                                                          ...item,
+                                                          pet_count_prices: {
+                                                            ...item.pet_count_prices,
+                                                            [String(count)]: val,
+                                                          },
+                                                        }
+                                                      : item
+                                                  )
+                                                )
+                                              }}
+                                              className="w-full h-9 rounded-lg bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 pl-7 pr-2.5 text-xs font-mono tabular-nums text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] focus:outline-none"
+                                            />
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             ))}
                           </div>

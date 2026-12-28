@@ -3,12 +3,14 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { format, startOfToday } from 'date-fns'
-import { Home, AlertCircle, Check, ArrowRight } from 'lucide-react'
+import { Home, AlertCircle, Check, ArrowRight, Plus, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { FormattedDateInput } from '@/components/FormattedDateInput'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { TurnstileWidget } from '@/components/TurnstileWidget'
 import { createBookingAction, getBoardingAvailabilityAction } from '@/app/actions/booking'
-import type { BoardingRoomAvailability, Merchant, PetSize, PetType } from '@/types/database'
+import { resolveBoardingNightlyPrice } from '@/lib/boarding'
+import type { BoardingRoomAvailability, BookingPet, Merchant, PetSize, PetType } from '@/types/database'
 
 const INPUT_BASE =
   'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:outline-none transition-colors px-3.5'
@@ -41,9 +43,7 @@ export function BoardingBookingFlow({
 
   const [customerName, setCustomerName] = useState(defaultCustomerName)
   const [customerPhone, setCustomerPhone] = useState(defaultCustomerPhone)
-  const [petName, setPetName] = useState('')
-  const [petType, setPetType] = useState<PetType>('dog')
-  const [petSize, setPetSize] = useState<PetSize>('small')
+  const [pets, setPets] = useState<BookingPet[]>([{ name: '', type: 'dog', size: 'small' }])
   const [customerNotes, setCustomerNotes] = useState('')
   const [turnstileToken, setTurnstileToken] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -72,10 +72,30 @@ export function BoardingBookingFlow({
   }, [loadAvailability])
 
   const selectedRoom = rooms.find((r) => r.service_id === selectedRoomId) || null
+  const maxPetsForSelected = Math.max(1, selectedRoom?.max_pets || 1)
   const isDaycare = checkInDate === checkOutDate
-  const depositAmount = selectedRoom
+  const effectivePetCount = Math.min(Math.max(1, pets.length), maxPetsForSelected)
+  const selectedNightlyPrice = selectedRoom
+    ? resolveBoardingNightlyPrice(selectedRoom.price, selectedRoom.pet_count_prices, effectivePetCount)
+    : 0
+  const selectedTotalPrice = selectedRoom ? selectedNightlyPrice * selectedRoom.nights : 0
+  const rawDeposit = selectedRoom
     ? selectedRoom.deposit_amount ?? merchant.default_deposit ?? 0
     : merchant.default_deposit ?? 0
+  const depositAmount = selectedTotalPrice > 0 ? Math.min(rawDeposit, selectedTotalPrice) : rawDeposit
+
+  function handleSelectRoom(room: BoardingRoomAvailability) {
+    setSelectedRoomId(room.service_id)
+    const roomMax = Math.max(1, room.max_pets || 1)
+    if (pets.length > roomMax) {
+      setPets((prev) => prev.slice(0, roomMax))
+      toast.info(
+        lang === 'th'
+          ? `ห้องนี้รับได้สูงสุด ${roomMax} ตัว ปรับจำนวนน้องเหลือ ${roomMax} ตัวแล้ว`
+          : `Room allows up to ${roomMax} pet(s); trimmed list to ${roomMax}`
+      )
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -96,6 +116,12 @@ export function BoardingBookingFlow({
       )
     } catch {}
 
+    const cleanedPets = pets.map((p) => ({
+      name: p.name.trim(),
+      type: p.type || 'dog',
+      size: p.size || 'small',
+    }))
+    const firstPet = cleanedPets[0]
     const openT = (merchant.open_time || '10:00').slice(0, 5)
     const closeT = (merchant.close_time || '20:00').slice(0, 5)
     const res = await createBookingAction({
@@ -110,9 +136,10 @@ export function BoardingBookingFlow({
       customerPhone: customerPhone.trim(),
       customerLineId: defaultCustomerLineId || undefined,
       customerNotes: customerNotes.trim() || undefined,
-      petName: petName.trim() || undefined,
-      petType,
-      petSize,
+      petName: firstPet?.name || undefined,
+      petType: firstPet?.type || 'dog',
+      petSize: firstPet?.size || 'small',
+      pets: cleanedPets,
       turnstileToken: turnstileToken || undefined,
     })
     setSubmitting(false)
@@ -201,12 +228,16 @@ export function BoardingBookingFlow({
             {rooms.map((room) => {
               const isSelected = selectedRoomId === room.service_id
               const isFull = room.available_rooms <= 0
+              const roomMax = Math.max(1, room.max_pets || 1)
+              const roomPetCount = Math.min(Math.max(1, pets.length), roomMax)
+              const roomNightly = resolveBoardingNightlyPrice(room.price, room.pet_count_prices, roomPetCount)
+              const roomTotal = roomNightly * room.nights
               return (
                 <button
                   key={room.service_id}
                   type="button"
                   disabled={isFull}
-                  onClick={() => setSelectedRoomId(room.service_id)}
+                  onClick={() => handleSelectRoom(room)}
                   className={`text-left p-4 rounded-xl border transition-colors ${
                     isFull
                       ? 'opacity-50 cursor-not-allowed bg-stone-50 dark:bg-stone-900/40 border-stone-200 dark:border-stone-800'
@@ -227,7 +258,10 @@ export function BoardingBookingFlow({
                   {room.description && (
                     <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">{room.description}</p>
                   )}
-                  <div className="mt-3 flex items-center justify-between gap-2">
+                  <div className="mt-2 text-[11px] text-stone-500 dark:text-stone-400">
+                    {lang === 'th' ? `รับได้สูงสุด ${roomMax} ตัว / ห้อง` : `Up to ${roomMax} pet(s) / room`}
+                  </div>
+                  <div className="mt-2.5 flex items-center justify-between gap-2">
                     <span
                       className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                         isFull
@@ -241,10 +275,10 @@ export function BoardingBookingFlow({
                     </span>
                     <div className="text-right font-mono tabular-nums">
                       <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                        ฿{Number(room.total_price).toLocaleString()}
+                        ฿{Number(roomTotal).toLocaleString()}
                       </div>
                       <div className="text-[11px] text-stone-400">
-                        ฿{Number(room.price).toLocaleString()}/{isDaycare ? 'วัน' : 'คืน'}
+                        ฿{Number(roomNightly).toLocaleString()}/{isDaycare ? 'วัน' : 'คืน'} ({roomPetCount} {lang === 'th' ? 'ตัว' : 'pet'})
                       </div>
                     </div>
                   </div>
@@ -290,51 +324,111 @@ export function BoardingBookingFlow({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-              {lang === 'th' ? 'ชื่อน้อง' : 'Pet Name'}
-            </label>
-            <input
-              type="text"
-              value={petName}
-              onChange={(e) => setPetName(e.target.value)}
-              placeholder={lang === 'th' ? 'เช่น โมจิ' : 'e.g. Mochi'}
-              className={INPUT_BASE}
-            />
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-stone-700 dark:text-stone-300">
+              {lang === 'th'
+                ? `รายชื่อน้องที่จะเข้าพัก (${pets.length}/${maxPetsForSelected})`
+                : `Pets (${pets.length}/${maxPetsForSelected})`}
+            </span>
+            <button
+              type="button"
+              disabled={pets.length >= maxPetsForSelected}
+              onClick={() =>
+                setPets((prev) =>
+                  prev.length >= maxPetsForSelected
+                    ? prev
+                    : [...prev, { name: '', type: 'dog', size: 'small' }]
+                )
+              }
+              className="h-8 px-3 rounded-lg bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 hover:border-[#C2410C] text-xs font-medium text-stone-700 dark:text-stone-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{lang === 'th' ? 'เพิ่มน้อง' : 'Add Pet'}</span>
+            </button>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-              {lang === 'th' ? 'ชนิดสัตว์' : 'Pet Type'}
-            </label>
-            <CustomDropdown
-              size="md"
-              value={petType}
-              onChange={(v) => setPetType(v as PetType)}
-              className="w-full"
-              options={[
-                { value: 'dog', label: lang === 'th' ? 'สุนัข' : 'Dog' },
-                { value: 'cat', label: lang === 'th' ? 'แมว' : 'Cat' },
-                { value: 'other', label: lang === 'th' ? 'อื่นๆ' : 'Other' },
-              ]}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-              {lang === 'th' ? 'ขนาดตัว' : 'Pet Size'}
-            </label>
-            <CustomDropdown
-              size="md"
-              value={petSize}
-              onChange={(v) => setPetSize(v as PetSize)}
-              className="w-full"
-              options={[
-                { value: 'small', label: lang === 'th' ? 'เล็ก (S)' : 'Small (S)' },
-                { value: 'medium', label: lang === 'th' ? 'กลาง (M)' : 'Medium (M)' },
-                { value: 'large', label: lang === 'th' ? 'ใหญ่ (L)' : 'Large (L)' },
-              ]}
-            />
-          </div>
+
+          {pets.map((pet, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/8 dark:border-stone-100/8 p-3.5 space-y-3"
+            >
+              {pets.length > 1 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                    {lang === 'th' ? `น้องตัวที่ ${idx + 1}` : `Pet #${idx + 1}`}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={lang === 'th' ? 'ลบน้องตัวนี้' : 'Remove pet'}
+                    onClick={() => setPets((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-xs text-rose-600 dark:text-rose-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{lang === 'th' ? 'ลบ' : 'Remove'}</span>
+                  </button>
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                    {lang === 'th' ? 'ชื่อน้อง' : 'Pet Name'}
+                  </label>
+                  <input
+                    type="text"
+                    value={pet.name}
+                    onChange={(e) =>
+                      setPets((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item))
+                      )
+                    }
+                    placeholder={lang === 'th' ? 'เช่น โมจิ' : 'e.g. Mochi'}
+                    className={`${INPUT_BASE} bg-white dark:bg-[#1E1B18]`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                    {lang === 'th' ? 'ชนิดสัตว์' : 'Pet Type'}
+                  </label>
+                  <CustomDropdown
+                    size="md"
+                    value={pet.type}
+                    onChange={(v) =>
+                      setPets((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, type: v as PetType } : item))
+                      )
+                    }
+                    className="w-full"
+                    options={[
+                      { value: 'dog', label: lang === 'th' ? 'สุนัข' : 'Dog' },
+                      { value: 'cat', label: lang === 'th' ? 'แมว' : 'Cat' },
+                      { value: 'other', label: lang === 'th' ? 'อื่นๆ' : 'Other' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                    {lang === 'th' ? 'ขนาดตัว' : 'Pet Size'}
+                  </label>
+                  <CustomDropdown
+                    size="md"
+                    value={pet.size}
+                    onChange={(v) =>
+                      setPets((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, size: v as PetSize } : item))
+                      )
+                    }
+                    className="w-full"
+                    options={[
+                      { value: 'small', label: lang === 'th' ? 'เล็ก (S)' : 'Small (S)' },
+                      { value: 'medium', label: lang === 'th' ? 'กลาง (M)' : 'Medium (M)' },
+                      { value: 'large', label: lang === 'th' ? 'ใหญ่ (L)' : 'Large (L)' },
+                    ]}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
         <div>
@@ -356,10 +450,15 @@ export function BoardingBookingFlow({
         <div className="pt-3 border-t border-stone-900/8 dark:border-stone-100/8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-0.5 text-sm">
             <div className="text-stone-600 dark:text-stone-400">
-              {lang === 'th' ? 'ยอดรวมค่าห้อง:' : 'Total:'}{' '}
+              {lang === 'th' ? `ยอดรวมค่าห้อง (${effectivePetCount} ตัว):` : `Total (${effectivePetCount} pet(s)):`}{' '}
               <span className="font-semibold font-mono text-stone-900 dark:text-stone-100">
-                ฿{Number(selectedRoom?.total_price || 0).toLocaleString()}
+                ฿{Number(selectedTotalPrice).toLocaleString()}
               </span>
+              {selectedRoom && (
+                <span className="text-xs text-stone-400 ml-1.5 font-mono">
+                  (฿{selectedNightlyPrice.toLocaleString()} × {selectedRoom.nights} {isDaycare ? (lang === 'th' ? 'วัน' : 'day') : (lang === 'th' ? 'คืน' : 'night')})
+                </span>
+              )}
             </div>
             <div className="text-xs text-[#0F766E] dark:text-[#2DD4BF] font-medium">
               {lang === 'th' ? 'ชำระมัดจำเพื่อยืนยันการจอง:' : 'Deposit due now:'}{' '}
