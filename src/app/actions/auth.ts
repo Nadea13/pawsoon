@@ -7,11 +7,11 @@ export async function verifyMerchantPinAction(slug: string, pin: string) {
   })
 }
 
-export async function verifyMerchantLiffAction(slug: string, lineUserId: string) {
-  if (!lineUserId) return { success: false, error: 'Missing LINE User ID' }
+export async function verifyMerchantLiffAction(slug: string, lineUserId: string, idToken?: string) {
+  if (!lineUserId && !idToken) return { success: false, error: 'Missing LINE User ID' }
   return apiFetch<{ success: boolean; error?: string }>(`/api/v1/auth/${encodeURIComponent(slug)}/liff`, {
     method: 'POST',
-    body: JSON.stringify({ lineUserId }),
+    body: JSON.stringify({ lineUserId, idToken }),
   })
 }
 

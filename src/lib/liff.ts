@@ -7,18 +7,86 @@ export interface LiffProfile {
   statusMessage?: string
 }
 
+export interface InitLiffResult {
+  success: boolean
+  profile?: LiffProfile
+  idToken?: string
+  isMock?: boolean
+  error?: string
+}
+
+const DEV_MOCK_STORAGE_KEY = 'pawsoon_dev_line_profile'
+const ADMIN_LINE_CACHE_KEY = 'qflow_admin_line_profile'
+
+export const DEV_MOCK_PROFILES: LiffProfile[] = [
+  { userId: 'Udev_owner_1', displayName: 'Owner 1 (Dev)' },
+  { userId: 'Udev_owner_2', displayName: 'Owner 2 (Dev)' },
+  { userId: 'Udev_customer_1', displayName: 'Customer (Dev)' },
+]
+
 let isInitialized = false
 
 /**
- * Initializes LINE LIFF SDK in client environment.
+ * Dev mock is strictly disabled outside development.
+ * In dev, NEXT_PUBLIC_LINE_MOCK overrides auto-detection (http or missing LIFF ID -> mock; https + LIFF ID -> real LIFF).
  */
-export async function initLiff(): Promise<{ success: boolean; profile?: LiffProfile; error?: string }> {
+export function isDevLineMockEnabled(): boolean {
+  if (process.env.NODE_ENV !== 'development' || typeof window === 'undefined') {
+    return false
+  }
+  const flag = process.env.NEXT_PUBLIC_LINE_MOCK?.trim().toLowerCase()
+  if (flag === 'true') return true
+  if (flag === 'false') return false
+  return !process.env.NEXT_PUBLIC_LINE_LIFF_ID || window.location.protocol !== 'https:'
+}
+
+export function getMockLiffProfile(): LiffProfile | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(DEV_MOCK_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<LiffProfile>
+    if (!parsed?.userId) return null
+    return {
+      userId: parsed.userId,
+      displayName: parsed.displayName || parsed.userId,
+      pictureUrl: parsed.pictureUrl,
+      statusMessage: parsed.statusMessage,
+    }
+  } catch {
+    return null
+  }
+}
+
+export function setMockLiffProfile(profile: LiffProfile): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.setItem(DEV_MOCK_STORAGE_KEY, JSON.stringify(profile))
+  window.localStorage.removeItem(ADMIN_LINE_CACHE_KEY)
+}
+
+export function clearMockLiffProfile(): void {
+  if (typeof window === 'undefined') return
+  window.localStorage.removeItem(DEV_MOCK_STORAGE_KEY)
+  window.localStorage.removeItem(ADMIN_LINE_CACHE_KEY)
+}
+
+/**
+ * Initializes LINE LIFF SDK in client environment, or returns the active dev mock profile on localhost.
+ */
+export async function initLiff(): Promise<InitLiffResult> {
   if (typeof window === 'undefined') {
     return { success: false, error: 'Window not available' }
   }
 
-  const liffId = process.env.NEXT_PUBLIC_LINE_LIFF_ID
+  if (isDevLineMockEnabled()) {
+    return {
+      success: true,
+      profile: getMockLiffProfile() ?? undefined,
+      isMock: true,
+    }
+  }
 
+  const liffId = process.env.NEXT_PUBLIC_LINE_LIFF_ID
   if (!liffId) {
     return { success: false, error: 'NEXT_PUBLIC_LINE_LIFF_ID not configured' }
   }
@@ -31,6 +99,7 @@ export async function initLiff(): Promise<{ success: boolean; profile?: LiffProf
 
     if (liff.isLoggedIn()) {
       const profile = await liff.getProfile()
+      const idToken = liff.getIDToken() || undefined
       return {
         success: true,
         profile: {
@@ -39,6 +108,7 @@ export async function initLiff(): Promise<{ success: boolean; profile?: LiffProf
           pictureUrl: profile.pictureUrl,
           statusMessage: profile.statusMessage,
         },
+        idToken,
       }
     }
 
@@ -50,10 +120,22 @@ export async function initLiff(): Promise<{ success: boolean; profile?: LiffProf
 }
 
 /**
- * Triggers LINE Login via LIFF SDK (Opens LINE QR / Web Login on Desktop or App on Mobile)
+ * Triggers LINE Login via LIFF SDK (or logs in with the selected/default dev mock account on localhost).
  */
 export async function loginWithLine(redirectUri?: string): Promise<void> {
   if (typeof window === 'undefined') return
+
+  if (isDevLineMockEnabled()) {
+    if (!getMockLiffProfile()) {
+      setMockLiffProfile(DEV_MOCK_PROFILES[0])
+    }
+    if (redirectUri && redirectUri !== window.location.href) {
+      window.location.assign(redirectUri)
+    } else {
+      window.location.reload()
+    }
+    return
+  }
 
   const liffId = process.env.NEXT_PUBLIC_LINE_LIFF_ID
   if (!liffId) {

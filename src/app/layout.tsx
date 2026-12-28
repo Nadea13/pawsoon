@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/react";
+import { DevLineSwitcher } from "@/components/DevLineSwitcher";
 
 const nunito = Nunito({
   variable: "--font-nunito",
@@ -73,6 +74,7 @@ export default function RootLayout({
           <LanguageProvider>
             {children}
             <Toaster position="top-center" richColors closeButton />
+            {process.env.NODE_ENV === "development" && <DevLineSwitcher />}
           </LanguageProvider>
         </ThemeProvider>
         <Analytics />
