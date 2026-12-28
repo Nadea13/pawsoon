@@ -34,9 +34,18 @@ jobs:
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
 
       - name: Run Snyk Open Source scan (Frontend)
-        run: snyk test --severity-threshold=high
+        run: snyk test --severity-threshold=high --sarif-file-output=snyk-frontend.sarif.json
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: Upload Snyk Frontend report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snyk-frontend-report
+          path: snyk-frontend.sarif.json
+          retention-days: 30
+          if-no-files-found: ignore
 
   snyk-backend:
     name: Snyk Open Source (Go Backend)
@@ -59,9 +68,18 @@ jobs:
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
 
       - name: Run Snyk Open Source scan (Go Backend)
-        run: snyk test --severity-threshold=high
+        run: snyk test --severity-threshold=high --sarif-file-output=snyk-backend.sarif.json
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: Upload Snyk Backend report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snyk-backend-report
+          path: backend/snyk-backend.sarif.json
+          retention-days: 30
+          if-no-files-found: ignore
 
   snyk-code:
     name: Snyk Code (SAST)
@@ -75,6 +93,15 @@ jobs:
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 # v1.0.0
 
       - name: Run Snyk Code scan
-        run: snyk code test --severity-threshold=high
+        run: snyk code test --severity-threshold=high --sarif-file-output=snyk-code.sarif.json
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: Upload Snyk Code report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snyk-code-report
+          path: snyk-code.sarif.json
+          retention-days: 30
+          if-no-files-found: ignore
