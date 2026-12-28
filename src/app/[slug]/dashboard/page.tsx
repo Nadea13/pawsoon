@@ -16,6 +16,7 @@ import {
   Settings,
   Image as ImageIcon,
   Scissors,
+  Home,
   Coffee,
   X,
   KeyRound,
@@ -68,7 +69,8 @@ import { QFlowLogo } from '@/components/QFlowLogo'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { Tabs, type TabItem } from '@/components/Tabs'
-import type { Booking, Merchant, Service, Slot, BookingStatus, TimeSlotOption, Branch, Staff } from '@/types/database'
+import { BoardingDashboardPanel } from '@/components/BoardingDashboardPanel'
+import type { Booking, Merchant, Service, ServiceMode, Slot, BookingStatus, TimeSlotOption, Branch, Staff } from '@/types/database'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -148,6 +150,18 @@ export default function DashboardPage({ params }: PageProps) {
     setActiveTabState(tab)
     const params = new URLSearchParams(searchParams.toString())
     params.set('tab', tab)
+    router.replace(`/${slug}/dashboard?${params.toString()}`, { scroll: false })
+  }
+
+  // Dual-service mode (?service=grooming|boarding) synced with URL
+  const serviceParam = searchParams.get('service')
+  const [boardingManualOpen, setBoardingManualOpen] = useState(false)
+  const [boardingPreselectedRoomId, setBoardingPreselectedRoomId] = useState<string | undefined>(undefined)
+
+  function setActiveService(mode: ServiceMode) {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('service', mode)
+    if (!params.get('tab')) params.set('tab', activeTab)
     router.replace(`/${slug}/dashboard?${params.toString()}`, { scroll: false })
   }
 
@@ -303,7 +317,7 @@ export default function DashboardPage({ params }: PageProps) {
           setLineProfile(profileData)
           localStorage.setItem('qflow_admin_line_profile', JSON.stringify(profileData))
 
-          const liffAuth = await verifyMerchantLiffAction(slug, liffRes.profile.userId)
+          const liffAuth = await verifyMerchantLiffAction(slug, liffRes.profile.userId, liffRes.idToken)
           if (liffAuth.success) {
             setIsAuthenticated(true)
             await loadDashboardData()
@@ -801,11 +815,32 @@ export default function DashboardPage({ params }: PageProps) {
     )
   }
 
+  // Partition enabled services, bookings, room types, and blocked slots
+  const enabledServices: ServiceMode[] =
+    Array.isArray(merchant.enabled_services) && merchant.enabled_services.length > 0
+      ? merchant.enabled_services
+      : ['grooming']
+  const hasBothServices = enabledServices.includes('grooming') && enabledServices.includes('boarding')
+  const activeService: ServiceMode =
+    serviceParam === 'boarding' && enabledServices.includes('boarding')
+      ? 'boarding'
+      : serviceParam === 'grooming' && enabledServices.includes('grooming')
+        ? 'grooming'
+        : enabledServices[0]
+  const isBoardingMode = activeService === 'boarding'
+
+  const groomingBookings = bookings.filter((b) => b.booking_type !== 'boarding')
+  const boardingBookings = bookings.filter((b) => b.booking_type === 'boarding')
+  const groomingServices = services.filter((s) => s.service_type !== 'boarding')
+  const boardingRooms = services.filter((s) => s.service_type === 'boarding')
+  const groomingSlots = slots.filter((sl) => !sl.service_id)
+  const boardingSlots = slots.filter((sl) => Boolean(sl.service_id))
+
   // Filter Bookings for Metrics according to selected branch
   const todayStr = format(new Date(), 'yyyy-MM-dd')
   const branchBookings = selectedBranchFilter === 'all'
-    ? bookings
-    : bookings.filter((b) => b.branch_id === selectedBranchFilter)
+    ? groomingBookings
+    : groomingBookings.filter((b) => b.branch_id === selectedBranchFilter)
 
   const todayBookings = branchBookings.filter((b) => b.start_time.startsWith(todayStr))
   const todayConfirmed = todayBookings.filter((b) => b.status === 'confirmed')
@@ -840,14 +875,21 @@ export default function DashboardPage({ params }: PageProps) {
     ? ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
     : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
-  const activePageTitle = activeTab === 'bookings'
-    ? t('tabBookings')
-    : activeTab === 'block-slots'
-      ? t('tabBlockSlots')
-      : (lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services')
+  const activePageTitle = isBoardingMode
+    ? activeTab === 'bookings'
+      ? (lang === 'th' ? 'ตารางห้องพัก' : 'Room Schedule')
+      : activeTab === 'block-slots'
+        ? (lang === 'th' ? 'ปิดปรับปรุงห้อง' : 'Block Rooms')
+        : (lang === 'th' ? 'ประเภทห้องพัก' : 'Room Types')
+    : activeTab === 'bookings'
+      ? t('tabBookings')
+      : activeTab === 'block-slots'
+        ? t('tabBlockSlots')
+        : (lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services')
 
   const copyBookingLink = () => {
-    const bookUrl = `${window.location.origin}/${slug}/book`
+    const query = hasBothServices ? `?service=${activeService}` : ''
+    const bookUrl = `${window.location.origin}/${slug}/book${query}`
     navigator.clipboard.writeText(bookUrl)
     setCopiedLink(true)
     toast.success(lang === 'th' ? 'คัดลอกลิงก์จองคิวเรียบร้อยแล้ว' : 'Booking link copied to clipboard')
@@ -855,7 +897,12 @@ export default function DashboardPage({ params }: PageProps) {
   }
 
   const openManualBookingModal = () => {
-    const repService = services.find((s) => s.is_active !== false) || services[0]
+    if (isBoardingMode) {
+      setBoardingPreselectedRoomId(boardingRooms[0]?.id)
+      setBoardingManualOpen(true)
+      return
+    }
+    const repService = groomingServices.find((s) => s.is_active !== false) || groomingServices[0]
     setManualBookingForm({
       service_id: repService?.id || '',
       branch_id: selectedBranchFilter !== 'all' ? selectedBranchFilter : '',
@@ -871,7 +918,7 @@ export default function DashboardPage({ params }: PageProps) {
   }
 
   // Filtered Bookings for Table
-  const filteredBookings = bookings.filter((b) => {
+  const filteredBookings = groomingBookings.filter((b) => {
     const matchDate = b.start_time.startsWith(selectedDate)
     const matchStatus = statusFilter === 'all' || b.status === statusFilter
     const matchBranch = selectedBranchFilter === 'all' || b.branch_id === selectedBranchFilter
@@ -884,40 +931,23 @@ export default function DashboardPage({ params }: PageProps) {
     <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 pb-16 sm:pb-0 transition-colors font-sans antialiased">
       {/* DESKTOP LEFT SIDEBAR */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-40 bg-[#F5F0E8] dark:bg-[#1A1714] border-r border-stone-900/8 dark:border-stone-100/8">
-        <div className="p-5 border-b border-stone-900/8 dark:border-stone-100/8 space-y-2.5">
+        <div className="h-16 px-5 flex items-center border-b border-stone-900/8 dark:border-stone-100/8">
           <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="inline-flex items-center rounded-lg">
             <QFlowLogo size="md" />
           </Link>
-          <div className="pt-1 space-y-0.5">
-            <div className="text-sm font-medium text-stone-900 dark:text-stone-100 truncate font-heading">
-              {merchant.name}
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-stone-500 dark:text-stone-400 font-mono truncate">
-                /{slug}/book
-              </span>
-              <button
-                type="button"
-                onClick={copyBookingLink}
-                className="text-xs font-medium text-[#C2410C] dark:text-[#FB923C] hover:underline shrink-0 cursor-pointer"
-              >
-                {copiedLink ? (lang === 'th' ? 'คัดลอกแล้ว' : 'Copied') : (lang === 'th' ? 'คัดลอก' : 'Copy')}
-              </button>
-            </div>
-          </div>
         </div>
 
-        <nav aria-label="Dashboard Navigation" className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav aria-label="Dashboard Navigation" className="flex-1 p-4 space-y-1.5 overflow-y-auto">
           <button
             type="button"
             onClick={() => setActiveTab('bookings')}
-            className={`w-full h-9 flex items-center justify-between px-3 rounded-lg text-sm transition-colors cursor-pointer border ${
+            className={`w-full h-11 flex items-center justify-between px-3.5 rounded-xl text-sm transition-colors cursor-pointer border ${
               activeTab === 'bookings'
                 ? 'bg-white dark:bg-[#24201C] text-stone-900 dark:text-stone-100 font-medium border-stone-900/8 dark:border-stone-100/8 shadow-[0_1px_2px_rgba(28,25,23,0.05)]'
                 : 'text-stone-600 dark:text-stone-400 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 hover:text-stone-900 dark:hover:text-stone-100 border-transparent'
             }`}
           >
-            <span className="flex items-center gap-2.5 min-w-0">
+            <span className="flex items-center gap-3 min-w-0">
               <CalendarIcon
                 className={`w-4 h-4 shrink-0 ${
                   activeTab === 'bookings'
@@ -926,23 +956,25 @@ export default function DashboardPage({ params }: PageProps) {
                 }`}
                 strokeWidth={1.5}
               />
-              <span className="truncate">{t('tabBookings')}</span>
+              <span className="truncate">
+                {isBoardingMode ? (lang === 'th' ? 'ตารางห้องพัก' : 'Room Schedule') : t('tabBookings')}
+              </span>
             </span>
             <span className="text-xs font-mono tabular-nums text-stone-400 dark:text-stone-500">
-              {branchBookings.length}
+              {isBoardingMode ? boardingBookings.length : branchBookings.length}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('block-slots')}
-            className={`w-full h-9 flex items-center justify-between px-3 rounded-lg text-sm transition-colors cursor-pointer border ${
+            className={`w-full h-11 flex items-center justify-between px-3.5 rounded-xl text-sm transition-colors cursor-pointer border ${
               activeTab === 'block-slots'
                 ? 'bg-white dark:bg-[#24201C] text-stone-900 dark:text-stone-100 font-medium border-stone-900/8 dark:border-stone-100/8 shadow-[0_1px_2px_rgba(28,25,23,0.05)]'
                 : 'text-stone-600 dark:text-stone-400 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 hover:text-stone-900 dark:hover:text-stone-100 border-transparent'
             }`}
           >
-            <span className="flex items-center gap-2.5 min-w-0">
+            <span className="flex items-center gap-3 min-w-0">
               <Lock
                 className={`w-4 h-4 shrink-0 ${
                   activeTab === 'block-slots'
@@ -951,42 +983,59 @@ export default function DashboardPage({ params }: PageProps) {
                 }`}
                 strokeWidth={1.5}
               />
-              <span className="truncate">{t('tabBlockSlots')}</span>
+              <span className="truncate">
+                {isBoardingMode ? (lang === 'th' ? 'ปิดปรับปรุงห้อง' : 'Block Rooms') : t('tabBlockSlots')}
+              </span>
             </span>
             <span className="text-xs font-mono tabular-nums text-stone-400 dark:text-stone-500">
-              {slots.length}
+              {isBoardingMode ? boardingSlots.length : groomingSlots.length}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('services')}
-            className={`w-full h-9 flex items-center justify-between px-3 rounded-lg text-sm transition-colors cursor-pointer border ${
+            className={`w-full h-11 flex items-center justify-between px-3.5 rounded-xl text-sm transition-colors cursor-pointer border ${
               activeTab === 'services'
                 ? 'bg-white dark:bg-[#24201C] text-stone-900 dark:text-stone-100 font-medium border-stone-900/8 dark:border-stone-100/8 shadow-[0_1px_2px_rgba(28,25,23,0.05)]'
                 : 'text-stone-600 dark:text-stone-400 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 hover:text-stone-900 dark:hover:text-stone-100 border-transparent'
             }`}
           >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <Users
-                className={`w-4 h-4 shrink-0 ${
-                  activeTab === 'services'
-                    ? 'text-[#C2410C] dark:text-[#FB923C]'
-                    : 'text-stone-500 dark:text-stone-400'
-                }`}
-                strokeWidth={1.5}
-              />
-              <span className="truncate">{lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services'}</span>
+            <span className="flex items-center gap-3 min-w-0">
+              {isBoardingMode ? (
+                <Home
+                  className={`w-4 h-4 shrink-0 ${
+                    activeTab === 'services'
+                      ? 'text-[#C2410C] dark:text-[#FB923C]'
+                      : 'text-stone-500 dark:text-stone-400'
+                  }`}
+                  strokeWidth={1.5}
+                />
+              ) : (
+                <Users
+                  className={`w-4 h-4 shrink-0 ${
+                    activeTab === 'services'
+                      ? 'text-[#C2410C] dark:text-[#FB923C]'
+                      : 'text-stone-500 dark:text-stone-400'
+                  }`}
+                  strokeWidth={1.5}
+                />
+              )}
+              <span className="truncate">
+                {isBoardingMode
+                  ? (lang === 'th' ? 'ประเภทห้องพัก' : 'Room Types')
+                  : (lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services')}
+              </span>
             </span>
             <span className="text-xs font-mono tabular-nums text-stone-400 dark:text-stone-500">
-              {services.length}
+              {isBoardingMode ? boardingRooms.length : groomingServices.length}
             </span>
           </button>
 
-          <div className="pt-2 mt-2 border-t border-stone-900/8 dark:border-stone-100/8">
+          <div className="pt-3 mt-3 border-t border-stone-900/8 dark:border-stone-100/8">
             <Link
               href={`/${slug}/settings`}
-              className="w-full h-9 flex items-center gap-2.5 px-3 rounded-lg text-sm text-stone-600 dark:text-stone-400 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 hover:text-stone-900 dark:hover:text-stone-100 transition-colors border border-transparent"
+              className="w-full h-11 flex items-center gap-3 px-3.5 rounded-xl text-sm text-stone-600 dark:text-stone-400 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 hover:text-stone-900 dark:hover:text-stone-100 transition-colors border border-transparent"
             >
               <Settings className="w-4 h-4 shrink-0 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
               <span className="truncate">{lang === 'th' ? 'ตั้งค่าร้าน & แพ็กเกจ' : 'Settings & Plans'}</span>
@@ -994,12 +1043,12 @@ export default function DashboardPage({ params }: PageProps) {
           </div>
         </nav>
 
-        <div className="p-3 border-t border-stone-900/8 dark:border-stone-100/8 space-y-2">
-          <div className="grid grid-cols-2 gap-1">
+        <div className="p-4 border-t border-stone-900/8 dark:border-stone-100/8 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={toggleLang}
-              className="h-8 flex items-center justify-center gap-1.5 px-2.5 rounded-lg text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 transition-colors cursor-pointer"
+              className="h-11 flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 transition-colors cursor-pointer"
             >
               <Globe className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
               <span>{lang === 'th' ? 'TH' : 'EN'}</span>
@@ -1007,7 +1056,7 @@ export default function DashboardPage({ params }: PageProps) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="h-8 flex items-center justify-center gap-1.5 px-2.5 rounded-lg text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 transition-colors cursor-pointer"
+              className="h-11 flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 transition-colors cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Moon className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
@@ -1018,16 +1067,16 @@ export default function DashboardPage({ params }: PageProps) {
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-2 px-1.5 pt-2 border-t border-stone-900/8 dark:border-stone-100/8">
+          <div className="flex items-center justify-between gap-2 px-1 pt-3 border-t border-stone-900/8 dark:border-stone-100/8">
             <div className="flex items-center gap-2.5 min-w-0">
               {lineProfile?.pictureUrl ? (
                 <img
                   src={lineProfile.pictureUrl}
                   alt={lineProfile.displayName || 'LINE Profile'}
-                  className="w-8 h-8 rounded-lg object-cover shrink-0"
+                  className="w-9 h-9 rounded-xl object-cover shrink-0"
                 />
               ) : (
-                <div className="w-8 h-8 rounded-lg bg-[#0F766E] text-white flex items-center justify-center font-medium text-xs shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-medium text-xs shrink-0">
                   {lineProfile?.displayName ? lineProfile.displayName.charAt(0).toUpperCase() : <User className="w-4 h-4" strokeWidth={1.5} />}
                 </div>
               )}
@@ -1048,7 +1097,7 @@ export default function DashboardPage({ params }: PageProps) {
               onClick={handleLogout}
               aria-label="ออกจากระบบ"
               title="ออกจากระบบ"
-              className="w-8 h-8 rounded-lg text-stone-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-9 h-9 rounded-xl text-stone-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -1080,31 +1129,6 @@ export default function DashboardPage({ params }: PageProps) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Top Branch Selector Custom Dropdown */}
-            {branches.length > 0 && (
-              <CustomDropdown
-                size="md"
-                value={selectedBranchFilter}
-                onChange={(val) => handleSelectBranch(val)}
-                prefixIcon={<Building2 className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
-                dropdownWidth="w-56"
-                options={[
-                  {
-                    value: 'all',
-                    label: 'ทุกสาขา',
-                    sublabel: `ดูทุกสาขา (${branches.length} สาขา)`,
-                    icon: <Building2 className="w-4 h-4 text-stone-500" strokeWidth={1.5} />,
-                  },
-                  ...branches.map((b) => ({
-                    value: b.id,
-                    label: b.name,
-                    sublabel: b.address || undefined,
-                    icon: <Building2 className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
-                  })),
-                ]}
-              />
-            )}
-
             {/* Copy Customer Booking Link Button */}
             <button
               type="button"
@@ -1285,26 +1309,23 @@ export default function DashboardPage({ params }: PageProps) {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {branches.length > 0 && (
-              <CustomDropdown
+            {hasBothServices && (
+              <Tabs<ServiceMode>
+                ariaLabel={lang === 'th' ? 'สลับประเภทบริการ' : 'Switch service mode'}
                 size="md"
-                value={selectedBranchFilter}
-                onChange={(val) => handleSelectBranch(val)}
-                prefixIcon={<Building2 className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
-                dropdownWidth="w-56"
-                options={[
+                value={activeService}
+                onChange={(mode) => setActiveService(mode)}
+                items={[
                   {
-                    value: 'all',
-                    label: 'ทุกสาขา',
-                    sublabel: `ดูทุกสาขา (${branches.length} สาขา)`,
-                    icon: <Building2 className="w-4 h-4 text-stone-500" strokeWidth={1.5} />,
+                    id: 'grooming',
+                    label: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
+                    icon: <Scissors className="w-4 h-4" strokeWidth={1.75} />,
                   },
-                  ...branches.map((b) => ({
-                    value: b.id,
-                    label: b.name,
-                    sublabel: b.address || undefined,
-                    icon: <Building2 className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
-                  })),
+                  {
+                    id: 'boarding',
+                    label: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Boarding',
+                    icon: <Home className="w-4 h-4" strokeWidth={1.75} />,
+                  },
                 ]}
               />
             )}
@@ -1328,12 +1349,91 @@ export default function DashboardPage({ params }: PageProps) {
               className="h-11 px-5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} />
-              <span>{lang === 'th' ? 'ลงคิวเอง' : 'Add Booking'}</span>
+              <span>{isBoardingMode ? (lang === 'th' ? 'ลงจองรับฝาก' : 'Add Stay') : (lang === 'th' ? 'ลงคิวเอง' : 'Add Booking')}</span>
             </button>
           </div>
         </div>
 
         <main className="flex-1 ps-app-main pt-24 lg:pt-[var(--app-y)] pb-20 sm:pb-[var(--app-y)] ps-stack">
+          {/* Soft Nudge Banner when auto-slip balance is low or in manual review mode */}
+          {(() => {
+            const isPro = merchant.plan === 'pro'
+            if (isPro) return null
+            const monthlyQuota = merchant.monthly_slip_quota || 30
+            const monthlyRem = Math.max(0, monthlyQuota - (merchant.used_slips_this_month || 0))
+            const totalRem = monthlyRem + (merchant.credit_balance || 0)
+            if (totalRem > 5) return null
+            return (
+              <div className="rounded-2xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
+                <span className="text-amber-900 dark:text-amber-200">
+                  {totalRem === 0
+                    ? (lang === 'th'
+                        ? 'สิทธิ์ตรวจสลิปออโต้หมดแล้ว — ลูกค้ายังจองต่อได้ปกติ (โหมดกดตรวจมือ)'
+                        : 'Auto-verify slips exhausted — bookings still open in manual review mode')
+                    : (lang === 'th'
+                        ? `สิทธิ์ตรวจสลิปออโต้เหลืออีก ${totalRem} คิว — เติมเครดิตเริ่ม ฿99 (ไม่มีวันหมดอายุ)`
+                        : `Only ${totalRem} auto-verify slips left — top up from ฿99 (never expires)`)}
+                </span>
+                <Link
+                  href={`/${slug}/settings?tab=billing`}
+                  className="h-9 px-3.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-medium inline-flex items-center justify-center shrink-0"
+                >
+                  {lang === 'th' ? 'เติมเครดิต ฿99' : 'Top Up ฿99'}
+                </Link>
+              </div>
+            )
+          })()}
+
+          {/* Mobile / Tablet Service Switcher (only when both services are enabled) */}
+          {hasBothServices && (
+            <div className="lg:hidden">
+              <Tabs<ServiceMode>
+                ariaLabel={lang === 'th' ? 'สลับประเภทบริการ' : 'Switch service mode'}
+                size="sm"
+                className="w-full"
+                value={activeService}
+                onChange={(mode) => setActiveService(mode)}
+                items={[
+                  {
+                    id: 'grooming',
+                    label: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
+                    icon: <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />,
+                  },
+                  {
+                    id: 'boarding',
+                    label: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Boarding',
+                    icon: <Home className="w-3.5 h-3.5" strokeWidth={1.75} />,
+                  },
+                ]}
+              />
+            </div>
+          )}
+
+          {isBoardingMode ? (
+            <BoardingDashboardPanel
+              slug={slug}
+              lang={lang}
+              merchant={merchant}
+              activeTab={activeTab}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+              calendarMonth={calendarMonth}
+              onChangeCalendarMonth={setCalendarMonth}
+              bookings={boardingBookings}
+              roomTypes={boardingRooms}
+              blockedSlots={boardingSlots}
+              onReload={loadDashboardData}
+              onPreviewSlip={(url) => setSelectedSlipUrl(url)}
+              manualModalOpen={boardingManualOpen}
+              onCloseManualModal={() => setBoardingManualOpen(false)}
+              onOpenManualModal={(roomId) => {
+                setBoardingPreselectedRoomId(roomId)
+                setBoardingManualOpen(true)
+              }}
+              preselectedRoomId={boardingPreselectedRoomId}
+            />
+          ) : (
+            <>
           {/* Unified Telemetry Bar */}
           <div className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 grid grid-cols-2 lg:grid-cols-4 overflow-hidden">
             {/* 1. Total Bookings Today */}
@@ -1448,21 +1548,21 @@ export default function DashboardPage({ params }: PageProps) {
               items={[
                 {
                   id: 'bookings',
-                  label: t('tabBookings'),
+                  label: isBoardingMode ? (lang === 'th' ? 'ตารางห้องพัก' : 'Rooms') : t('tabBookings'),
                   icon: <CalendarIcon className="w-4 h-4" strokeWidth={1.5} />,
-                  count: branchBookings.length,
+                  count: isBoardingMode ? boardingBookings.length : branchBookings.length,
                 },
                 {
                   id: 'block-slots',
-                  label: t('tabBlockSlots'),
+                  label: isBoardingMode ? (lang === 'th' ? 'ปิดปรับปรุงห้อง' : 'Block Rooms') : t('tabBlockSlots'),
                   icon: <Lock className="w-4 h-4" strokeWidth={1.5} />,
-                  count: slots.length,
+                  count: isBoardingMode ? boardingSlots.length : groomingSlots.length,
                 },
                 {
                   id: 'services',
-                  label: lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services',
-                  icon: <Users className="w-4 h-4" strokeWidth={1.5} />,
-                  count: services.length,
+                  label: isBoardingMode ? (lang === 'th' ? 'ประเภทห้องพัก' : 'Room Types') : (lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services'),
+                  icon: isBoardingMode ? <Home className="w-4 h-4" strokeWidth={1.5} /> : <Users className="w-4 h-4" strokeWidth={1.5} />,
+                  count: isBoardingMode ? boardingRooms.length : groomingServices.length,
                 },
               ]}
             />
@@ -2226,13 +2326,13 @@ export default function DashboardPage({ params }: PageProps) {
                 <span>{t('blockedListTitle')}</span>
               </h4>
 
-              {slots.length === 0 ? (
+              {groomingSlots.length === 0 ? (
                 <div className="p-8 text-center bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl text-sm text-stone-500 dark:text-stone-400">
                   {t('noBlockedSlots')}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {slots.map((s) => (
+                  {groomingSlots.map((s) => (
                     <div
                       key={s.id}
                       className="p-4 rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 flex items-center justify-between gap-3"
@@ -2541,7 +2641,7 @@ export default function DashboardPage({ params }: PageProps) {
                   <Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
                   <span>
                     {selectedStaffFilter === 'all'
-                      ? (lang === 'th' ? `รายการบริการทั้งหมด (${services.length})` : `All Services (${services.length})`)
+                      ? (lang === 'th' ? `รายการบริการทั้งหมด (${groomingServices.length})` : `All Services (${groomingServices.length})`)
                       : (() => {
                         const curStaff = staffList.find((s) => s.id === selectedStaffFilter)
                         const curStaffServiceIds = curStaff?.staff_services?.map((ss) => ss.service_id) || []
@@ -2554,7 +2654,7 @@ export default function DashboardPage({ params }: PageProps) {
               </div>
 
               {(() => {
-                const displayedServices = services.filter((svc) => {
+                const displayedServices = groomingServices.filter((svc) => {
                   if (selectedStaffFilter === 'all') return true
                   const curStaff = staffList.find((s) => s.id === selectedStaffFilter)
                   if (!curStaff) return true
@@ -2704,6 +2804,8 @@ export default function DashboardPage({ params }: PageProps) {
           </div>
         )}
 
+            </>
+          )}
 
       </main>
       </div>
@@ -2726,13 +2828,13 @@ export default function DashboardPage({ params }: PageProps) {
           >
             <div className="relative">
               <CalendarIcon className="w-4 h-4" strokeWidth={1.5} />
-              {branchBookings.length > 0 && (
+              {(isBoardingMode ? boardingBookings.length : branchBookings.length) > 0 && (
                 <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] bg-[#C2410C] text-white rounded-full text-[10px] font-semibold tabular-nums flex items-center justify-center px-1">
-                  {branchBookings.length}
+                  {isBoardingMode ? boardingBookings.length : branchBookings.length}
                 </span>
               )}
             </div>
-            <span className="text-[11px] mt-0.5 leading-tight">คิวงาน</span>
+            <span className="text-[11px] mt-0.5 leading-tight">{isBoardingMode ? 'ห้องพัก' : 'คิวงาน'}</span>
           </button>
 
           {/* Tab 2: บล็อกเวลา */}
@@ -2750,13 +2852,13 @@ export default function DashboardPage({ params }: PageProps) {
           >
             <div className="relative">
               <Lock className="w-4 h-4" strokeWidth={1.5} />
-              {slots.length > 0 && (
+              {(isBoardingMode ? boardingSlots.length : groomingSlots.length) > 0 && (
                 <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] bg-rose-600 text-white rounded-full text-[10px] font-semibold tabular-nums flex items-center justify-center px-1">
-                  {slots.length}
+                  {isBoardingMode ? boardingSlots.length : groomingSlots.length}
                 </span>
               )}
             </div>
-            <span className="text-[11px] mt-0.5 leading-tight">บล็อกเวลา</span>
+            <span className="text-[11px] mt-0.5 leading-tight">{isBoardingMode ? 'ปิดห้อง' : 'บล็อกเวลา'}</span>
           </button>
 
           {/* Center Button: ลงคิว */}
@@ -2786,14 +2888,14 @@ export default function DashboardPage({ params }: PageProps) {
             }`}
           >
             <div className="relative">
-              <Users className="w-4 h-4" strokeWidth={1.5} />
-              {services.length > 0 && (
+              {isBoardingMode ? <Home className="w-4 h-4" strokeWidth={1.5} /> : <Users className="w-4 h-4" strokeWidth={1.5} />}
+              {(isBoardingMode ? boardingRooms.length : groomingServices.length) > 0 && (
                 <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] bg-[#0F766E] text-white rounded-full text-[10px] font-semibold tabular-nums flex items-center justify-center px-1">
-                  {services.length}
+                  {isBoardingMode ? boardingRooms.length : groomingServices.length}
                 </span>
               )}
             </div>
-            <span className="text-[11px] mt-0.5 leading-tight">ช่าง/บริการ</span>
+            <span className="text-[11px] mt-0.5 leading-tight">{isBoardingMode ? 'ประเภทห้อง' : 'ช่าง/บริการ'}</span>
           </button>
 
           {/* Tab 4: ตั้งค่าร้าน */}
@@ -2961,7 +3063,7 @@ export default function DashboardPage({ params }: PageProps) {
                     {t('staffServices')} (เลือกบริการที่ช่างท่านนี้ทำได้) <span className="text-rose-500">*</span>
                   </label>
                   <div className="max-h-48 overflow-y-auto space-y-1.5 p-2 bg-[#FAF7F2]/60 dark:bg-[#161412]/60 rounded-xl border border-stone-900/10 dark:border-stone-100/10 custom-scrollbar">
-                    {services.map((svc) => {
+                    {groomingServices.map((svc) => {
                       const isChecked = editingStaff.serviceIds?.includes(svc.id)
                       return (
                         <label

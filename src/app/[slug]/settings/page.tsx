@@ -6,7 +6,6 @@ import Link from 'next/link'
 import {
   Clock,
   Settings,
-  Sparkles,
   Coffee,
   KeyRound,
   LogOut,
@@ -28,11 +27,15 @@ import {
   Camera,
   Upload,
   Copy,
-  Check
+  Check,
+  Scissors,
+  Home,
+  Calendar as CalendarIcon,
+  Lock,
+  Users
 } from 'lucide-react'
 import { QFlowLogo } from '@/components/QFlowLogo'
 import { Tabs } from '@/components/Tabs'
-import { format } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { apiFetch, resolveMediaUrl } from '@/lib/api-client'
@@ -50,16 +53,17 @@ import {
   verifyMerchantLiffAction,
   logoutMerchantAction
 } from '@/app/actions/auth'
-import { createStripeCustomerPortalAction } from '@/app/actions/stripe'
-import { PRICING_PLANS } from '@/lib/stripe'
+import { BillingHub } from '@/components/BillingHub'
 import { useLanguage } from '@/context/LanguageContext'
 import { useTheme } from '@/context/ThemeContext'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { TimePicker24h } from '@/components/TimePicker24h'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
-import { PricingSection } from '@/components/PricingSection'
-import type { Booking, Merchant, Branch, Staff } from '@/types/database'
+import type { Merchant, Branch, Staff } from '@/types/database'
+
+const INPUT_BASE =
+  'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 px-3.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -91,7 +95,6 @@ export default function SettingsPage({ params }: PageProps) {
   const [merchant, setMerchant] = useState<Merchant | null>(null)
   const [branches, setBranches] = useState<Branch[]>([])
   const [staffList, setStaffList] = useState<Staff[]>([])
-  const [bookings, setBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(true)
 
   // Multi-shop switcher state
@@ -136,10 +139,10 @@ export default function SettingsPage({ params }: PageProps) {
     async function handleSessionSync() {
       if (sessionIdParam) {
         hasHandledSessionRef.current = true
-        const { syncStripeSessionAction } = await import('@/app/actions/stripe')
-        const res = await syncStripeSessionAction(sessionIdParam, slug)
+        const { syncProSessionAction } = await import('@/app/actions/billing')
+        const res = await syncProSessionAction(sessionIdParam, slug)
         if (res.success) {
-          toast.success(lang === 'th' ? 'อัปเกรดแพ็กเกจเรียบร้อยแล้ว!' : 'Plan updated successfully!')
+          toast.success(lang === 'th' ? 'อัปเกรดเป็น PawSoon Pro เรียบร้อยแล้ว!' : 'Upgraded to PawSoon Pro!')
         }
         await loadSettingsData()
       } else if (upgradedParam) {
@@ -211,6 +214,7 @@ export default function SettingsPage({ params }: PageProps) {
     branch_address: '',
     branch_phone: '',
     slot_interval_min: '30',
+    enabled_services: ['grooming'] as ('grooming' | 'boarding')[],
     line_notify_token: '',
   })
   const [uploadingLogo, setUploadingLogo] = useState(false)
@@ -285,7 +289,7 @@ export default function SettingsPage({ params }: PageProps) {
           setLineProfile(profileData)
           localStorage.setItem('qflow_admin_line_profile', JSON.stringify(profileData))
 
-          const liffAuth = await verifyMerchantLiffAction(slug, liffRes.profile.userId)
+          const liffAuth = await verifyMerchantLiffAction(slug, liffRes.profile.userId, liffRes.idToken)
           if (liffAuth.success) {
             setIsAuthenticated(true)
             await loadSettingsData()
@@ -309,7 +313,6 @@ export default function SettingsPage({ params }: PageProps) {
       shop?: Merchant
       branches?: Branch[]
       staff?: Staff[]
-      bookings?: Booking[]
     }>(`/api/v1/dashboard/${encodeURIComponent(slug)}/overview`)
 
     if (!res.success || !res.shop) {
@@ -336,12 +339,15 @@ export default function SettingsPage({ params }: PageProps) {
       branch_address: mData.branch_address || '',
       branch_phone: mData.branch_phone || '',
       slot_interval_min: String(mData.slot_interval_min || 30),
+      enabled_services:
+        Array.isArray(mData.enabled_services) && mData.enabled_services.length > 0
+          ? mData.enabled_services
+          : ['grooming'],
       line_notify_token: mData.line_notify_token || '',
     })
 
     setBranches(res.branches || [])
     setStaffList(res.staff || [])
-    setBookings(res.bookings || [])
 
     // Fetch all shops for this LINE account or owner
     let lineUid = mData.line_user_id
@@ -456,6 +462,7 @@ export default function SettingsPage({ params }: PageProps) {
       break_end_time: settingsForm.has_break ? `${settingsForm.break_end_time}:00` : null,
       closed_days: settingsForm.closed_days,
       slot_interval_min: Number(settingsForm.slot_interval_min),
+      enabled_services: settingsForm.enabled_services,
       line_notify_token: settingsForm.line_notify_token,
     })
 
@@ -520,14 +527,11 @@ export default function SettingsPage({ params }: PageProps) {
   // Check Plan limit and open New Shop modal
   function handleOpenNewShop() {
     if (!merchant) return
-    const plan = merchant.plan || 'professional'
-    const maxMerchants = plan === 'enterprise' ? Infinity : plan === 'business' ? 2 : 1
-
-    if (maxMerchants <= 1) {
+    if (merchant.plan !== 'pro') {
       toast.error(
         lang === 'th'
-          ? `แพ็กเกจปัจจุบัน (${PRICING_PLANS[plan]?.name || 'Professional'}) รองรับ 1 ร้านค้าเท่านั้น กรุณาอัปเกรดเป็น Business (2 ร้าน) หรือ Enterprise เพื่อเพิ่มร้านค้า`
-          : `Your current plan allows 1 merchant only. Please upgrade to Business or Enterprise to add more shops.`,
+          ? 'แพ็กเกจฟรีรองรับ 1 ร้านค้าเท่านั้น อัปเกรดเป็น PawSoon Pro เพื่อเพิ่มร้านค้าได้ไม่จำกัด'
+          : 'Free plan supports 1 shop. Upgrade to PawSoon Pro for unlimited shops.',
         {
           action: {
             label: lang === 'th' ? 'ดูแพ็กเกจ' : 'Upgrade',
@@ -678,82 +682,166 @@ export default function SettingsPage({ params }: PageProps) {
 
   if (!merchant) return null
 
+  const copyBookingLink = () => {
+    const bookUrl = `${window.location.origin}/${slug}/book`
+    navigator.clipboard.writeText(bookUrl)
+    setCopiedLink(true)
+    toast.success(lang === 'th' ? 'คัดลอกลิงก์จองคิวเรียบร้อยแล้ว!' : 'Booking link copied to clipboard!')
+    setTimeout(() => setCopiedLink(false), 2000)
+  }
+
   return (
-    <div className="min-h-screen bg-primary/10 text-stone-900 dark:text-stone-100 pb-16 sm:pb-6 transition-colors font-sans antialiased">
+    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 pb-16 sm:pb-0 transition-colors font-sans antialiased">
+      {/* DESKTOP LEFT SIDEBAR */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-40 bg-[#F5F0E8] dark:bg-[#1A1714] border-r border-stone-900/8 dark:border-stone-100/8">
+        <div className="h-16 px-5 flex items-center border-b border-stone-900/8 dark:border-stone-100/8">
+          <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="inline-flex items-center rounded-lg">
+            <QFlowLogo size="md" />
+          </Link>
+        </div>
+
+        <nav aria-label="Dashboard Navigation" className="flex-1 p-4 space-y-1.5 overflow-y-auto">
+          <Link
+            href={`/${slug}/dashboard?tab=bookings`}
+            className="w-full h-11 flex items-center gap-3 px-3.5 rounded-xl text-sm text-stone-600 dark:text-stone-400 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 hover:text-stone-900 dark:hover:text-stone-100 transition-colors border border-transparent"
+          >
+            <CalendarIcon className="w-4 h-4 shrink-0 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+            <span className="truncate">{t('tabBookings')}</span>
+          </Link>
+
+          <Link
+            href={`/${slug}/dashboard?tab=block-slots`}
+            className="w-full h-11 flex items-center gap-3 px-3.5 rounded-xl text-sm text-stone-600 dark:text-stone-400 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 hover:text-stone-900 dark:hover:text-stone-100 transition-colors border border-transparent"
+          >
+            <Lock className="w-4 h-4 shrink-0 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+            <span className="truncate">{t('tabBlockSlots')}</span>
+          </Link>
+
+          <Link
+            href={`/${slug}/dashboard?tab=services`}
+            className="w-full h-11 flex items-center gap-3 px-3.5 rounded-xl text-sm text-stone-600 dark:text-stone-400 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 hover:text-stone-900 dark:hover:text-stone-100 transition-colors border border-transparent"
+          >
+            <Users className="w-4 h-4 shrink-0 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+            <span className="truncate">{lang === 'th' ? 'ช่าง และบริการ' : 'Staff & Services'}</span>
+          </Link>
+
+          <div className="pt-3 mt-3 border-t border-stone-900/8 dark:border-stone-100/8">
+            <Link
+              href={`/${slug}/settings`}
+              className="w-full h-11 flex items-center gap-3 px-3.5 rounded-xl text-sm bg-white dark:bg-[#24201C] text-stone-900 dark:text-stone-100 font-medium border border-stone-900/8 dark:border-stone-100/8 shadow-[0_1px_2px_rgba(28,25,23,0.05)]"
+            >
+              <Settings className="w-4 h-4 shrink-0 text-[#C2410C] dark:text-[#FB923C]" strokeWidth={1.5} />
+              <span className="truncate">{lang === 'th' ? 'ตั้งค่าร้าน & แพ็กเกจ' : 'Settings & Plans'}</span>
+            </Link>
+          </div>
+        </nav>
+
+        <div className="p-4 border-t border-stone-900/8 dark:border-stone-100/8 space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="h-11 flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 transition-colors cursor-pointer"
+            >
+              <Globe className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+              <span>{lang === 'th' ? 'TH' : 'EN'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="h-11 flex items-center justify-center gap-2 px-3 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-900/5 dark:hover:bg-stone-100/5 transition-colors cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Moon className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+              ) : (
+                <Sun className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+              )}
+              <span>{theme === 'dark' ? (lang === 'th' ? 'มืด' : 'Dark') : (lang === 'th' ? 'สว่าง' : 'Light')}</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 px-1 pt-3 border-t border-stone-900/8 dark:border-stone-100/8">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {lineProfile?.pictureUrl ? (
+                <img
+                  src={lineProfile.pictureUrl}
+                  alt={lineProfile.displayName || 'LINE Profile'}
+                  className="w-9 h-9 rounded-xl object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-medium text-xs shrink-0">
+                  {lineProfile?.displayName ? lineProfile.displayName.charAt(0).toUpperCase() : <User className="w-4 h-4" strokeWidth={1.5} />}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-stone-900 dark:text-stone-100 truncate">
+                  {lineProfile?.displayName || merchant?.name || 'Admin'}
+                </p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E] dark:bg-[#2DD4BF] shrink-0" aria-hidden="true" />
+                  <span className="text-xs text-stone-500 dark:text-stone-400 truncate">
+                    {lineProfile ? 'LINE Connected' : merchant?.line_user_id ? 'LINE Linked' : 'Signed In'}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="ออกจากระบบ"
+              title="ออกจากระบบ"
+              className="w-9 h-9 rounded-xl text-stone-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* MOBILE / TABLET HEADER */}
       <header
-        className={`sticky top-0 z-40 bg-[#FFF3E6] dark:bg-[#1E1916] transition-all duration-200 ${
+        className={`lg:hidden fixed top-0 inset-x-0 z-40 transition-[background-color,border-color,box-shadow] duration-200 ${
           isScrolled
-            ? 'border-b border-primary/20 shadow-xs'
-            : 'border-b border-transparent shadow-none'
+            ? 'bg-[#FAF7F2]/92 dark:bg-[#161412]/92 backdrop-blur-md border-b border-stone-900/10 dark:border-stone-100/10 shadow-[0_4px_20px_-12px_rgba(28,25,23,0.12)]'
+            : 'bg-transparent border-b border-transparent'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-3 sm:px-8 h-16 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="shrink-0 transition-transform active:scale-95">
-              <QFlowLogo size="sm" />
+        <div
+          className={`w-full px-[var(--gutter-x)] flex items-center justify-between gap-3 transition-[height] duration-200 ${
+            isScrolled ? 'h-16' : 'h-20'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="shrink-0 rounded-lg">
+              <QFlowLogo size={isScrolled ? 'md' : 'lg'} />
             </Link>
-            <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
-            <div className="min-w-0 flex items-center gap-1.5">
-              <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 truncate">
-                {merchant.name}
-              </span>
-              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-semibold shrink-0">
-                Pet Care
-              </span>
-            </div>
+            <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 shrink-0" aria-hidden="true" />
+            <span className="text-sm font-semibold text-stone-800 dark:text-stone-200 truncate font-heading">
+              {merchant.name}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Multi-shop Switcher Dropdown */}
-            {userShops.length > 1 && (
-              <CustomDropdown
-                value={slug}
-                onChange={(targetSlug) => {
-                  if (targetSlug !== slug) {
-                    router.push(`/${targetSlug}/settings`)
-                  }
-                }}
-                prefixIcon={<Store className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />}
-                dropdownWidth="w-56"
-                options={userShops.map((s) => ({
-                  value: s.slug,
-                  label: s.name,
-                  sublabel: s.slug === slug ? (lang === 'th' ? 'ร้านปัจจุบัน' : 'Current Shop') : undefined,
-                  icon: <Store className="w-4 h-4 text-orange-500" />,
-                  avatarUrl: resolveMediaUrl(s.logo_url) || null,
-                  avatarFallback: s.name.charAt(0),
-                }))}
-              />
-            )}
-
-            {/* Back to Dashboard Button */}
             <Link
               href={`/${slug}/dashboard`}
-              className="h-9 w-9 xs:w-auto xs:px-3 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-xs active:scale-95 shrink-0"
+              className="w-11 h-11 rounded-xl bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 flex items-center justify-center shrink-0 transition-colors"
               title="กลับหน้าแดชบอร์ด"
+              aria-label="กลับหน้าแดชบอร์ด"
             >
-              <ArrowLeft className="w-4 h-4 xs:w-3.5 xs:h-3.5 shrink-0" />
-              <span className="hidden xs:inline">{lang === 'th' ? 'แดชบอร์ด' : 'Dashboard'}</span>
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
             </Link>
 
-            {/* Copy Customer Booking Link Button */}
             <button
               type="button"
-              onClick={() => {
-                const bookUrl = `${window.location.origin}/${slug}/book`
-                navigator.clipboard.writeText(bookUrl)
-                setCopiedLink(true)
-                toast.success(lang === 'th' ? 'คัดลอกลิงก์จองคิวเรียบร้อยแล้ว!' : 'Booking link copied to clipboard!')
-                setTimeout(() => setCopiedLink(false), 2000)
-              }}
+              onClick={copyBookingLink}
               aria-label={lang === 'th' ? 'คัดลอกลิงก์จองคิว' : 'Copy Booking Link'}
-              title={copiedLink ? (lang === 'th' ? 'คัดลอกแล้ว!' : 'Copied!') : (lang === 'th' ? 'คัดลอกลิงก์จองคิว' : 'Copy Booking Link')}
-              className={`w-9 h-9 rounded-xl border transition active:scale-95 shadow-xs aspect-square shrink-0 flex items-center justify-center cursor-pointer ${copiedLink
-                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800'
-                  : 'bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-orange-700 dark:text-orange-300 border-stone-300 dark:border-stone-800'
-                }`}
+              className={`w-11 h-11 rounded-xl border transition-colors shrink-0 flex items-center justify-center cursor-pointer ${
+                copiedLink
+                  ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border-teal-700/30 dark:border-teal-400/30'
+                  : 'bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12'
+              }`}
             >
-              {copiedLink ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
+              {copiedLink ? <Check className="w-4 h-4" strokeWidth={1.5} /> : <Copy className="w-4 h-4" strokeWidth={1.5} />}
             </button>
 
             {/* Profile Dropdown Menu */}
@@ -761,18 +849,18 @@ export default function SettingsPage({ params }: PageProps) {
               <button
                 type="button"
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="w-9 h-9 rounded-xl bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-300 dark:border-stone-800 transition active:scale-95 focus:outline-none flex items-center justify-center aspect-square shadow-xs cursor-pointer"
+                className="w-11 h-11 rounded-xl bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 transition-colors flex items-center justify-center cursor-pointer"
                 aria-label="User Profile Menu"
               >
                 {lineProfile?.pictureUrl ? (
                   <img
                     src={lineProfile.pictureUrl}
                     alt={lineProfile.displayName || 'LINE Profile'}
-                    className="w-9 h-9 rounded-xl object-cover border border-emerald-500/60 shadow-xs"
+                    className="w-8 h-8 rounded-lg object-cover"
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded-xl bg-linear-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                    {lineProfile?.displayName ? lineProfile.displayName.charAt(0).toUpperCase() : <User className="w-4 h-4" />}
+                  <div className="w-8 h-8 rounded-lg bg-[#0F766E] text-white flex items-center justify-center font-medium text-xs">
+                    {lineProfile?.displayName ? lineProfile.displayName.charAt(0).toUpperCase() : <User className="w-4 h-4" strokeWidth={1.5} />}
                   </div>
                 )}
               </button>
@@ -784,88 +872,71 @@ export default function SettingsPage({ params }: PageProps) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 3, scale: 0.96 }}
                     transition={{ duration: 0.12, ease: 'easeOut' }}
-                    className="absolute right-0 top-full mt-1.5 w-60 max-w-[90vw] bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl shadow-xl z-50 p-2 text-stone-800 dark:text-stone-200 divide-y divide-stone-100 dark:divide-stone-800"
+                    className="absolute right-0 top-full mt-2 w-60 max-w-[90vw] bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl shadow-xl z-50 p-2 text-stone-800 dark:text-stone-200 divide-y divide-stone-900/8 dark:divide-stone-100/8"
                   >
-                    {/* User Profile Header */}
                     <div className="px-2 py-2 mb-1">
                       <div className="flex items-center gap-2.5">
                         {lineProfile?.pictureUrl ? (
                           <img
                             src={lineProfile.pictureUrl}
                             alt={lineProfile.displayName || 'LINE Profile'}
-                            className="w-9 h-9 rounded-xl object-cover border border-emerald-500/60 shadow-xs shrink-0"
+                            className="w-9 h-9 rounded-xl object-cover shrink-0"
                           />
                         ) : (
-                          <div className="w-9 h-9 rounded-xl bg-linear-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                            {lineProfile?.displayName ? lineProfile.displayName.charAt(0).toUpperCase() : <User className="w-4 h-4" />}
+                          <div className="w-9 h-9 rounded-xl bg-[#0F766E] text-white flex items-center justify-center font-medium text-sm shrink-0">
+                            {lineProfile?.displayName ? lineProfile.displayName.charAt(0).toUpperCase() : <User className="w-4 h-4" strokeWidth={1.5} />}
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-stone-900 dark:text-white truncate">
-                            {lineProfile?.displayName || merchant?.name || 'LINE Admin'}
+                          <p className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
+                            {lineProfile?.displayName || merchant?.name || 'Admin'}
                           </p>
-                          <div className="flex items-center gap-1 mt-0.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 truncate">
-                              {lineProfile ? 'LINE Connected' : merchant?.line_user_id ? 'LINE Linked' : 'Admin Signed In'}
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E] dark:bg-[#2DD4BF] shrink-0" aria-hidden="true" />
+                            <span className="text-xs text-stone-500 dark:text-stone-400 truncate">
+                              {lineProfile ? 'LINE Connected' : merchant?.line_user_id ? 'LINE Linked' : 'Signed In'}
                             </span>
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Menu Actions */}
                     <div className="pt-1 space-y-1">
                       <button
                         type="button"
-                        onClick={() => {
-                          const bookUrl = `${window.location.origin}/${slug}/book`
-                          navigator.clipboard.writeText(bookUrl)
-                          setCopiedLink(true)
-                          toast.success(lang === 'th' ? 'คัดลอกลิงก์จองคิวเรียบร้อยแล้ว!' : 'Booking link copied to clipboard!')
-                          setTimeout(() => setCopiedLink(false), 2000)
-                        }}
-                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition cursor-pointer"
+                        onClick={copyBookingLink}
+                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-[#FAF7F2] dark:hover:bg-[#161412] rounded-xl transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                          <Share2 className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" strokeWidth={1.5} />
                           <span>{lang === 'th' ? 'แชร์ลิงก์จองคิว' : 'Share Booking Link'}</span>
                         </div>
                         {copiedLink ? (
-                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">คัดลอกแล้ว!</span>
+                          <span className="text-[11px] font-medium text-[#0F766E] dark:text-[#2DD4BF]">คัดลอกแล้ว</span>
                         ) : null}
                       </button>
 
                       <button
                         type="button"
                         onClick={toggleLang}
-                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition cursor-pointer"
+                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-[#FAF7F2] dark:hover:bg-[#161412] rounded-xl transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          <Globe className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                          <Globe className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
                           <span>{lang === 'th' ? 'ภาษา (Language)' : 'Language'}</span>
                         </div>
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/80 text-orange-600 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/80">
-                          {lang === 'th' ? 'TH' : 'EN'}
-                        </span>
+                        <span className="text-xs font-mono text-stone-500">{lang === 'th' ? 'TH' : 'EN'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={toggleTheme}
-                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-xl transition cursor-pointer"
+                        className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-[#FAF7F2] dark:hover:bg-[#161412] rounded-xl transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-2">
-                          {theme === 'dark' ? (
-                            <Sun className="w-4 h-4 text-amber-500" />
-                          ) : (
-                            <Moon className="w-4 h-4 text-orange-500" />
-                          )}
+                          {theme === 'dark' ? <Sun className="w-4 h-4 text-stone-500" strokeWidth={1.5} /> : <Moon className="w-4 h-4 text-stone-500" strokeWidth={1.5} />}
                           <span>{theme === 'dark' ? (lang === 'th' ? 'โหมดสว่าง' : 'Light Mode') : (lang === 'th' ? 'โหมดมืด' : 'Dark Mode')}</span>
                         </div>
-                        <span className="text-[10px] font-semibold text-stone-400 capitalize">
-                          {theme}
-                        </span>
                       </button>
 
                       <button
@@ -874,9 +945,9 @@ export default function SettingsPage({ params }: PageProps) {
                           setUserMenuOpen(false)
                           handleLogout()
                         }}
-                        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition cursor-pointer"
+                        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
                       >
-                        <LogOut className="w-4 h-4" />
+                        <LogOut className="w-4 h-4" strokeWidth={1.5} />
                         <span>ออกจากระบบ</span>
                       </button>
                     </div>
@@ -888,566 +959,620 @@ export default function SettingsPage({ params }: PageProps) {
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-4 pt-0 pb-4 sm:px-8 sm:pt-0 sm:pb-8 space-y-6">
-        {/* Tab Navigation - Desktop Segmented Tray (Hidden on Mobile) */}
-        <div className="hidden sm:block">
-          <Tabs<'shop' | 'billing'>
-            ariaLabel={lang === 'th' ? 'เมนูตั้งค่าร้าน' : 'Settings Navigation'}
-            size="md"
-            value={activeTab}
-            onChange={(tab) => setActiveTab(tab)}
-            items={[
-              {
-                id: 'shop',
-                label: lang === 'th' ? 'ตั้งค่าร้านค้า & สาขา' : 'Shop & Branch Settings',
-                icon: <Settings className="w-4 h-4" strokeWidth={1.5} />,
-              },
-              {
-                id: 'billing',
-                label: lang === 'th' ? 'แพ็กเกจ & บิลลิ่ง' : 'Plans & Billing',
-                icon: <CreditCard className="w-4 h-4" strokeWidth={1.5} />,
-              },
-            ]}
-          />
+      <div className="lg:pl-64 min-h-screen flex flex-col">
+        {/* DESKTOP OPERATIONAL TOP BAR */}
+        <div className="hidden lg:flex sticky top-0 z-30 h-16 px-[var(--gutter-x)] items-center justify-between gap-4 bg-[#FAF7F2]/92 dark:bg-[#161412]/92 backdrop-blur-md border-b border-stone-900/8 dark:border-stone-100/8">
+          <div className="min-w-0">
+            <h1 className="text-base font-semibold text-stone-900 dark:text-stone-100 font-heading truncate">
+              {activeTab === 'shop'
+                ? (lang === 'th' ? 'ตั้งค่าร้านค้า & สาขา' : 'Shop & Branch Settings')
+                : (lang === 'th' ? 'แพ็กเกจ & บิลลิ่ง' : 'Plans & Billing')}
+            </h1>
+            <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
+              {merchant.name}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Tabs<'shop' | 'billing'>
+              ariaLabel={lang === 'th' ? 'เมนูตั้งค่าร้าน' : 'Settings Navigation'}
+              size="md"
+              value={activeTab}
+              onChange={(tab) => setActiveTab(tab)}
+              items={[
+                {
+                  id: 'shop',
+                  label: lang === 'th' ? 'ตั้งค่าร้านค้า & สาขา' : 'Shop & Branches',
+                  icon: <Settings className="w-4 h-4" strokeWidth={1.5} />,
+                },
+                {
+                  id: 'billing',
+                  label: lang === 'th' ? 'แพ็กเกจ & บิลลิ่ง' : 'Plans & Billing',
+                  icon: <CreditCard className="w-4 h-4" strokeWidth={1.5} />,
+                },
+              ]}
+            />
+
+            {userShops.length > 1 && (
+              <CustomDropdown
+                size="md"
+                value={slug}
+                onChange={(targetSlug) => {
+                  if (targetSlug !== slug) {
+                    router.push(`/${targetSlug}/settings`)
+                  }
+                }}
+                prefixIcon={<Store className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
+                dropdownWidth="w-56"
+                options={userShops.map((s) => ({
+                  value: s.slug,
+                  label: s.name,
+                  sublabel: s.slug === slug ? (lang === 'th' ? 'ร้านปัจจุบัน' : 'Current Shop') : undefined,
+                  icon: <Store className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
+                  avatarUrl: resolveMediaUrl(s.logo_url) || null,
+                  avatarFallback: s.name.charAt(0),
+                }))}
+              />
+            )}
+
+            <button
+              type="button"
+              onClick={copyBookingLink}
+              className={`h-11 px-4 rounded-xl border text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                copiedLink
+                  ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border-teal-700/30 dark:border-teal-400/30'
+                  : 'bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12'
+              }`}
+            >
+              {copiedLink ? <Check className="w-4 h-4" strokeWidth={1.5} /> : <Copy className="w-4 h-4" strokeWidth={1.5} />}
+              <span>{copiedLink ? (lang === 'th' ? 'คัดลอกแล้ว' : 'Copied') : (lang === 'th' ? 'คัดลอกลิงก์จอง' : 'Copy Link')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenNewShop}
+              className="h-11 px-5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span>{lang === 'th' ? 'เพิ่มร้านค้าใหม่' : 'New Shop'}</span>
+            </button>
+          </div>
         </div>
 
-        {/* TAB 1: SHOP & BRANCH SETTINGS */}
-        {activeTab === 'shop' && (
-          <form onSubmit={handleSaveSettings} className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-4 sm:p-8 space-y-4 w-full shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
-                  <Settings className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                  <span>{t('shopSettingsTitle')}</span>
-                </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                  {lang === 'th' ? 'กำหนดข้อมูลทั่วไป เวลาเปิด-ปิด และการรับเงินมัดจำ' : 'General info, operating hours, and PromptPay deposit settings'}
-                </p>
-              </div>
+        {/* Main Container */}
+        <main className="flex-1 ps-app-main pt-24 lg:pt-[var(--app-y)] pb-20 sm:pb-[var(--app-y)] ps-stack">
+          {/* Tablet-Only Tab Bar */}
+          <div className="hidden sm:flex lg:hidden items-center justify-between gap-3">
+            <Tabs<'shop' | 'billing'>
+              ariaLabel={lang === 'th' ? 'เมนูตั้งค่าร้าน' : 'Settings Navigation'}
+              size="md"
+              value={activeTab}
+              onChange={(tab) => setActiveTab(tab)}
+              items={[
+                {
+                  id: 'shop',
+                  label: lang === 'th' ? 'ตั้งค่าร้านค้า & สาขา' : 'Shop & Branches',
+                  icon: <Settings className="w-4 h-4" strokeWidth={1.5} />,
+                },
+                {
+                  id: 'billing',
+                  label: lang === 'th' ? 'แพ็กเกจ & บิลลิ่ง' : 'Plans & Billing',
+                  icon: <CreditCard className="w-4 h-4" strokeWidth={1.5} />,
+                },
+              ]}
+            />
+            <button
+              type="button"
+              onClick={handleOpenNewShop}
+              className="h-11 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span>{lang === 'th' ? 'เพิ่มร้านค้าใหม่' : 'New Shop'}</span>
+            </button>
+          </div>
 
-              <button
-                type="button"
-                onClick={handleOpenNewShop}
-                className="px-3.5 py-2 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/60 dark:hover:bg-orange-900/80 text-orange-600 dark:text-orange-300 border border-orange-200 dark:border-orange-800/80 rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 shadow-2xs cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{lang === 'th' ? 'เพิ่มร้านค้าใหม่' : '+ Add New Shop'}</span>
-              </button>
-            </div>
-
-            {/* SHOP LOGO / PROFILE SECTION */}
-            <div className="bg-stone-50 dark:bg-stone-950/80 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="relative group shrink-0">
-                  {settingsForm.logo_url || merchant?.logo_url ? (
-                    <img
-                      src={resolveMediaUrl(settingsForm.logo_url || merchant?.logo_url) || ''}
-                      alt={settingsForm.name}
-                      className="w-16 h-16 aspect-square rounded-2xl object-cover border-2 border-orange-500/40 shadow-sm shrink-0"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 aspect-square rounded-2xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center border border-orange-200 dark:border-orange-800/80 shadow-2xs shrink-0">
-                      <Store className="w-8 h-8" />
-                    </div>
-                  )}
-                  {uploadingLogo && (
-                    <div className="absolute inset-0 bg-black/60 rounded-2xl flex items-center justify-center text-white">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    </div>
-                  )}
-                </div>
-
+          {/* TAB 1: SHOP & BRANCH SETTINGS */}
+          {activeTab === 'shop' && (
+            <form onSubmit={handleSaveSettings} className="bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl ps-card-lg space-y-6 w-full">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-900/8 dark:border-stone-100/8">
                 <div>
-                  <h4 className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                    <Camera className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                    <span>{t('shopLogoLabel')}</span>
-                  </h4>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 max-w-sm">
-                    {lang === 'th'
-                      ? 'รูปโปรไฟล์ร้านจะแสดงในหน้าจองคิวลูกค้า, หน้าตั๋วคิว และหน้าแดชบอร์ด (รองรับ JPG, PNG สูงสุด 5MB)'
-                      : 'Shop profile picture will appear on customer booking, ticket, and dashboard pages (JPG, PNG up to 5MB)'}
+                  <h3 className="text-base font-semibold font-heading text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                    <Settings className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                    <span>{t('shopSettingsTitle')}</span>
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                    {lang === 'th' ? 'กำหนดข้อมูลทั่วไป เวลาเปิด-ปิด และการรับเงินมัดจำ' : 'General info, operating hours, and PromptPay deposit settings'}
                   </p>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                <input
-                  ref={logoInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/jpg"
-                  onChange={handleLogoUpload}
-                  disabled={uploadingLogo}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  disabled={uploadingLogo}
-                  onClick={() => logoInputRef.current?.click()}
-                  className="w-full sm:w-auto px-4 py-2.5 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95 shadow-2xs cursor-pointer disabled:opacity-50"
-                >
-                  <Upload className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                  <span>{uploadingLogo ? t('uploadingLogo') : t('uploadLogoBtn')}</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('shopName')}</label>
-                <input
-                  type="text"
-                  required
-                  value={settingsForm.name}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })}
-                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('shopPhone')}</label>
-                <input
-                  type="text"
-                  value={settingsForm.phone}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, phone: e.target.value })}
-                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('promptpayNumber')}</label>
-                <input
-                  type="text"
-                  required
-                  value={settingsForm.promptpay_id}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_id: e.target.value })}
-                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('promptpayAccountName')}</label>
-                <input
-                  type="text"
-                  value={settingsForm.promptpay_name}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_name: e.target.value })}
-                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
-                />
-              </div>
-
-              {/* BRANCHES MANAGEMENT SECTION */}
-              <div className="sm:col-span-2 bg-stone-50 dark:bg-stone-950/80 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-3">
-                  <div>
-                    <h4 className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                      <Building2 className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                      <span>{lang === 'th' ? 'จัดการและแก้ไขสาขาของร้าน' : 'Branch Management & Details'}</span>
-                      <span className="text-orange-600 dark:text-orange-400 font-semibold">({branches.length})</span>
-                    </h4>
-                    <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                      {lang === 'th' ? 'เพิ่ม แก้ไขข้อมูลที่ตั้ง เบอร์โทร และเวลาเปิด-ปิดของแต่ละสาขา' : 'Manage addresses, contact, and hours for each branch'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingBranch({
-                        open_time: merchant.open_time || '10:00',
-                        close_time: merchant.close_time || '20:00',
-                        has_break: merchant.has_break ?? true,
-                        break_start_time: merchant.break_start_time || '12:00',
-                        break_end_time: merchant.break_end_time || '13:00',
-                        closed_days: merchant.closed_days || [],
-                        is_active: true,
-                      })
-                      setIsBranchModalOpen(true)
-                    }}
-                    className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-2xs"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>{t('addNewBranchBtn')}</span>
-                  </button>
-                </div>
-
-                {branches.length === 0 ? (
-                  <div className="p-6 text-center bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl space-y-1">
-                    <Building2 className="w-6 h-6 text-stone-400 mx-auto" />
-                    <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">{t('noBranchesYet')}</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    {branches.map((b) => {
-                      const branchStaffCount = staffList.filter((s) => s.branch_id === b.id).length
-                      return (
-                        <div
-                          key={b.id}
-                          className="p-4 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xs flex flex-col justify-between space-y-2.5"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold text-xs">
-                                  <Building2 className="w-4 h-4" />
-                                </div>
-                                <h5 className="font-bold text-stone-900 dark:text-white text-xs">{b.name}</h5>
-                              </div>
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80">
-                                {branchStaffCount} ช่าง
-                              </span>
-                            </div>
-
-                            {b.address && (
-                              <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-2 flex items-start gap-1">
-                                <MapPin className="w-4 h-4 shrink-0 text-stone-400 mt-0.5" />
-                                <span className="line-clamp-2">{b.address}</span>
-                              </p>
-                            )}
-
-                            {b.phone && (
-                              <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-1 flex items-center gap-1">
-                                <Phone className="w-4 h-4 text-stone-400" />
-                                <span>{b.phone}</span>
-                              </p>
-                            )}
-
-                            <div className="flex items-center gap-2 mt-2 text-[10px] text-stone-500">
-                              <Clock className="w-3 h-3 text-amber-500" />
-                              <span>{b.open_time?.slice(0, 5) || '10:00'} - {b.close_time?.slice(0, 5) || '20:00'} น.</span>
-                            </div>
-                          </div>
-
-                          <div className="flex justify-end gap-1.5 border-t border-stone-100 dark:border-stone-800/80 pt-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingBranch(b)
-                                setIsBranchModalOpen(true)
-                              }}
-                              className="px-2.5 py-1 text-xs font-semibold text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/60 rounded-lg transition flex items-center gap-1 cursor-pointer"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                              <span>{t('edit')}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteBranch(b.id)}
-                              className="p-1 text-stone-400 hover:text-rose-500 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
-                              title={t('delete')}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      )
-                    })}
+                {userShops.length > 1 && (
+                  <div className="lg:hidden">
+                    <CustomDropdown
+                      size="md"
+                      value={slug}
+                      onChange={(targetSlug) => {
+                        if (targetSlug !== slug) router.push(`/${targetSlug}/settings`)
+                      }}
+                      prefixIcon={<Store className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
+                      dropdownWidth="w-56"
+                      options={userShops.map((s) => ({
+                        value: s.slug,
+                        label: s.name,
+                        sublabel: s.slug === slug ? (lang === 'th' ? 'ร้านปัจจุบัน' : 'Current Shop') : undefined,
+                        icon: <Store className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
+                        avatarUrl: resolveMediaUrl(s.logo_url) || null,
+                        avatarFallback: s.name.charAt(0),
+                      }))}
+                    />
                   </div>
                 )}
               </div>
 
-              {/* WEEKLY CLOSED DAYS SECTION */}
-              <div className="sm:col-span-2 bg-stone-50 dark:bg-stone-950/80 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-3">
+              {/* SHOP LOGO / PROFILE SECTION */}
+              <div className="bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="relative group shrink-0">
+                    {settingsForm.logo_url || merchant?.logo_url ? (
+                      <img
+                        src={resolveMediaUrl(settingsForm.logo_url || merchant?.logo_url) || ''}
+                        alt={settingsForm.name}
+                        className="w-16 h-16 aspect-square rounded-2xl object-cover border border-stone-900/10 dark:border-stone-100/10 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 aspect-square rounded-2xl bg-white dark:bg-[#1E1B18] text-stone-400 flex items-center justify-center border border-stone-900/10 dark:border-stone-100/10 shrink-0">
+                        <Store className="w-7 h-7" strokeWidth={1.5} />
+                      </div>
+                    )}
+                    {uploadingLogo && (
+                      <div className="absolute inset-0 bg-black/60 rounded-2xl flex items-center justify-center text-white">
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
+                      <Camera className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                      <span>{t('shopLogoLabel')}</span>
+                    </h4>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 max-w-sm">
+                      {lang === 'th'
+                        ? 'รูปโปรไฟล์ร้านจะแสดงในหน้าจองคิวลูกค้า, หน้าตั๋วคิว และหน้าแดชบอร์ด (รองรับ JPG, PNG สูงสุด 5MB)'
+                        : 'Shop profile picture will appear on customer booking, ticket, and dashboard pages (JPG, PNG up to 5MB)'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/jpg"
+                    onChange={handleLogoUpload}
+                    disabled={uploadingLogo}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingLogo}
+                    onClick={() => logoInputRef.current?.click()}
+                    className="w-full sm:w-auto h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-800 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Upload className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                    <span>{uploadingLogo ? t('uploadingLogo') : t('uploadLogoBtn')}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                    <CalendarDays className="w-4 h-4 text-rose-500" />
-                    {t('closedDaysTitle')}
-                  </label>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                    {t('closedDaysDesc')}
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('shopName')}</label>
+                  <input
+                    type="text"
+                    required
+                    value={settingsForm.name}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })}
+                    className={INPUT_BASE}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('shopPhone')}</label>
+                  <input
+                    type="text"
+                    value={settingsForm.phone}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, phone: e.target.value })}
+                    className={`${INPUT_BASE} font-mono tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('promptpayNumber')}</label>
+                  <input
+                    type="text"
+                    required
+                    value={settingsForm.promptpay_id}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_id: e.target.value })}
+                    className={`${INPUT_BASE} font-mono tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('promptpayAccountName')}</label>
+                  <input
+                    type="text"
+                    value={settingsForm.promptpay_name}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_name: e.target.value })}
+                    className={INPUT_BASE}
+                  />
+                </div>
+
+                {/* BRANCHES MANAGEMENT SECTION */}
+                <div className="sm:col-span-2 bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 sm:p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-900/8 dark:border-stone-100/8 pb-3">
+                    <div>
+                      <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                        <span>{lang === 'th' ? 'จัดการและแก้ไขสาขาของร้าน' : 'Branch Management & Details'}</span>
+                        <span className="text-xs font-mono text-stone-400">({branches.length})</span>
+                      </h4>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                        {lang === 'th' ? 'เพิ่ม แก้ไขข้อมูลที่ตั้ง เบอร์โทร และเวลาเปิด-ปิดของแต่ละสาขา' : 'Manage addresses, contact, and hours for each branch'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingBranch({
+                          open_time: merchant.open_time || '10:00',
+                          close_time: merchant.close_time || '20:00',
+                          has_break: merchant.has_break ?? true,
+                          break_start_time: merchant.break_start_time || '12:00',
+                          break_end_time: merchant.break_end_time || '13:00',
+                          closed_days: merchant.closed_days || [],
+                          is_active: true,
+                        })
+                        setIsBranchModalOpen(true)
+                      }}
+                      className="h-11 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" strokeWidth={1.5} />
+                      <span>{t('addNewBranchBtn')}</span>
+                    </button>
+                  </div>
+
+                  {branches.length === 0 ? (
+                    <div className="p-6 text-center bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-xl space-y-1">
+                      <Building2 className="w-6 h-6 text-stone-400 mx-auto" strokeWidth={1.5} />
+                      <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t('noBranchesYet')}</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {branches.map((b) => {
+                        const branchStaffCount = staffList.filter((s) => s.branch_id === b.id).length
+                        return (
+                          <div
+                            key={b.id}
+                            className="p-4 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 flex flex-col justify-between space-y-3"
+                          >
+                            <div>
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <div className="w-8 h-8 rounded-lg bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 text-stone-500 flex items-center justify-center shrink-0">
+                                    <Building2 className="w-4 h-4" strokeWidth={1.5} />
+                                  </div>
+                                  <h5 className="font-semibold text-stone-900 dark:text-stone-100 text-sm truncate">{b.name}</h5>
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60 shrink-0">
+                                  {branchStaffCount} ช่าง
+                                </span>
+                              </div>
+
+                              {b.address && (
+                                <p className="text-xs text-stone-600 dark:text-stone-400 mt-2.5 flex items-start gap-1.5">
+                                  <MapPin className="w-4 h-4 shrink-0 text-stone-400 mt-0.5" strokeWidth={1.5} />
+                                  <span className="line-clamp-2">{b.address}</span>
+                                </p>
+                              )}
+
+                              {b.phone && (
+                                <p className="text-xs text-stone-600 dark:text-stone-400 mt-1.5 flex items-center gap-1.5 font-mono tabular-nums">
+                                  <Phone className="w-4 h-4 text-stone-400" strokeWidth={1.5} />
+                                  <span>{b.phone}</span>
+                                </p>
+                              )}
+
+                              <div className="flex items-center gap-1.5 mt-2 text-xs text-stone-500 font-mono tabular-nums">
+                                <Clock className="w-3.5 h-3.5 text-stone-400" strokeWidth={1.5} />
+                                <span>{b.open_time?.slice(0, 5) || '10:00'}–{b.close_time?.slice(0, 5) || '20:00'} น.</span>
+                              </div>
+                            </div>
+
+                            <div className="flex justify-end gap-2 border-t border-stone-900/8 dark:border-stone-100/8 pt-3">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingBranch(b)
+                                  setIsBranchModalOpen(true)
+                                }}
+                                className="h-9 px-3 text-xs font-medium text-stone-700 dark:text-stone-200 bg-[#FAF7F2] dark:bg-[#161412] hover:bg-stone-100 dark:hover:bg-[#24201C] border border-stone-900/10 dark:border-stone-100/10 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                <span>{t('edit')}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBranch(b.id)}
+                                className="w-9 h-9 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors flex items-center justify-center cursor-pointer"
+                                title={t('delete')}
+                              >
+                                <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* WEEKLY CLOSED DAYS SECTION */}
+                <div className="sm:col-span-2 bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 sm:p-5 space-y-3">
+                  <div>
+                    <label className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                      <CalendarDays className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                      {t('closedDaysTitle')}
+                    </label>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                      {t('closedDaysDesc')}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-2 pt-1">
+                    {[
+                      { day: 0, label: 'อา', full: 'อาทิตย์', en: 'Sun' },
+                      { day: 1, label: 'จ', full: 'จันทร์', en: 'Mon' },
+                      { day: 2, label: 'อ', full: 'อังคาร', en: 'Tue' },
+                      { day: 3, label: 'พ', full: 'พุธ', en: 'Wed' },
+                      { day: 4, label: 'พฤ', full: 'พฤหัสฯ', en: 'Thu' },
+                      { day: 5, label: 'ศ', full: 'ศุกร์', en: 'Fri' },
+                      { day: 6, label: 'ส', full: 'เสาร์', en: 'Sat' },
+                    ].map((item) => {
+                      const isClosed = settingsForm.closed_days.includes(item.day)
+                      return (
+                        <button
+                          key={item.day}
+                          type="button"
+                          onClick={() => {
+                            const nextClosedDays = isClosed
+                              ? settingsForm.closed_days.filter((d) => d !== item.day)
+                              : [...settingsForm.closed_days, item.day]
+                            setSettingsForm({ ...settingsForm, closed_days: nextClosedDays })
+                          }}
+                          className={`h-14 px-1 rounded-xl text-xs font-medium flex flex-col items-center justify-center transition-colors border cursor-pointer ${
+                            isClosed
+                              ? 'bg-rose-600 text-white border-rose-600 font-semibold'
+                              : 'bg-white dark:bg-[#1E1B18] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25'
+                          }`}
+                        >
+                          <span>{lang === 'th' ? item.label : item.en}</span>
+                          <span className={`text-[10px] mt-0.5 ${isClosed ? 'text-rose-100' : 'text-[#0F766E] dark:text-[#2DD4BF]'}`}>
+                            {isClosed ? (lang === 'th' ? 'ปิด' : 'Off') : (lang === 'th' ? 'เปิด' : 'Open')}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* LUNCH BREAK SECTION */}
+                <div className="sm:col-span-2 bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      id="has_break"
+                      checked={settingsForm.has_break}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, has_break: e.target.checked })}
+                      className="w-4 h-4 accent-[#C2410C] rounded"
+                    />
+                    <label htmlFor="has_break" className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-2 cursor-pointer">
+                      <Coffee className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                      {t('enableDailyBreak')}
+                    </label>
+                  </div>
+
+                  {settingsForm.has_break && (
+                    <div className="grid grid-cols-2 gap-4 pt-1">
+                      <div>
+                        <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('breakStartTime')}</label>
+                        <TimePicker24h
+                          value={settingsForm.break_start_time || '12:00'}
+                          onChange={(val) => setSettingsForm({ ...settingsForm, break_start_time: val })}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('breakEndTime')}</label>
+                        <TimePicker24h
+                          value={settingsForm.break_end_time || '13:00'}
+                          onChange={(val) => setSettingsForm({ ...settingsForm, break_end_time: val })}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  <p className="text-xs text-stone-500 dark:text-stone-400">
+                    ระบบจะไม่เปิดให้ลูกค้าจองรอบคิวที่ตรงกับช่วงเวลาพักนี้โดยอัตโนมัติ
                   </p>
                 </div>
 
-                <div className="grid grid-cols-7 gap-1.5 pt-1">
+                <div>
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('defaultDepositAmount')}</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    required
+                    value={settingsForm.default_deposit}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, default_deposit: e.target.value.replace(/\D/g, '') })}
+                    className={`${INPUT_BASE} font-mono tabular-nums`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('slotInterval')}</label>
+                  <CustomDropdown
+                    size="md"
+                    value={settingsForm.slot_interval_min}
+                    onChange={(val) => setSettingsForm({ ...settingsForm, slot_interval_min: val })}
+                    prefixIcon={<Clock className="w-4 h-4 text-stone-500" strokeWidth={1.5} />}
+                    dropdownWidth="w-full sm:w-60"
+                    className="w-full"
+                    options={[
+                      {
+                        value: '15',
+                        label: t('every15Min'),
+                        sublabel: 'รอบคิวทุกๆ 15 นาที',
+                        icon: <Clock className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
+                      },
+                      {
+                        value: '30',
+                        label: t('every30Min'),
+                        sublabel: 'รอบคิวทุกๆ 30 นาที (แนะนำ)',
+                        icon: <Clock className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
+                      },
+                      {
+                        value: '60',
+                        label: t('every60Min'),
+                        sublabel: 'รอบคิวทุกๆ 1 ชั่วโมง',
+                        icon: <Clock className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              {/* Enabled Services Toggle */}
+              <div className="space-y-2.5 pt-4 border-t border-stone-900/8 dark:border-stone-100/8">
+                <label className="text-sm font-semibold text-stone-900 dark:text-stone-100 block">
+                  {lang === 'th' ? 'บริการที่เปิดใช้งาน (อย่างน้อย 1 บริการ)' : 'Enabled Services (at least 1)'}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
-                    { day: 0, label: 'อา', full: 'อาทิตย์', en: 'Sun' },
-                    { day: 1, label: 'จ', full: 'จันทร์', en: 'Mon' },
-                    { day: 2, label: 'อ', full: 'อังคาร', en: 'Tue' },
-                    { day: 3, label: 'พ', full: 'พุธ', en: 'Wed' },
-                    { day: 4, label: 'พฤ', full: 'พฤหัสฯ', en: 'Thu' },
-                    { day: 5, label: 'ศ', full: 'ศุกร์', en: 'Fri' },
-                    { day: 6, label: 'ส', full: 'เสาร์', en: 'Sat' },
-                  ].map((item) => {
-                    const isClosed = settingsForm.closed_days.includes(item.day)
+                    {
+                      id: 'grooming' as const,
+                      icon: Scissors,
+                      title: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
+                      desc: lang === 'th' ? 'จองคิวเป็นรอบเวลาตามช่าง' : 'Time-slot appointments',
+                    },
+                    {
+                      id: 'boarding' as const,
+                      icon: Home,
+                      title: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Pet Boarding',
+                      desc: lang === 'th' ? 'ค้างคืนหรือ Daycare ตามจำนวนห้อง' : 'Overnight & daycare rooms',
+                    },
+                  ].map((opt) => {
+                    const selected = settingsForm.enabled_services.includes(opt.id)
+                    const Icon = opt.icon
                     return (
                       <button
-                        key={item.day}
+                        key={opt.id}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => {
-                          const nextClosedDays = isClosed
-                            ? settingsForm.closed_days.filter((d) => d !== item.day)
-                            : [...settingsForm.closed_days, item.day]
-                          setSettingsForm({ ...settingsForm, closed_days: nextClosedDays })
+                          setSettingsForm((prev) => {
+                            if (prev.enabled_services.includes(opt.id)) {
+                              if (prev.enabled_services.length === 1) {
+                                toast.error(lang === 'th' ? 'ต้องเปิดใช้งานอย่างน้อย 1 บริการ' : 'At least one service must stay enabled')
+                                return prev
+                              }
+                              return {
+                                ...prev,
+                                enabled_services: prev.enabled_services.filter((s) => s !== opt.id),
+                              }
+                            }
+                            return {
+                              ...prev,
+                              enabled_services: [...prev.enabled_services, opt.id],
+                            }
+                          })
                         }}
-                        className={`py-2.5 px-1 rounded-xl text-xs font-semibold flex flex-col items-center justify-center transition border active:scale-95 ${isClosed
-                          ? 'bg-rose-500 text-white border-rose-600 shadow-xs font-bold'
-                          : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-200 border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
-                          }`}
+                        className={`text-left p-4 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+                          selected
+                            ? 'bg-[#C2410C]/8 dark:bg-[#FB923C]/10 border-[#C2410C] dark:border-[#FB923C]'
+                            : 'bg-[#FAF7F2]/70 dark:bg-[#161412] border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25'
+                        }`}
                       >
-                        <span>{lang === 'th' ? item.label : item.en}</span>
-                        <span className={`text-[9px] mt-0.5 font-normal ${isClosed ? 'text-rose-100 font-bold' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                          {isClosed ? (lang === 'th' ? 'ปิด' : 'Off') : (lang === 'th' ? 'เปิด' : 'Open')}
-                        </span>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                              selected
+                                ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white'
+                                : 'bg-white dark:bg-[#1E1B18] text-stone-500 border border-stone-900/10 dark:border-stone-100/10'
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" strokeWidth={1.75} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">{opt.title}</div>
+                            <div className="text-xs text-stone-500 dark:text-stone-400">{opt.desc}</div>
+                          </div>
+                        </div>
+                        {selected && <Check className="w-4 h-4 text-[#C2410C] dark:text-[#FB923C] shrink-0" strokeWidth={2.2} />}
                       </button>
                     )
                   })}
                 </div>
-              </div>
-
-              {/* LUNCH BREAK SECTION */}
-              <div className="sm:col-span-2 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-4 space-y-3">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="has_break"
-                    checked={settingsForm.has_break}
-                    onChange={(e) => setSettingsForm({ ...settingsForm, has_break: e.target.checked })}
-                    className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
-                  />
-                  <label htmlFor="has_break" className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 cursor-pointer">
-                    <Coffee className="w-4 h-4" />
-                    {t('enableDailyBreak')}
-                  </label>
-                </div>
-
-                {settingsForm.has_break && (
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    <div>
-                      <label className="text-[11px] font-medium text-stone-600 dark:text-stone-400 block mb-1">{t('breakStartTime')}</label>
-                      <TimePicker24h
-                        value={settingsForm.break_start_time || '12:00'}
-                        onChange={(val) => setSettingsForm({ ...settingsForm, break_start_time: val })}
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-medium text-stone-600 dark:text-stone-400 block mb-1">{t('breakEndTime')}</label>
-                      <TimePicker24h
-                        value={settingsForm.break_end_time || '13:00'}
-                        onChange={(val) => setSettingsForm({ ...settingsForm, break_end_time: val })}
-                      />
-                    </div>
-                  </div>
-                )}
-                <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                  ระบบจะไม่เปิดให้ลูกค้าจองรอบคิวที่ตรงกับช่วงเวลาพักนี้โดยอัตโนมัติ
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  {lang === 'th'
+                    ? 'หากเปิดทั้ง 2 บริการ หน้า Dashboard และหน้าจองลูกค้าจะมีแท็บสลับให้อัตโนมัติ'
+                    : 'When both are enabled, Dashboard and Booking pages show a switcher tab'}
                 </p>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('defaultDepositAmount')}</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  required
-                  value={settingsForm.default_deposit}
-                  onChange={(e) => setSettingsForm({ ...settingsForm, default_deposit: e.target.value.replace(/\D/g, '') })}
-                  className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">{t('slotInterval')}</label>
-                <CustomDropdown
-                  value={settingsForm.slot_interval_min}
-                  onChange={(val) => setSettingsForm({ ...settingsForm, slot_interval_min: val })}
-                  prefixIcon={<Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />}
-                  dropdownWidth="w-full sm:w-60"
-                  className="w-full"
-                  options={[
-                    {
-                      value: '15',
-                      label: t('every15Min'),
-                      sublabel: 'รอบคิวทุกๆ 15 นาที',
-                      icon: <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
-                    },
-                    {
-                      value: '30',
-                      label: t('every30Min'),
-                      sublabel: 'รอบคิวทุกๆ 30 นาที (แนะนำ)',
-                      icon: <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
-                    },
-                    {
-                      value: '60',
-                      label: t('every60Min'),
-                      sublabel: 'รอบคิวทุกๆ 1 ชั่วโมง',
-                      icon: <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />,
-                    },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 pt-2">
-              <button
-                type="submit"
-                className="px-5 py-3 bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold shadow-sm transition active:scale-98 cursor-pointer"
-              >
-                {t('saveSettingsBtn')}
-              </button>
-            </div>
-
-            {/* Danger Zone: Delete Entire Shop */}
-            <div className="mt-8 pt-6 border-t border-stone-200 dark:border-stone-800">
-              <div className="p-5 rounded-3xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400">
-                      <Trash2 className="w-4 h-4" />
-                    </span>
-                    <h4 className="text-sm font-bold text-rose-950 dark:text-rose-200">
-                      {lang === 'th' ? 'ลบร้านค้านี้ถาวร' : 'Delete Shop'}
-                    </h4>
-                  </div>
-                  <p className="text-xs text-rose-700/80 dark:text-rose-300/70 max-w-xl leading-relaxed">
-                    {lang === 'th'
-                      ? 'เมื่อลบร้านค้านี้แล้ว ข้อมูลการจอง บริการ ช่าง และสาขาทั้งหมดของร้านนี้จะถูกลบออกจากระบบอย่างถาวรและไม่สามารถกู้คืนได้'
-                      : 'Deleting this shop will permanently remove all booking records, services, staff, and branch data. This action cannot be undone.'}
-                  </p>
-                </div>
-
+              <div className="flex items-center justify-end gap-3 pt-2">
                 <button
-                  type="button"
-                  onClick={() => setIsDeleteShopModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition active:scale-95 cursor-pointer shrink-0 flex items-center justify-center gap-1.5"
+                  type="submit"
+                  className="h-11 px-6 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
-                  <span>{lang === 'th' ? 'ลบร้านค้านี้' : 'Delete This Shop'}</span>
+                  {t('saveSettingsBtn')}
                 </button>
               </div>
-            </div>
 
-            {/* Powered by PawSoon Footer */}
-            <div className="flex justify-center items-center pt-2 text-center text-xs text-stone-400 dark:text-stone-500">
-              <span>Powered by <span className='font-bold'>PawSoon</span></span>
-            </div>
-          </form>
-        )}
-
-        {/* TAB 2: BILLING & SUBSCRIPTION */}
-        {activeTab === 'billing' && (
-          <div className="space-y-6">
-            {/* Active Plan & Slip Quota Status Card */}
-            {(() => {
-              const hasActiveSub = Boolean(merchant.plan && merchant.subscription_status === 'active')
-              const planKey = merchant.plan || 'none'
-              const activePlanInfo = PRICING_PLANS[planKey]
-              const planDisplayName = hasActiveSub && activePlanInfo ? activePlanInfo.name : (lang === 'th' ? 'ยังไม่ได้สมัครแพ็กเกจ' : 'No Active Subscription')
-              const planMonthlyQuota = hasActiveSub ? (merchant.monthly_slip_quota || activePlanInfo?.quota || 0) : 0
-
-              const currentMonthStr = format(new Date(), 'yyyy-MM')
-              const actualUsedBookings = bookings.filter((b) => {
-                if (b.status === 'cancelled') return false
-                const bookingMonth = (b.created_at || b.start_time || '').slice(0, 7)
-                return bookingMonth === currentMonthStr
-              }).length
-
-              const remainingBookings = Math.max(0, planMonthlyQuota - actualUsedBookings)
-              const usagePercent = planMonthlyQuota > 0
-                ? Math.min(100, Math.max(actualUsedBookings > 0 ? 4 : 0, (actualUsedBookings / planMonthlyQuota) * 100))
-                : 0
-
-              return (
-                <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-stone-100 dark:border-stone-800">
-                    <div>
-                      <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider block mb-1">
-                        {lang === 'th' ? 'สถานะแพ็กเกจปัจจุบัน' : 'Subscription Status'}
-                      </span>
-                      <div className="flex items-center gap-2.5">
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white">
-                          {planDisplayName}
-                        </h3>
-                        {hasActiveSub ? (
-                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80 text-[11px] font-bold flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            {lang === 'th' ? 'กำลังใช้งาน' : 'Active'}
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/80 text-[11px] font-bold">
-                            {lang === 'th' ? 'ยังไม่ได้สมัครบริการ' : 'Inactive / Unsubscribed'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
+              {/* Danger Zone: Delete Entire Shop */}
+              <div className="pt-6 border-t border-stone-900/8 dark:border-stone-100/8">
+                <div className="p-5 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const res = await createStripeCustomerPortalAction(slug)
-                          if (res.url) {
-                            window.location.assign(res.url)
-                          } else {
-                            toast.info(res.error || 'ระบบจะสร้างหน้าประวัติการชำระเงินเมื่อมีการชำระเงินผ่าน Stripe สำเร็จ')
-                          }
-                        }}
-                        className="px-4 py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/80 dark:hover:bg-orange-900/80 text-orange-700 dark:text-orange-300 text-xs font-bold border border-orange-200 dark:border-orange-800/80 flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-2xs"
-                      >
-                        <CreditCard className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                        <span>{lang === 'th' ? 'ดูประวัติการจ่ายเงิน / ใบเสร็จ Stripe' : 'Stripe Billing & Invoices'}</span>
-                      </button>
+                      <Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" strokeWidth={1.5} />
+                      <h4 className="text-sm font-semibold text-rose-950 dark:text-rose-200">
+                        {lang === 'th' ? 'ลบร้านค้านี้ถาวร' : 'Delete Shop'}
+                      </h4>
                     </div>
+                    <p className="text-xs text-rose-700/80 dark:text-rose-300/70 max-w-xl leading-relaxed">
+                      {lang === 'th'
+                        ? 'เมื่อลบร้านค้านี้แล้ว ข้อมูลการจอง บริการ ช่าง และสาขาทั้งหมดของร้านนี้จะถูกลบออกจากระบบอย่างถาวรและไม่สามารถกู้คืนได้'
+                        : 'Deleting this shop will permanently remove all booking records, services, staff, and branch data. This action cannot be undone.'}
+                    </p>
                   </div>
 
-                  {hasActiveSub ? (
-                    <div className="pt-2 space-y-2">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-1.5">
-                          {lang === 'th' ? 'โควตาการจอง เดือนนี้' : 'Monthly Booking Quota'}
-                        </span>
-                        <span className="font-bold text-stone-900 dark:text-white">
-                          {actualUsedBookings.toLocaleString()} / {planMonthlyQuota.toLocaleString()} การจอง
-                        </span>
-                      </div>
-
-                      <div className="w-full h-3 bg-stone-100 dark:bg-stone-800 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-orange-500 to-emerald-500 rounded-full transition-all duration-500"
-                          style={{ width: `${usagePercent}%` }}
-                        />
-                      </div>
-
-                      <div className="flex justify-between items-center text-[11px] text-stone-500 dark:text-stone-400 pt-0.5">
-                        <span>
-                          {lang === 'th'
-                            ? `เหลือโควตาอีก ${remainingBookings.toLocaleString()} การจอง`
-                            : `${remainingBookings.toLocaleString()} bookings remaining`}
-                        </span>
-                        <span>{lang === 'th' ? 'รีเซ็ตโควตาทุก 30 วัน' : 'Resets monthly'}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                      <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
-                          <Sparkles className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-amber-900 dark:text-amber-200">
-                            {lang === 'th' ? 'ร้านของคุณยังไม่ได้สมัครแพ็กเกจ' : 'Your store has no active subscription'}
-                          </h4>
-                          <p className="text-amber-700 dark:text-amber-300/80 mt-0.5 text-[11px]">
-                            {lang === 'th'
-                              ? 'เลือกและสมัครแพ็กเกจด้านล่างเพื่อปลดล็อกโควตาการจอง, ระบบจอง 24 ชม., และการแจ้งเตือน LINE'
-                              : 'Select and subscribe to a plan below to activate booking quota, 24/7 calendar, and LINE alerts.'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsDeleteShopModalOpen(true)}
+                    className="h-11 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-sm transition-colors cursor-pointer shrink-0 flex items-center justify-center gap-2"
+                  >
+                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                    <span>{lang === 'th' ? 'ลบร้านค้านี้' : 'Delete This Shop'}</span>
+                  </button>
                 </div>
-              )
-            })()}
+              </div>
+            </form>
+          )}
 
-            <div className="pt-2">
-              <PricingSection
-                merchantSlug={slug}
-                currentPlan={merchant.plan || undefined}
-                onPlanSelected={loadSettingsData}
-              />
-            </div>
-          </div>
-        )}
-      </main>
+          {/* TAB 2: BILLING & CREDITS */}
+          {activeTab === 'billing' && (
+            <BillingHub slug={slug} lang={lang} onUpdated={loadSettingsData} />
+          )}
+        </main>
+      </div>
 
       {/* Branch Add/Edit Modal */}
       {/* Branch Add/Edit Modal */}
@@ -1467,19 +1592,19 @@ export default function SettingsPage({ params }: PageProps) {
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSaveBranch}
-              className="w-full sm:max-w-lg bg-white dark:bg-stone-900 border-t sm:border border-stone-200 dark:border-stone-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
+              className="w-full sm:max-w-lg bg-white dark:bg-[#1E1B18] border-t sm:border border-stone-900/10 dark:border-stone-100/10 rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
             >
               {/* Modal Header */}
-              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800 shrink-0 bg-white/80 dark:bg-stone-900/80 backdrop-blur-xs">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold shrink-0">
-                    <Building2 className="w-4 h-4" />
+              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-stone-900/8 dark:border-stone-100/8 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 text-stone-500 flex items-center justify-center shrink-0">
+                    <Building2 className="w-4 h-4" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white">
+                    <h3 className="text-sm sm:text-base font-semibold font-heading text-stone-900 dark:text-stone-100">
                       {editingBranch.id ? t('editBranchTitle') : t('addNewBranchBtn')}
                     </h3>
-                    <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
                       {lang === 'th' ? 'กำหนดข้อมูล ที่อยู่ และเวลาทำการของสาขา' : 'Branch details, address & operating hours'}
                     </p>
                   </div>
@@ -1488,7 +1613,7 @@ export default function SettingsPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setIsBranchModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500 hover:text-stone-800 dark:hover:text-white flex items-center justify-center transition active:scale-95 text-xs font-bold cursor-pointer"
+                  className="w-9 h-9 rounded-xl hover:bg-stone-900/5 dark:hover:bg-stone-100/5 text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 flex items-center justify-center transition-colors text-xs cursor-pointer"
                   aria-label="Close"
                 >
                   ✕
@@ -1496,11 +1621,11 @@ export default function SettingsPage({ params }: PageProps) {
               </div>
 
               {/* Modal Scrollable Body */}
-              <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
+              <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
                 {/* Branch Name & Phone */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                       {t('branchName')} <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -1509,12 +1634,12 @@ export default function SettingsPage({ params }: PageProps) {
                       placeholder="เช่น สาขาสยามสแควร์, สาขา 2"
                       value={editingBranch.name || ''}
                       onChange={(e) => setEditingBranch({ ...editingBranch, name: e.target.value })}
-                      className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                      className={INPUT_BASE}
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                       {t('branchPhone')}
                     </label>
                     <input
@@ -1522,23 +1647,23 @@ export default function SettingsPage({ params }: PageProps) {
                       placeholder="เช่น 02-123-4567, 081-234-5678"
                       value={editingBranch.phone || ''}
                       onChange={(e) => setEditingBranch({ ...editingBranch, phone: e.target.value })}
-                      className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                      className={`${INPUT_BASE} font-mono tabular-nums`}
                     />
                   </div>
                 </div>
 
                 {/* PromptPay Info for Branch (Optional) */}
-                <div className="p-4 rounded-2xl bg-orange-50/50 dark:bg-orange-950/30 border border-orange-100 dark:border-orange-900/50 space-y-3">
-                  <div className="flex items-center gap-1.5">
-                    <CreditCard className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                    <span className="text-xs font-bold text-orange-950 dark:text-orange-200">
+                <div className="p-4 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                    <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                       {lang === 'th' ? 'บัญชีพร้อมเพย์เฉพาะสาขานี้ (ไม่บังคับ)' : 'Branch PromptPay (Optional)'}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
+                      <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">
                         {lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
                       </label>
                       <input
@@ -1546,11 +1671,11 @@ export default function SettingsPage({ params }: PageProps) {
                         placeholder="เว้นว่างไว้หากใช้บัญชีหลักร้าน"
                         value={editingBranch.promptpay_id || ''}
                         onChange={(e) => setEditingBranch({ ...editingBranch, promptpay_id: e.target.value })}
-                        className="w-full bg-white dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                        className={`${INPUT_BASE} bg-white dark:bg-[#1E1B18] font-mono tabular-nums`}
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 block mb-1">
+                      <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">
                         {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch Account Name'}
                       </label>
                       <input
@@ -1558,7 +1683,7 @@ export default function SettingsPage({ params }: PageProps) {
                         placeholder="เช่น ร้าน... สาขา 2"
                         value={editingBranch.promptpay_name || ''}
                         onChange={(e) => setEditingBranch({ ...editingBranch, promptpay_name: e.target.value })}
-                        className="w-full bg-white dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                        className={`${INPUT_BASE} bg-white dark:bg-[#1E1B18]`}
                       />
                     </div>
                   </div>
@@ -1566,7 +1691,7 @@ export default function SettingsPage({ params }: PageProps) {
 
                 {/* Branch Location & Address Selector */}
                 <div>
-                  <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1.5">
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                     {t('branchAddress')}
                   </label>
                   <ThaiAddressSelector
@@ -1577,9 +1702,9 @@ export default function SettingsPage({ params }: PageProps) {
                 </div>
 
                 {/* Operating Hours */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                       {t('openTime')}
                     </label>
                     <TimePicker24h
@@ -1588,7 +1713,7 @@ export default function SettingsPage({ params }: PageProps) {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                       {t('closeTime')}
                     </label>
                     <TimePicker24h
@@ -1600,19 +1725,19 @@ export default function SettingsPage({ params }: PageProps) {
               </div>
 
               {/* Modal Footer */}
-              <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-stone-100 dark:border-stone-800 shrink-0 bg-stone-50/70 dark:bg-stone-950/60 safe-area-bottom">
+              <div className="flex justify-end gap-2.5 px-5 sm:px-6 py-4 border-t border-stone-900/8 dark:border-stone-100/8 shrink-0 bg-[#FAF7F2]/50 dark:bg-[#161412]/50 safe-area-bottom">
                 <button
                   type="button"
                   onClick={() => setIsBranchModalOpen(false)}
-                  className="px-4 py-2.5 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold active:scale-95 cursor-pointer shadow-2xs transition"
+                  className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium cursor-pointer transition-colors"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold active:scale-95 shadow-2xs cursor-pointer transition flex items-center gap-1.5"
+                  className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium cursor-pointer transition-colors flex items-center gap-2"
                 >
-                  <Check className="w-4 h-4" />
+                  <Check className="w-4 h-4" strokeWidth={1.75} />
                   <span>{t('save')}</span>
                 </button>
               </div>
@@ -1638,19 +1763,19 @@ export default function SettingsPage({ params }: PageProps) {
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleCreateNewShop}
-              className="w-full sm:max-w-md bg-white dark:bg-stone-900 border-t sm:border border-stone-200 dark:border-stone-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
+              className="w-full sm:max-w-md bg-white dark:bg-[#1E1B18] border-t sm:border border-stone-900/10 dark:border-stone-100/10 rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800 shrink-0 bg-white/80 dark:bg-stone-900/80 backdrop-blur-xs">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold shrink-0">
-                    <Store className="w-4 h-4" />
+              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-stone-900/8 dark:border-stone-100/8 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 text-stone-500 flex items-center justify-center shrink-0">
+                    <Store className="w-4 h-4" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-stone-900 dark:text-white">
+                    <h3 className="text-sm sm:text-base font-semibold font-heading text-stone-900 dark:text-stone-100">
                       {lang === 'th' ? 'สร้างร้านค้าใหม่' : 'Create New Shop'}
                     </h3>
-                    <p className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400">
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
                       {lang === 'th' ? 'เพิ่มร้านค้าใหม่ภายใต้บัญชีนี้' : 'Add a new merchant under your account'}
                     </p>
                   </div>
@@ -1659,7 +1784,7 @@ export default function SettingsPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setIsNewShopModalOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-500 hover:text-stone-800 dark:hover:text-white flex items-center justify-center transition active:scale-95 text-xs font-bold cursor-pointer"
+                  className="w-9 h-9 rounded-xl hover:bg-stone-900/5 dark:hover:bg-stone-100/5 text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 flex items-center justify-center transition-colors text-xs cursor-pointer"
                   aria-label="Close"
                 >
                   ✕
@@ -1667,24 +1792,24 @@ export default function SettingsPage({ params }: PageProps) {
               </div>
 
               {/* Scrollable Body */}
-              <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
+              <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
                 <div>
-                  <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                     {lang === 'th' ? 'ชื่อร้านค้าใหม่' : 'New Shop Name'} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="เช่น Barbershop & Spa"
+                    placeholder="เช่น Paws & Bubbles Pet Studio"
                     value={newShopForm.name}
                     onChange={(e) => setNewShopForm({ ...newShopForm, name: e.target.value })}
-                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                    className={INPUT_BASE}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                       {t('promptpayNumber')} <span className="text-rose-500">*</span>
                     </label>
                     <input
@@ -1693,11 +1818,11 @@ export default function SettingsPage({ params }: PageProps) {
                       placeholder="0812345678"
                       value={newShopForm.promptpay_id}
                       onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_id: e.target.value })}
-                      className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                      className={`${INPUT_BASE} font-mono tabular-nums`}
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                       {t('promptpayAccountName')}
                     </label>
                     <input
@@ -1705,13 +1830,13 @@ export default function SettingsPage({ params }: PageProps) {
                       placeholder="นาย..."
                       value={newShopForm.promptpay_name}
                       onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_name: e.target.value })}
-                      className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                      className={INPUT_BASE}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
                     {lang === 'th' ? 'ลิงก์ร้าน (URL Slug - ถ้าไม่ใส่จะสุ่มให้อัตโนมัติ)' : 'Custom URL Slug (Optional)'}
                   </label>
                   <input
@@ -1719,30 +1844,30 @@ export default function SettingsPage({ params }: PageProps) {
                     placeholder="เช่น my-awesome-shop"
                     value={newShopForm.slug}
                     onChange={(e) => setNewShopForm({ ...newShopForm, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
-                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white font-mono focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                    className={`${INPUT_BASE} font-mono`}
                   />
                 </div>
               </div>
 
               {/* Footer */}
-              <div className="flex justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-stone-100 dark:border-stone-800 shrink-0 bg-stone-50/70 dark:bg-stone-950/60 safe-area-bottom">
+              <div className="flex justify-end gap-2.5 px-5 sm:px-6 py-4 border-t border-stone-900/8 dark:border-stone-100/8 shrink-0 bg-[#FAF7F2]/50 dark:bg-[#161412]/50 safe-area-bottom">
                 <button
                   type="button"
                   onClick={() => setIsNewShopModalOpen(false)}
-                  className="px-4 py-2.5 bg-white dark:bg-stone-800 hover:bg-stone-100 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700 rounded-xl text-xs font-semibold active:scale-95 cursor-pointer shadow-2xs transition"
+                  className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium cursor-pointer transition-colors"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={creatingShop}
-                  className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white rounded-xl text-xs font-bold active:scale-95 shadow-2xs disabled:opacity-50 cursor-pointer transition flex items-center gap-1.5"
+                  className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium disabled:opacity-50 cursor-pointer transition-colors flex items-center gap-2"
                 >
                   {creatingShop ? (
                     <span>{lang === 'th' ? 'กำลังสร้างร้าน...' : 'Creating...'}</span>
                   ) : (
                     <>
-                      <Check className="w-4 h-4" />
+                      <Check className="w-4 h-4" strokeWidth={1.75} />
                       <span>{lang === 'th' ? 'ยืนยันสร้างร้าน' : 'Create Shop'}</span>
                     </>
                   )}
@@ -1754,48 +1879,46 @@ export default function SettingsPage({ params }: PageProps) {
       </AnimatePresence>
 
       {/* MOBILE FIXED BOTTOM NAVIGATION BAR */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-lg border-t border-stone-200 dark:border-stone-800 px-2 py-1.5 shadow-lg safe-area-bottom">
-        <div className="grid grid-cols-2 gap-1 items-center justify-around">
-          {/* Tab 1: ตั้งค่าร้านค้า & สาขา */}
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF7F2]/95 dark:bg-[#1E1B18]/95 backdrop-blur-md border-t border-stone-900/10 dark:border-stone-100/10 px-2 py-1.5 safe-area-bottom">
+        <div className="grid grid-cols-3 gap-1 items-center justify-around">
+          <Link
+            href={`/${slug}/dashboard`}
+            className="flex flex-col items-center justify-center py-1 rounded-xl transition-colors text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
+          >
+            <CalendarIcon className="w-4 h-4" strokeWidth={1.5} />
+            <span className="text-[11px] mt-0.5 leading-tight">{lang === 'th' ? 'แดชบอร์ด' : 'Dashboard'}</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => {
               setActiveTab('shop')
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
-            className={`flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer relative ${activeTab === 'shop'
-              ? 'text-orange-600 dark:text-orange-400 font-bold'
-              : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-              }`}
+            className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer relative ${
+              activeTab === 'shop'
+                ? 'text-[#C2410C] dark:text-[#FB923C] font-semibold'
+                : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+            }`}
           >
-            <div className="relative">
-              <Settings className="w-4 h-4" />
-            </div>
-            <span className="text-[10px] mt-0.5 leading-tight">{lang === 'th' ? 'ตั้งค่าร้านค้า & สาขา' : 'Shop & Branches'}</span>
-            {activeTab === 'shop' && (
-              <span className="w-1 h-1 rounded-full bg-orange-600 dark:bg-orange-400 mt-0.5" />
-            )}
+            <Settings className="w-4 h-4" strokeWidth={1.5} />
+            <span className="text-[11px] mt-0.5 leading-tight">{lang === 'th' ? 'ตั้งค่าร้าน' : 'Shop'}</span>
           </button>
 
-          {/* Tab 2: แพ็กเกจ & บิลลิ่ง */}
           <button
             type="button"
             onClick={() => {
               setActiveTab('billing')
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
-            className={`flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer relative ${activeTab === 'billing'
-              ? 'text-orange-600 dark:text-orange-400 font-bold'
-              : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-              }`}
+            className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors cursor-pointer relative ${
+              activeTab === 'billing'
+                ? 'text-[#C2410C] dark:text-[#FB923C] font-semibold'
+                : 'text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+            }`}
           >
-            <div className="relative">
-              <CreditCard className="w-4 h-4" />
-            </div>
-            <span className="text-[10px] mt-0.5 leading-tight">{lang === 'th' ? 'แพ็กเกจ & บิลลิ่ง' : 'Plans & Billing'}</span>
-            {activeTab === 'billing' && (
-              <span className="w-1 h-1 rounded-full bg-orange-600 dark:bg-orange-400 mt-0.5" />
-            )}
+            <CreditCard className="w-4 h-4" strokeWidth={1.5} />
+            <span className="text-[11px] mt-0.5 leading-tight">{lang === 'th' ? 'แพ็กเกจ' : 'Billing'}</span>
           </button>
         </div>
       </nav>
