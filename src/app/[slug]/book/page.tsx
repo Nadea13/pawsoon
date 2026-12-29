@@ -31,7 +31,7 @@ import { useRealtimeEvents } from '@/hooks/useRealtimeEvents'
 import { createBookingAction, searchCustomerBookingsAction } from '@/app/actions/booking'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/QFlowLogo'
 import { BookingCalendar } from '@/components/BookingCalendar'
 import { SegmentedTimeSlotPicker } from '@/components/SegmentedTimeSlotPicker'
 import { TurnstileWidget } from '@/components/TurnstileWidget'
@@ -122,14 +122,16 @@ function BookingPageContent({ params }: PageProps) {
     router.push(`/${slug}/checking/${res.bookings[0].id}`)
   }
 
-  // Scroll state for sticky navbar styling
+  // Scroll state for fixed transparent-to-glass navbar styling
   const [isScrolled, setIsScrolled] = useState(false)
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10)
-    }
+    const handleScroll = () => setIsScrolled(window.scrollY > 24)
+    const raf = window.requestAnimationFrame(handleScroll)
     window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', handleScroll)
+    }
   }, [])
 
   // 1. Load Merchant, Branches, Staff & Services
@@ -292,9 +294,9 @@ function BookingPageContent({ params }: PageProps) {
 
   if (loadingShop) {
     return (
-      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3 text-stone-500 dark:text-stone-400">
-          <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#C2410C] dark:border-[#FB923C] border-t-transparent rounded-full animate-spin" />
           <p className="text-sm">{t('loading')}</p>
         </div>
       </div>
@@ -303,10 +305,10 @@ function BookingPageContent({ params }: PageProps) {
 
   if (!merchant) {
     return (
-      <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center p-4 text-center">
-        <div className="max-w-md bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-8 shadow-xs">
+      <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4 text-center">
+        <div className="max-w-md bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl p-8 shadow-xs">
           <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
-          <h1 className="text-xl font-bold text-stone-900 dark:text-white mb-1">ไม่พบร้านค้านี้</h1>
+          <h1 className="text-xl font-bold font-heading text-stone-900 dark:text-stone-100 mb-1">ไม่พบร้านค้านี้</h1>
           <p className="text-xs text-stone-500 dark:text-stone-400 mb-6">
             Shop not found or inactive.
           </p>
@@ -315,39 +317,62 @@ function BookingPageContent({ params }: PageProps) {
     )
   }
 
+  const enabledServices: ServiceMode[] =
+    Array.isArray(merchant.enabled_services) && merchant.enabled_services.length > 0
+      ? merchant.enabled_services
+      : ['grooming']
+  const hasBothServices = enabledServices.includes('grooming') && enabledServices.includes('boarding')
+  const activeMode: ServiceMode =
+    serviceParam === 'boarding' && enabledServices.includes('boarding')
+      ? 'boarding'
+      : serviceParam === 'grooming' && enabledServices.includes('grooming')
+        ? 'grooming'
+        : enabledServices[0]
+
+  const switchMode = (mode: ServiceMode) => {
+    const p = new URLSearchParams(searchParams.toString())
+    p.set('service', mode)
+    router.replace(`/${slug}/book?${p.toString()}`, { scroll: false })
+    setStep(1)
+    setIsCollapsed(false)
+  }
+
   return (
-    <div className="min-h-screen bg-primary/10 text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
-      <nav
-        className={`w-full sticky top-0 z-40 bg-[#FFF3E6] dark:bg-[#1E1916] transition-all duration-200 ${
-          isScrolled
-            ? 'border-b border-primary/20 shadow-xs'
-            : 'border-b border-transparent shadow-none'
+    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+          isScrolled || isSearchOpen
+            ? 'border-b border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2]/92 dark:bg-[#161412]/92 backdrop-blur-md shadow-[0_4px_20px_-12px_rgba(28,25,23,0.12)]'
+            : 'border-b border-transparent bg-transparent'
         }`}
       >
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div
+          className={`ps-container flex items-center justify-between gap-4 transition-all duration-300 ${
+            isScrolled ? 'h-16' : 'h-20'
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             {step > 1 ? (
               <button
                 type="button"
                 onClick={() => setStep((s) => (s - 1) as 1 | 2)}
-                className="w-9 h-9 rounded-xl bg-white/60 dark:bg-stone-800/60 hover:bg-white dark:hover:bg-stone-800 text-stone-700 dark:text-white flex items-center justify-center transition active:scale-95 shrink-0 backdrop-blur-md border border-stone-200/60 dark:border-stone-700/60 shadow-xs"
+                aria-label={lang === 'th' ? 'ย้อนกลับ' : 'Back'}
+                className="w-10 h-10 rounded-xl bg-white/80 dark:bg-[#1E1B18]/90 hover:bg-white dark:hover:bg-[#1E1B18] text-stone-700 dark:text-stone-100 flex items-center justify-center transition-colors active:scale-95 shrink-0 backdrop-blur-md border border-stone-900/12 dark:border-stone-100/12 cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
               </button>
             ) : (
-              <Link href="/" className="shrink-0 transition-transform active:scale-95">
-                <QFlowLogo size="sm" />
+              <Link
+                href="/"
+                className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 transition-transform duration-300"
+              >
+                <PawSoonLogo size={isScrolled ? 'sm' : 'md'} />
               </Link>
             )}
-            <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
-            <div className="min-w-0 flex items-center gap-1.5">
-              <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 truncate">
-                {merchant.name}
-              </span>
-              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-semibold shrink-0">
-                Pet Care
-              </span>
-            </div>
+            <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 shrink-0" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-medium text-stone-700 dark:text-stone-300 truncate">
+              {merchant.name}
+            </span>
           </div>
 
           {/* Right Controls + Integrated Navbar Search Button */}
@@ -361,7 +386,7 @@ function BookingPageContent({ params }: PageProps) {
                     isSearchOpen ? 'w-64 opacity-100 mr-2 overflow-visible' : 'w-0 opacity-0 overflow-hidden pointer-events-none'
                   }`}
                 >
-                  <div className="relative w-full h-9 flex items-center">
+                  <div className="relative w-full h-10 flex items-center">
                     <input
                       type="text"
                       value={searchQuery}
@@ -370,7 +395,7 @@ function BookingPageContent({ params }: PageProps) {
                         if (searchError) setSearchError(null)
                       }}
                       placeholder="ค้นหาคิว (เบอร์โทร/#รหัส)..."
-                      className="w-full h-9 pl-3.5 pr-8 bg-white/90 dark:bg-stone-800/90 backdrop-blur-md border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 shadow-xs box-border transition"
+                      className="w-full h-10 pl-3.5 pr-8 bg-white/90 dark:bg-[#1E1B18]/90 backdrop-blur-md border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] transition-colors"
                     />
                     {searchQuery && (
                       <button
@@ -396,16 +421,16 @@ function BookingPageContent({ params }: PageProps) {
                   }}
                   disabled={isSearching}
                   aria-label="ค้นหาคิว"
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center transition active:scale-95 shrink-0 backdrop-blur-md border shadow-xs cursor-pointer ${
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:scale-95 shrink-0 backdrop-blur-md border cursor-pointer ${
                     isSearchOpen
-                      ? 'bg-primary text-white border-primary shadow-primary/20'
-                      : 'bg-white/60 dark:bg-stone-800/60 hover:bg-white dark:hover:bg-stone-800 text-stone-700 dark:text-white border-stone-200/60 dark:border-stone-700/60'
+                      ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white border-[#C2410C] dark:border-[#EA580C]'
+                      : 'bg-white/80 dark:bg-[#1E1B18]/90 hover:bg-white dark:hover:bg-[#1E1B18] text-stone-700 dark:text-stone-100 border-stone-900/12 dark:border-stone-100/12'
                   }`}
                 >
                   {isSearching ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
                   ) : (
-                    <Search className="w-4 h-4" />
+                    <Search className="w-4 h-4" strokeWidth={1.75} />
                   )}
                 </button>
               </div>
@@ -422,7 +447,7 @@ function BookingPageContent({ params }: PageProps) {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="sm:hidden w-full px-4 pt-1.5 pb-4 overflow-visible"
+              className="sm:hidden w-full px-4 pt-1.5 pb-4 overflow-visible bg-[#FAF7F2]/95 dark:bg-[#161412]/95 backdrop-blur-md"
             >
               <form onSubmit={handleSearchQueue} className="relative w-full flex items-center gap-2">
                 <div className="relative grow h-10 flex items-center">
@@ -436,7 +461,7 @@ function BookingPageContent({ params }: PageProps) {
                       if (searchError) setSearchError(null)
                     }}
                     placeholder="ค้นหาคิวของคุณ (เบอร์โทร หรือ รหัสคิว #...)"
-                    className="w-full h-10 pl-9 pr-8 bg-white/95 dark:bg-stone-800/95 backdrop-blur-md border border-stone-200 dark:border-stone-700 rounded-xl text-xs text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 shadow-xs transition"
+                    className="w-full h-10 pl-9 pr-8 bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:border-[#C2410C] dark:focus:border-[#FB923C] transition-colors"
                   />
                   {searchQuery && (
                     <button
@@ -451,7 +476,7 @@ function BookingPageContent({ params }: PageProps) {
                 <button
                   type="submit"
                   disabled={isSearching || !searchQuery.trim()}
-                  className="h-10 px-4 bg-primary hover:bg-primary/90 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center justify-center shrink-0 shadow-xs active:scale-95"
+                  className="h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] disabled:opacity-50 text-white rounded-xl text-xs font-medium transition-colors flex items-center justify-center shrink-0 active:scale-95 cursor-pointer"
                 >
                   {isSearching ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : 'ค้นหา'}
                 </button>
@@ -459,33 +484,58 @@ function BookingPageContent({ params }: PageProps) {
             </motion.div>
           )}
         </AnimatePresence>
-      </nav>
+      </header>
 
       {/* 2. Content Body Area */}
-      <div className="grow relative flex flex-col justify-end sm:justify-center items-center p-0 sm:p-6 w-full overflow-hidden">
+      <div className="grow relative flex flex-col justify-end sm:justify-center items-center px-0 pt-20 sm:px-6 sm:pt-24 pb-0 sm:pb-10 w-full overflow-hidden">
         {/* Centered Shop Logo & Info in the Backdrop when sheet is collapsed */}
         <div
-          className={`absolute inset-0 pb-36 pointer-events-none flex flex-col items-center justify-center transition-all duration-500 z-0 ${
-            isCollapsed ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-90 translate-y-4'
+          className={`absolute inset-0 pb-36 flex flex-col items-center justify-center transition-all duration-500 z-0 ${
+            isCollapsed
+              ? 'pointer-events-auto opacity-100 scale-100 translate-y-0'
+              : 'pointer-events-none opacity-0 scale-90 translate-y-4'
           }`}
         >
           {merchant.logo_url ? (
             <img
               src={resolveMediaUrl(merchant.logo_url) || ''}
               alt={merchant.name}
-              className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover shadow-xl border border-stone-200 dark:border-stone-700 bg-white/80 dark:bg-stone-800/80 backdrop-blur-md"
+              className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover shadow-lg border border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18]"
             />
           ) : (
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/80 dark:bg-stone-800/80 backdrop-blur-md border border-stone-200 dark:border-stone-700 shadow-xl flex items-center justify-center text-primary">
-              <Store className="w-12 h-12" />
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 shadow-lg flex items-center justify-center text-[#C2410C] dark:text-[#FB923C]">
+              <Store className="w-12 h-12" strokeWidth={1.5} />
             </div>
           )}
-          <h2 className="mt-3.5 text-lg sm:text-xl font-black text-stone-900 dark:text-white drop-shadow-xs text-center px-4 tracking-tight">
+          <h2 className="mt-3.5 text-lg sm:text-xl font-semibold font-heading text-stone-900 dark:text-stone-100 text-center px-4 tracking-tight">
             {merchant.name}
           </h2>
-          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5 text-center">
+          <p className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-0.5 text-center">
             {merchant.open_time.slice(0, 5)} - {merchant.close_time.slice(0, 5)} น.
           </p>
+          {hasBothServices && (
+            <div className="mt-4 w-full max-w-xs px-4">
+              <Tabs<ServiceMode>
+                ariaLabel={lang === 'th' ? 'เลือกประเภทบริการ' : 'Select service type'}
+                size="sm"
+                className="w-full"
+                value={activeMode}
+                onChange={switchMode}
+                items={[
+                  {
+                    id: 'grooming',
+                    label: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
+                    icon: <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />,
+                  },
+                  {
+                    id: 'boarding',
+                    label: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Pet Boarding',
+                    icon: <Home className="w-3.5 h-3.5" strokeWidth={1.75} />,
+                  },
+                ]}
+              />
+            </div>
+          )}
         </div>
 
         {/* Main Card Container (Draggable Sheet with interactive pull-down) */}
@@ -508,7 +558,7 @@ function BookingPageContent({ params }: PageProps) {
             damping: 28,
             stiffness: 280,
           }}
-          className="w-full max-w-md bg-white dark:bg-stone-900 border-t sm:border border-stone-200/90 dark:border-stone-800 rounded-t-[2.5rem] sm:rounded-3xl shadow-2xl h-[90vh] sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden will-change-transform z-10"
+          className="w-full max-w-xl bg-white dark:bg-[#1E1B18] border-t sm:border border-stone-900/10 dark:border-stone-100/10 rounded-t-3xl sm:rounded-2xl shadow-[0_16px_40px_-20px_rgba(28,25,23,0.14)] dark:shadow-none h-[calc(100vh-5rem)] sm:h-auto sm:max-h-[calc(100vh-8rem)] flex flex-col overflow-hidden will-change-transform z-10"
         >
           {/* Mobile Pull Indicator / Drag Handle */}
           <div
@@ -623,61 +673,19 @@ function BookingPageContent({ params }: PageProps) {
           </div>
         )}
 
-        {/* Dual-Service Switcher (only shown when shop enables both services) */}
-        {(() => {
-          const enabled: ServiceMode[] =
-            Array.isArray(merchant.enabled_services) && merchant.enabled_services.length > 0
-              ? merchant.enabled_services
-              : ['grooming']
-          const hasBoth = enabled.includes('grooming') && enabled.includes('boarding')
-          const activeMode: ServiceMode =
-            serviceParam === 'boarding' && enabled.includes('boarding')
-              ? 'boarding'
-              : serviceParam === 'grooming' && enabled.includes('grooming')
-                ? 'grooming'
-                : enabled[0]
-
-          const switchMode = (mode: ServiceMode) => {
-            const p = new URLSearchParams(searchParams.toString())
-            p.set('service', mode)
-            router.replace(`/${slug}/book?${p.toString()}`, { scroll: false })
-          }
-
-          return (
-            <>
-              {hasBoth && (
-                <Tabs<ServiceMode>
-                  ariaLabel={lang === 'th' ? 'เลือกประเภทบริการ' : 'Select service type'}
-                  size="sm"
-                  className="w-full"
-                  value={activeMode}
-                  onChange={switchMode}
-                  items={[
-                    {
-                      id: 'grooming',
-                      label: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
-                      icon: <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />,
-                    },
-                    {
-                      id: 'boarding',
-                      label: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Pet Boarding',
-                      icon: <Home className="w-3.5 h-3.5" strokeWidth={1.75} />,
-                    },
-                  ]}
-                />
-              )}
-
-              {activeMode === 'boarding' ? (
-                <BoardingBookingFlow
-                  slug={slug}
-                  merchant={merchant}
-                  lang={lang}
-                  defaultCustomerName={customerName}
-                  defaultCustomerPhone={customerPhone}
-                  defaultCustomerLineId={customerLineId}
-                />
-              ) : (
-                <>
+        {activeMode === 'boarding' ? (
+          <BoardingBookingFlow
+            slug={slug}
+            merchant={merchant}
+            lang={lang}
+            step={step}
+            onStepChange={setStep}
+            defaultCustomerName={customerName}
+            defaultCustomerPhone={customerPhone}
+            defaultCustomerLineId={customerLineId}
+          />
+        ) : (
+          <>
         {/* Progress Bar & Step Subtitle */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-semibold">
@@ -1176,10 +1184,6 @@ function BookingPageContent({ params }: PageProps) {
         </main>
                 </>
               )}
-            </>
-          )
-        })()}
-
         {/* Powered by PawSoon & Legal Links Footer */}
         <div className="flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-stone-400 dark:text-stone-500 pt-1">
           <span>Powered by <span className='font-bold'>PawSoon</span></span>
@@ -1205,7 +1209,7 @@ export default function BookingPage({ params }: PageProps) {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
-          <QFlowLogo variant="monogram" size="lg" />
+          <PawSoonLogo variant="monogram" size="lg" />
         </div>
       }
     >
