@@ -6,7 +6,7 @@
 
 ---
 
-**Project:** PawStay
+**Project:** PawSoon
 **Generated:** 2026-12-17 22:41:22
 **Category:** Pet Tech App
 **Token files:** `tokens.json` (W3C Design Tokens Community Group JSON).
