@@ -294,7 +294,7 @@ function BookingPageContent({ params }: PageProps) {
 
   if (loadingShop) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
+      <div className="min-h-screen ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3 text-stone-500 dark:text-stone-400">
           <div className="w-8 h-8 border-2 border-[#C2410C] dark:border-[#FB923C] border-t-transparent rounded-full animate-spin" />
           <p className="text-sm">{t('loading')}</p>
@@ -305,7 +305,7 @@ function BookingPageContent({ params }: PageProps) {
 
   if (!merchant) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4 text-center">
+      <div className="min-h-screen ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4 text-center">
         <div className="max-w-md bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl p-8 shadow-xs">
           <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
           <h1 className="text-xl font-bold font-heading text-stone-900 dark:text-stone-100 mb-1">ไม่พบร้านค้านี้</h1>
@@ -338,7 +338,7 @@ function BookingPageContent({ params }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
+    <div className="min-h-screen ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
           isScrolled || isSearchOpen

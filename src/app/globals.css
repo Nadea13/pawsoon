@@ -152,6 +152,28 @@
   }
 }
 
+.ps-pet-bg {
+  position: relative;
+  isolation: isolate;
+}
+
+.ps-pet-bg::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url('/images/pet-faces-pattern.svg');
+  background-repeat: repeat;
+  background-size: 216px 216px;
+  opacity: 0.14;
+}
+
+.dark .ps-pet-bg::before {
+  filter: invert(1);
+  opacity: 0.075;
+}
+
 .dark {
   --background: #161412;
   --surface: #1E1916;

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="216" viewBox="0 0 216 216">
+  <defs>
+    <!-- Cutout masks so eyes & noses stay transparent on light and dark backgrounds -->
+    <mask id="m-cat">
+      <rect x="-20" y="-20" width="40" height="40" fill="#fff"/>
+      <circle cx="-4.2" cy="1.2" r="1.45" fill="#000"/>
+      <circle cx="4.2" cy="1.2" r="1.45" fill="#000"/>
+      <path d="M-1.9 4.1 L1.9 4.1 L0 6.1 Z" fill="#000"/>
+    </mask>
+    <mask id="m-dog">
+      <rect x="-22" y="-20" width="44" height="40" fill="#fff"/>
+      <circle cx="-4.2" cy="-0.6" r="1.45" fill="#000"/>
+      <circle cx="4.2" cy="-0.6" r="1.45" fill="#000"/>
+      <ellipse cx="0" cy="3.6" rx="2.3" ry="1.65" fill="#000"/>
+    </mask>
+    <mask id="m-bear">
+      <rect x="-20" y="-20" width="40" height="40" fill="#fff"/>
+      <circle cx="-4.0" cy="-0.5" r="1.35" fill="#000"/>
+      <circle cx="4.0" cy="-0.5" r="1.35" fill="#000"/>
+      <ellipse cx="0" cy="3.2" rx="2.1" ry="1.5" fill="#000"/>
+    </mask>
+    <mask id="m-bunny">
+      <rect x="-20" y="-24" width="40" height="44" fill="#fff"/>
+      <circle cx="-3.6" cy="2.0" r="1.35" fill="#000"/>
+      <circle cx="3.6" cy="2.0" r="1.35" fill="#000"/>
+      <path d="M-1.5 4.8 L1.5 4.8 L0 6.4 Z" fill="#000"/>
+    </mask>
+
+    <!-- 4 minimalist pet face silhouettes -->
+    <g id="cat" mask="url(#m-cat)" fill="#44403C">
+      <path d="M-10.5 -2 L-11.2 -12.5 Q-11 -13.6 -9.8 -13 L-3.6 -8.8 Q0 -9.6 3.6 -8.8 L9.8 -13 Q11 -13.6 11.2 -12.5 L10.5 -2 C11 5.5 6.8 10.6 0 10.6 C-6.8 10.6 -11 5.5 -10.5 -2 Z"/>
+    </g>
+    <g id="dog" mask="url(#m-dog)" fill="#44403C">
+      <ellipse cx="-10.5" cy="1.8" rx="4.2" ry="7.4" transform="rotate(14 -10.5 1.8)"/>
+      <ellipse cx="10.5" cy="1.8" rx="4.2" ry="7.4" transform="rotate(-14 10.5 1.8)"/>
+      <ellipse cx="0" cy="1.0" rx="9.6" ry="8.8"/>
+    </g>
+    <g id="bear" mask="url(#m-bear)" fill="#44403C">
+      <circle cx="-8.2" cy="-7.6" r="4.2"/>
+      <circle cx="8.2" cy="-7.6" r="4.2"/>
+      <ellipse cx="0" cy="0.6" rx="10.2" ry="8.6"/>
+    </g>
+    <g id="bunny" mask="url(#m-bunny)" fill="#44403C">
+      <ellipse cx="-4.6" cy="-10.5" rx="3.1" ry="8.5" transform="rotate(-8 -4.6 -10.5)"/>
+      <ellipse cx="4.6" cy="-10.5" rx="3.1" ry="8.5" transform="rotate(8 4.6 -10.5)"/>
+      <ellipse cx="0" cy="2.6" rx="9.2" ry="7.8"/>
+    </g>
+  </defs>
+
+  <!-- Scattered organic pet faces (3 shades, varied scales & gentle tilts) -->
+  <use href="#cat"   transform="translate(28,28) rotate(-14) scale(0.95)" opacity="0.65"/>
+  <use href="#dog"   transform="translate(82,24) rotate(12) scale(1.00)" opacity="0.35"/>
+  <use href="#bunny" transform="translate(140,30) rotate(-10) scale(0.88)" opacity="1"/>
+  <use href="#bear"  transform="translate(192,26) rotate(16) scale(0.80)" opacity="0.55"/>
+
+  <use href="#dog"   transform="translate(54,80) rotate(-18) scale(0.80)" opacity="1"/>
+  <use href="#cat"   transform="translate(114,78) rotate(10) scale(1.12)" opacity="0.35"/>
+  <use href="#bear"  transform="translate(172,84) rotate(-12) scale(0.92)" opacity="0.65"/>
+
+  <use href="#bunny" transform="translate(24,130) rotate(14) scale(0.84)" opacity="0.38"/>
+  <use href="#bear"  transform="translate(82,132) rotate(-8) scale(1.00)" opacity="0.62"/>
+  <use href="#cat"   transform="translate(146,134) rotate(18) scale(0.78)" opacity="1"/>
+  <use href="#dog"   transform="translate(198,128) rotate(-15) scale(0.86)" opacity="0.36"/>
+
+  <use href="#cat"   transform="translate(44,184) rotate(12) scale(1.08)" opacity="0.38"/>
+  <use href="#bunny" transform="translate(106,184) rotate(-16) scale(0.86)" opacity="0.95"/>
+  <use href="#dog"   transform="translate(162,186) rotate(9) scale(1.02)" opacity="0.62"/>
+  <use href="#bear"  transform="translate(202,190) rotate(-10) scale(0.68)" opacity="0.45"/>
+
+  <!-- Tiny accent dots balancing the rhythm like the reference -->
+  <g fill="#44403C">
+    <circle cx="56" cy="48" r="2.0" opacity="0.45"/>
+    <circle cx="114" cy="40" r="1.9" opacity="0.8"/>
+    <circle cx="170" cy="52" r="2.2" opacity="0.38"/>
+    <circle cx="18" cy="80" r="1.9" opacity="0.72"/>
+    <circle cx="86" cy="100" r="2.1" opacity="0.36"/>
+    <circle cx="148" cy="104" r="1.9" opacity="0.68"/>
+    <circle cx="204" cy="96" r="2.0" opacity="0.85"/>
+    <circle cx="48" cy="156" r="2.2" opacity="0.78"/>
+    <circle cx="118" cy="156" r="1.9" opacity="0.4"/>
+    <circle cx="180" cy="158" r="2.0" opacity="0.7"/>
+    <circle cx="76" cy="204" r="2.0" opacity="0.48"/>
+    <circle cx="136" cy="206" r="2.1" opacity="0.36"/>
+  </g>
+</svg>
