@@ -29,7 +29,7 @@ import { createMerchantAction } from '@/app/actions/merchant'
 import { uploadMerchantLogoAction } from '@/app/actions/dashboard'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { PawSoonLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
 import { TimePicker24h } from '@/components/TimePicker24h'
 
@@ -233,7 +233,7 @@ function CreateShopContent() {
   useEffect(() => {
     async function checkLiff() {
       try {
-        const cached = localStorage.getItem('qflow_admin_line_profile')
+        const cached = localStorage.getItem('pawsoon_admin_line_profile')
         if (cached) {
           const parsed = JSON.parse(cached)
           if (parsed && parsed.userId) {
@@ -256,7 +256,7 @@ function CreateShopContent() {
         setLineAdminProfile((prev) =>
           prev?.displayName !== 'LINE User' && prev?.userId === lineUidParam ? prev : urlProfile
         )
-        localStorage.setItem('qflow_admin_line_profile', JSON.stringify(urlProfile))
+        localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(urlProfile))
         if (lineNameParam) {
           setFormData((prev) => ({
             ...prev,
@@ -276,7 +276,7 @@ function CreateShopContent() {
             userId: res.profile.userId,
           }
           setLineAdminProfile(profileData)
-          localStorage.setItem('qflow_admin_line_profile', JSON.stringify(profileData))
+          localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(profileData))
 
           setFormData((prev) => ({
             ...prev,

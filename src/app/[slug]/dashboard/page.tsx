@@ -64,7 +64,7 @@ import { SegmentedTimeSlotPicker } from '@/components/SegmentedTimeSlotPicker'
 import { useLanguage } from '@/context/LanguageContext'
 import { useTheme } from '@/context/ThemeContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { ConfirmModal } from '@/components/ConfirmModal'
@@ -177,7 +177,7 @@ export default function DashboardPage({ params }: PageProps) {
   function handleSelectBranch(branchId: string) {
     setSelectedBranchFilter(branchId)
     try {
-      localStorage.setItem(`qflow_selected_branch_${slug}`, branchId)
+      localStorage.setItem(`pawsoon_selected_branch_${slug}`, branchId)
     } catch { }
   }
 
@@ -290,7 +290,7 @@ export default function DashboardPage({ params }: PageProps) {
     async function initAuthAndData() {
       // 0. Load cached LINE profile if available
       try {
-        const cachedProfile = localStorage.getItem('qflow_admin_line_profile')
+        const cachedProfile = localStorage.getItem('pawsoon_admin_line_profile')
         if (cachedProfile) {
           setLineProfile(JSON.parse(cachedProfile))
         }
@@ -315,7 +315,7 @@ export default function DashboardPage({ params }: PageProps) {
             userId: liffRes.profile.userId,
           }
           setLineProfile(profileData)
-          localStorage.setItem('qflow_admin_line_profile', JSON.stringify(profileData))
+          localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(profileData))
 
           const liffAuth = await verifyMerchantLiffAction(slug, liffRes.profile.userId, liffRes.idToken)
           if (liffAuth.success) {
@@ -360,18 +360,18 @@ export default function DashboardPage({ params }: PageProps) {
 
     if (showSpinner && branchData.length > 0) {
       try {
-        const savedBranchId = localStorage.getItem(`qflow_selected_branch_${slug}`)
+        const savedBranchId = localStorage.getItem(`pawsoon_selected_branch_${slug}`)
         if (savedBranchId) {
           const exists = savedBranchId === 'all' || branchData.some((b) => b.id === savedBranchId)
           if (exists) {
             setSelectedBranchFilter(savedBranchId)
           } else {
             setSelectedBranchFilter(branchData[0].id)
-            localStorage.setItem(`qflow_selected_branch_${slug}`, branchData[0].id)
+            localStorage.setItem(`pawsoon_selected_branch_${slug}`, branchData[0].id)
           }
         } else {
           setSelectedBranchFilter(branchData[0].id)
-          localStorage.setItem(`qflow_selected_branch_${slug}`, branchData[0].id)
+          localStorage.setItem(`pawsoon_selected_branch_${slug}`, branchData[0].id)
         }
       } catch { }
     }
@@ -696,7 +696,7 @@ export default function DashboardPage({ params }: PageProps) {
       <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col justify-between p-4 sm:p-6 transition-colors">
         <div className="flex justify-between items-center max-w-md w-full mx-auto">
           <Link href="/" className="inline-flex items-center">
-            <QFlowLogo size="md" />
+            <PawSoonLogo size="md" />
           </Link>
           <NavbarControls />
         </div>
@@ -933,7 +933,7 @@ export default function DashboardPage({ params }: PageProps) {
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-40 bg-[#F5F0E8] dark:bg-[#1A1714] border-r border-stone-900/8 dark:border-stone-100/8">
         <div className="h-16 px-5 flex items-center border-b border-stone-900/8 dark:border-stone-100/8">
           <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="inline-flex items-center rounded-lg">
-            <QFlowLogo size="md" />
+            <PawSoonLogo size="md" />
           </Link>
         </div>
 
@@ -1120,7 +1120,7 @@ export default function DashboardPage({ params }: PageProps) {
         >
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="shrink-0 rounded-lg transition-transform duration-300">
-              <QFlowLogo size={isScrolled ? 'md' : 'lg'} />
+              <PawSoonLogo size={isScrolled ? 'md' : 'lg'} />
             </Link>
             <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 shrink-0" aria-hidden="true" />
             <span className="text-sm font-semibold text-stone-800 dark:text-stone-200 truncate font-heading">

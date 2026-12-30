@@ -31,7 +31,7 @@ import { useRealtimeEvents } from '@/hooks/useRealtimeEvents'
 import { createBookingAction, searchCustomerBookingsAction } from '@/app/actions/booking'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { PawSoonLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { BookingCalendar } from '@/components/BookingCalendar'
 import { SegmentedTimeSlotPicker } from '@/components/SegmentedTimeSlotPicker'
 import { TurnstileWidget } from '@/components/TurnstileWidget'
@@ -163,7 +163,7 @@ function BookingPageContent({ params }: PageProps) {
 
     // 1.1 Load cached customer info from localStorage
     try {
-      const savedInfo = localStorage.getItem('qflow_customer_info')
+      const savedInfo = localStorage.getItem('pawsoon_customer_info')
       if (savedInfo) {
         const parsed = JSON.parse(savedInfo as string)
         if (parsed.name) setCustomerName(parsed.name)
@@ -259,7 +259,7 @@ function BookingPageContent({ params }: PageProps) {
     // Save customer contact info in localStorage for future bookings
     try {
       localStorage.setItem(
-        'qflow_customer_info',
+        'pawsoon_customer_info',
         JSON.stringify({
           name: customerName,
           phone: customerPhone,

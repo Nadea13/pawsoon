@@ -127,7 +127,7 @@ export function BoardingBookingFlow({
     setSubmitting(true)
     try {
       localStorage.setItem(
-        'qflow_customer_info',
+        'pawsoon_customer_info',
         JSON.stringify({ name: customerName.trim(), phone: customerPhone.trim() })
       )
     } catch {}

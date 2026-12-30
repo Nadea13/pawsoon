@@ -24,7 +24,7 @@ import {
   X
 } from 'lucide-react'
 import { format, addDays, subDays } from 'date-fns'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { FormattedDateInput } from '@/components/FormattedDateInput'
 import { toast } from 'sonner'
@@ -195,7 +195,7 @@ export default function DemoDashboardPage() {
           {/* Logo & Shop Name */}
           <div className="flex items-center gap-2.5 min-w-0">
             <Link href="/" className="inline-flex items-center group shrink-0">
-              <QFlowLogo size="sm" className="transition-transform group-hover:scale-105" />
+              <PawSoonLogo size="sm" className="transition-transform group-hover:scale-105" />
             </Link>
             <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
             <div className="min-w-0">

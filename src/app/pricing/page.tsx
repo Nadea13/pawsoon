@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, HelpCircle } from 'lucide-react'
 import { NavbarControls } from '@/components/NavbarControls'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { PricingSection } from '@/components/PricingSection'
 import { useLanguage } from '@/context/LanguageContext'
 
@@ -37,7 +37,7 @@ export default function PricingPage() {
         <div className="ps-container h-full flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link href="/" className="shrink-0">
-              <QFlowLogo size="md" />
+              <PawSoonLogo size="md" />
             </Link>
             <Link
               href="/"

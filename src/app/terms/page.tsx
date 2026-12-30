@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { ShieldCheck, ArrowLeft, Scale } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { PawSoonLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 
 export default function TermsPage() {
   const { lang } = useLanguage()

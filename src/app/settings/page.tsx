@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { findMerchantByLineUserIdAction } from '@/app/actions/portal'
 import { AlertCircle, Sparkles } from 'lucide-react'
 
@@ -27,7 +27,7 @@ export default function SmartSettingsRedirect() {
           const liffRes = await initLiff()
           if (liffRes?.success && liffRes.profile?.userId) {
             lineUid = liffRes.profile.userId
-            localStorage.setItem('qflow_admin_line_profile', JSON.stringify(liffRes.profile))
+            localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(liffRes.profile))
           }
         } catch {
           // Fallback if not inside LIFF
@@ -36,7 +36,7 @@ export default function SmartSettingsRedirect() {
         // 2. Fallback to localStorage saved profile
         if (!lineUid) {
           try {
-            const saved = localStorage.getItem('qflow_admin_line_profile')
+            const saved = localStorage.getItem('pawsoon_admin_line_profile')
             if (saved) {
               const parsed = JSON.parse(saved)
               lineUid = parsed.userId || null
@@ -72,7 +72,7 @@ export default function SmartSettingsRedirect() {
     <div className="min-h-screen bg-primary/10 flex flex-col items-center justify-center p-4 font-sans">
       <div className="max-w-md w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 shadow-sm text-center space-y-5">
         <div className="flex justify-center">
-          <QFlowLogo size="lg" />
+          <PawSoonLogo size="lg" />
         </div>
 
         {loading ? (

@@ -34,7 +34,7 @@ import {
   Lock,
   Users
 } from 'lucide-react'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { Tabs } from '@/components/Tabs'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
@@ -278,7 +278,7 @@ export default function SettingsPage({ params }: PageProps) {
   useEffect(() => {
     async function initAuthAndData() {
       try {
-        const cachedProfile = localStorage.getItem('qflow_admin_line_profile')
+        const cachedProfile = localStorage.getItem('pawsoon_admin_line_profile')
         if (cachedProfile) {
           setLineProfile(JSON.parse(cachedProfile))
         }
@@ -301,7 +301,7 @@ export default function SettingsPage({ params }: PageProps) {
             userId: liffRes.profile.userId,
           }
           setLineProfile(profileData)
-          localStorage.setItem('qflow_admin_line_profile', JSON.stringify(profileData))
+          localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(profileData))
 
           const liffAuth = await verifyMerchantLiffAction(slug, liffRes.profile.userId, liffRes.idToken)
           if (liffAuth.success) {
@@ -370,7 +370,7 @@ export default function SettingsPage({ params }: PageProps) {
     }
     if (!lineUid) {
       try {
-        const saved = localStorage.getItem('qflow_admin_line_profile')
+        const saved = localStorage.getItem('pawsoon_admin_line_profile')
         if (saved) {
           const parsed = JSON.parse(saved)
           lineUid = parsed.userId || null
@@ -451,7 +451,7 @@ export default function SettingsPage({ params }: PageProps) {
   // Handle Logout
   async function handleLogout() {
     await logoutMerchantAction(slug)
-    localStorage.removeItem('qflow_admin_line_profile')
+    localStorage.removeItem('pawsoon_admin_line_profile')
     setIsAuthenticated(false)
   }
 
@@ -710,7 +710,7 @@ export default function SettingsPage({ params }: PageProps) {
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-40 bg-[#F5F0E8] dark:bg-[#1A1714] border-r border-stone-900/8 dark:border-stone-100/8">
         <div className="h-16 px-5 flex items-center border-b border-stone-900/8 dark:border-stone-100/8">
           <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="inline-flex items-center rounded-lg">
-            <QFlowLogo size="md" />
+            <PawSoonLogo size="md" />
           </Link>
         </div>
 
@@ -827,7 +827,7 @@ export default function SettingsPage({ params }: PageProps) {
         >
           <div className="flex items-center gap-3 min-w-0">
             <Link href="/" aria-label="กลับสู่หน้าแรก PawSoon" className="shrink-0 rounded-lg">
-              <QFlowLogo size={isScrolled ? 'md' : 'lg'} />
+              <PawSoonLogo size={isScrolled ? 'md' : 'lg'} />
             </Link>
             <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 shrink-0" aria-hidden="true" />
             <span className="text-sm font-semibold text-stone-800 dark:text-stone-200 truncate font-heading">

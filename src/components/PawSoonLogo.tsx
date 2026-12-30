@@ -1,4 +1,4 @@
-﻿import React from 'react'
+import React from 'react'
 
 export interface PawSoonLogoProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: 'wordmark' | 'monogram'
@@ -30,7 +30,7 @@ export function PawSoonLogo({
     return (
       <span
         aria-label="PawSoon"
-        className={`inline-flex items-baseline justify-center bg-[#C2410C] text-[#FAF7F2] leading-none select-none shrink-0 shadow-sm pt-[0.18em] ${MONOGRAM_SIZE_CLASSES[size]} ${className}`.trim()}
+        className={`inline-flex items-baseline justify-center bg-[#C2410C] text-[#FAF7F2] leading-none select-none shrink-0 shadow-sm pt-[0.18em] transition-[width,height,font-size,border-radius] duration-300 ease-out motion-reduce:transition-none ${MONOGRAM_SIZE_CLASSES[size]} ${className}`.trim()}
         {...props}
       >
         <span className="font-logo font-bold tracking-[-0.04em]">P</span>
@@ -44,7 +44,7 @@ export function PawSoonLogo({
   return (
     <span
       aria-label="PawSoon"
-      className={`inline-flex items-baseline leading-none select-none shrink-0 ${WORDMARK_SIZE_CLASSES[size]} ${className}`.trim()}
+      className={`inline-flex items-baseline leading-none select-none shrink-0 transition-[font-size] duration-300 ease-out motion-reduce:transition-none ${WORDMARK_SIZE_CLASSES[size]} ${className}`.trim()}
       {...props}
     >
       <span className="font-logo font-semibold tracking-[-0.02em] text-stone-900 dark:text-stone-100">
@@ -56,5 +56,3 @@ export function PawSoonLogo({
     </span>
   )
 }
-
-export const QFlowLogo = PawSoonLogo

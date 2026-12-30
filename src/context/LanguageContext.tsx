@@ -478,7 +478,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Language>('th')
 
   useEffect(() => {
-    const saved = localStorage.getItem('qflow_lang') as Language | null
+    const saved = localStorage.getItem('pawsoon_lang') as Language | null
     if (saved === 'th' || saved === 'en') {
       setLangState(saved)
     }
@@ -486,7 +486,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   function setLang(l: Language) {
     setLangState(l)
-    localStorage.setItem('qflow_lang', l)
+    localStorage.setItem('pawsoon_lang', l)
   }
 
   function toggleLang() {

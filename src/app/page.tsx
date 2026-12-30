@@ -24,7 +24,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { PawSoonLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { PricingSection } from '@/components/PricingSection'
 import { Tabs } from '@/components/Tabs'
 import { toast } from 'sonner'
@@ -77,7 +77,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     try {
-      const cached = localStorage.getItem('qflow_admin_line_profile')
+      const cached = localStorage.getItem('pawsoon_admin_line_profile')
       if (cached) {
         const parsed = JSON.parse(cached)
         if (parsed?.userId) setUserProfile(parsed)
@@ -95,7 +95,7 @@ export default function LandingPage() {
             userId: res.profile.userId,
           }
           setUserProfile(prof)
-          localStorage.setItem('qflow_admin_line_profile', JSON.stringify(prof))
+          localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(prof))
         }
       } catch { }
     }
@@ -116,7 +116,7 @@ export default function LandingPage() {
   }
 
   function handleLogout() {
-    localStorage.removeItem('qflow_admin_line_profile')
+    localStorage.removeItem('pawsoon_admin_line_profile')
     setUserProfile(null)
     setUserMenuOpen(false)
     toast.success(lang === 'th' ? 'ออกจากระบบเรียบร้อย' : 'Logged out')

@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { listShopsByLineUserIdAction } from '@/app/actions/portal'
 import { syncProSessionAction } from '@/app/actions/billing'
 import { resolveMediaUrl } from '@/lib/api-client'
@@ -46,14 +46,14 @@ function ShopsPortalContent() {
         if (liffRes?.success && liffRes.profile?.userId) {
           lineUid = liffRes.profile.userId
           setLineProfile(liffRes.profile)
-          localStorage.setItem('qflow_admin_line_profile', JSON.stringify(liffRes.profile))
+          localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(liffRes.profile))
         }
       } catch { }
 
       // 2. Fallback to localStorage saved profile
       if (!lineUid) {
         try {
-          const saved = localStorage.getItem('qflow_admin_line_profile')
+          const saved = localStorage.getItem('pawsoon_admin_line_profile')
           if (saved) {
             const parsed = JSON.parse(saved)
             lineUid = parsed.userId || null
@@ -119,7 +119,7 @@ function ShopsPortalContent() {
       <header className="border-b border-stone-200/80 dark:border-stone-850/80 bg-white/80 dark:bg-stone-950/80 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href="/" className="inline-flex items-center group">
-            <QFlowLogo size="md" className="transition-transform group-hover:scale-105" />
+            <PawSoonLogo size="md" className="transition-transform group-hover:scale-105" />
           </Link>
 
           <div className="flex items-center gap-3">
@@ -249,7 +249,7 @@ function ShopsPortalContent() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 sm:gap-8">
             <div className="md:col-span-5 space-y-4">
               <Link href="/" className="inline-flex items-center group">
-                <QFlowLogo size="md" className="transition-transform group-hover:scale-105" />
+                <PawSoonLogo size="md" className="transition-transform group-hover:scale-105" />
               </Link>
               <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 leading-relaxed max-w-sm">
                 {lang === 'th'
@@ -369,7 +369,7 @@ export default function ShopsPortalPage() {
   return (
     <Suspense fallback={
       <div className="min-h-screen bg-stone-50 dark:bg-stone-950 flex items-center justify-center">
-        <QFlowLogo variant="monogram" size="lg" className="animate-pulse" />
+        <PawSoonLogo variant="monogram" size="lg" className="animate-pulse" />
       </div>
     }>
       <ShopsPortalContent />

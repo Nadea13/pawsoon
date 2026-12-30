@@ -16,7 +16,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('light')
 
   useEffect(() => {
-    const saved = localStorage.getItem('qflow_theme') as Theme | null
+    const saved = localStorage.getItem('pawsoon_theme') as Theme | null
     if (saved === 'dark') {
       setThemeState('dark')
       document.documentElement.classList.add('dark')
@@ -29,7 +29,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   function setTheme(t: Theme) {
     setThemeState(t)
-    localStorage.setItem('qflow_theme', t)
+    localStorage.setItem('pawsoon_theme', t)
     if (t === 'dark') {
       document.documentElement.classList.add('dark')
     } else {

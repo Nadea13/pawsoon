@@ -23,7 +23,7 @@ import { generatePromptPayQR } from '@/lib/promptpay'
 import { verifyAndConfirmBookingAction, expireBookingAction } from '@/app/actions/booking'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
-import { QFlowLogo } from '@/components/QFlowLogo'
+import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { formatBangkokDate, formatBangkokTime, formatBangkokDateTime } from '@/lib/date-utils'
 import type { Booking, Merchant, Service } from '@/types/database'
 
@@ -290,7 +290,7 @@ export default function BookingCheckingPage({ params }: PageProps) {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link href="/" className="shrink-0 transition-transform active:scale-95">
-              <QFlowLogo size="sm" />
+              <PawSoonLogo size="sm" />
             </Link>
             <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex items-center gap-1.5">

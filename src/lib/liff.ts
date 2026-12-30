@@ -16,7 +16,7 @@ export interface InitLiffResult {
 }
 
 const DEV_MOCK_STORAGE_KEY = 'pawsoon_dev_line_profile'
-const ADMIN_LINE_CACHE_KEY = 'qflow_admin_line_profile'
+const ADMIN_LINE_CACHE_KEY = 'pawsoon_admin_line_profile'
 
 export const DEV_MOCK_PROFILES: LiffProfile[] = [
   { userId: 'Udev_owner_1', displayName: 'Owner 1 (Dev)' },
