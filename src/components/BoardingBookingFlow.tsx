@@ -6,7 +6,7 @@ import { differenceInCalendarDays, format, parseISO, startOfToday } from 'date-f
 import { Home, AlertCircle, Check, ArrowRight, Plus, Trash2, Calendar } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
-import { FormattedDateInput } from '@/components/FormattedDateInput'
+import { DateRangeInput } from '@/components/FormattedDateInput'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { TurnstileWidget } from '@/components/TurnstileWidget'
 import { createBookingAction, getBoardingAvailabilityAction } from '@/app/actions/booking'
@@ -220,28 +220,19 @@ export function BoardingBookingFlow({
                 : 'Pick the same day for Daycare or multiple nights for overnight stay'}
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                  {lang === 'th' ? 'วันเช็คอิน' : 'Check-in Date'}
-                </label>
-                <FormattedDateInput
-                  value={checkInDate}
-                  onChange={(val) => {
-                    setCheckInDate(val)
-                    if (checkOutDate < val) setCheckOutDate(val)
-                  }}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                  {lang === 'th' ? 'วันเช็คเอาท์' : 'Check-out Date'}
-                </label>
-                <FormattedDateInput
-                  value={checkOutDate}
-                  onChange={(val) => setCheckOutDate(val < checkInDate ? checkInDate : val)}
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
+                {lang === 'th' ? 'วันเช็คอิน – วันเช็คเอาท์' : 'Check-in – Check-out'}
+              </label>
+              <DateRangeInput
+                startValue={checkInDate}
+                endValue={checkOutDate}
+                min={todayStr}
+                onChange={(start, end) => {
+                  setCheckInDate(start)
+                  setCheckOutDate(end)
+                }}
+              />
             </div>
 
             <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 px-3.5 py-2.5 flex items-center justify-between text-xs">

@@ -254,3 +254,263 @@ export function FormattedDateInput({
     </div>
   )
 }
+
+interface DateRangeInputProps {
+  startValue: string // 'YYYY-MM-DD'
+  endValue: string // 'YYYY-MM-DD'
+  onChange: (start: string, end: string) => void
+  min?: string
+  className?: string
+  align?: 'left' | 'right'
+}
+
+export function DateRangeInput({
+  startValue,
+  endValue,
+  onChange,
+  min,
+  className = '',
+  align = 'left',
+}: DateRangeInputProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [draftStart, setDraftStart] = useState<string | null>(null)
+  const [hoverStr, setHoverStr] = useState<string | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  const parseSafe = (val: string): Date => {
+    try {
+      const parsed = parseISO(val)
+      return isNaN(parsed.getTime()) ? new Date() : parsed
+    } catch {
+      return new Date()
+    }
+  }
+
+  const startDateObj = useMemo(() => (startValue ? parseSafe(startValue) : new Date()), [startValue])
+  const endDateObj = useMemo(() => (endValue ? parseSafe(endValue) : startDateObj), [endValue, startDateObj])
+  const [viewMonth, setViewMonth] = useState<Date>(startDateObj)
+
+  useEffect(() => {
+    if (isOpen && startValue) {
+      setViewMonth(parseSafe(startValue))
+      setDraftStart(null)
+      setHoverStr(null)
+    }
+  }, [isOpen, startValue])
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsOpen(false)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
+
+  const calendarDays = useMemo(() => {
+    const monthStart = startOfMonth(viewMonth)
+    const monthEnd = endOfMonth(monthStart)
+    return eachDayOfInterval({
+      start: startOfWeek(monthStart, { weekStartsOn: 0 }),
+      end: endOfWeek(monthEnd, { weekStartsOn: 0 }),
+    })
+  }, [viewMonth])
+
+  // Active preview range (uses pending draftStart + hoverStr while picking the second date)
+  const [rangeStart, rangeEnd] = useMemo(() => {
+    if (draftStart) {
+      const other = hoverStr || draftStart
+      return other < draftStart ? [other, draftStart] : [draftStart, other]
+    }
+    const s = startValue || format(new Date(), 'yyyy-MM-dd')
+    const e = endValue && endValue >= s ? endValue : s
+    return [s, e]
+  }, [draftStart, hoverStr, startValue, endValue])
+
+  function handleDayClick(dayStr: string) {
+    if (min && dayStr < min) return
+    if (!draftStart) {
+      setDraftStart(dayStr)
+      setHoverStr(dayStr)
+      return
+    }
+    const [nextStart, nextEnd] = dayStr < draftStart ? [dayStr, draftStart] : [draftStart, dayStr]
+    setDraftStart(null)
+    setHoverStr(null)
+    onChange(nextStart, nextEnd)
+    setIsOpen(false)
+  }
+
+  function handleJumpToday() {
+    const todayStr = format(new Date(), 'yyyy-MM-dd')
+    if (min && todayStr < min) return
+    setDraftStart(null)
+    setHoverStr(null)
+    onChange(todayStr, todayStr)
+    setViewMonth(new Date())
+    setIsOpen(false)
+  }
+
+  const displayFormatted =
+    startValue && endValue
+      ? `${format(startDateObj, 'dd/MM/yyyy')} – ${format(endDateObj, 'dd/MM/yyyy')}`
+      : 'dd/mm/yyyy – dd/mm/yyyy'
+  const weekDays = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
+  const monthTitle = format(viewMonth, 'MMMM yyyy', { locale: th })
+
+  return (
+    <div className={`relative ${className}`} ref={containerRef}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className={`w-full h-11 flex items-center justify-between gap-2 px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 transition-colors cursor-pointer group ${
+          isOpen
+            ? 'border-[#C2410C] dark:border-[#FB923C] ring-2 ring-[#C2410C]/15 bg-white dark:bg-[#1E1B18]'
+            : 'border-stone-900/12 dark:border-stone-100/12'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CalendarIcon
+            className="w-4 h-4 text-stone-400 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors shrink-0"
+            strokeWidth={1.5}
+          />
+          <span className="truncate">{displayFormatted}</span>
+        </div>
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 2 }}
+            transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+            className={`absolute ${
+              align === 'right' ? 'right-0' : 'left-0'
+            } top-full mt-1.5 w-[min(calc(100vw-2rem),19rem)] bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl shadow-xl z-50 p-4 select-none overflow-hidden`}
+          >
+            <div className="flex items-center justify-between pb-3 mb-2 border-b border-stone-900/8 dark:border-stone-100/8">
+              <div className="flex items-center gap-1.5">
+                <CalendarIcon className="w-4 h-4 text-[#C2410C] dark:text-[#FB923C]" strokeWidth={1.5} />
+                <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">{monthTitle}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMonth((p) => subMonths(p, 1))}
+                  className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-[#FAF7F2] dark:hover:bg-[#161412] transition-colors cursor-pointer"
+                  title="เดือนก่อนหน้า"
+                >
+                  <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMonth((p) => addMonths(p, 1))}
+                  className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-[#FAF7F2] dark:hover:bg-[#161412] transition-colors cursor-pointer"
+                  title="เดือนถัดไป"
+                >
+                  <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+            </div>
+
+            {draftStart && (
+              <div className="mb-2 px-2.5 py-1.5 rounded-lg bg-[#FFF7ED] dark:bg-[#C2410C]/15 text-[11px] font-medium text-[#C2410C] dark:text-[#FB923C]">
+                เลือกวันสิ้นสุด (กดวันเดิมซ้ำได้สำหรับรายวัน)
+              </div>
+            )}
+
+            <div className="grid grid-cols-7 text-center mb-1">
+              {weekDays.map((wd, i) => (
+                <div
+                  key={wd}
+                  className={`text-[11px] font-medium py-1 ${
+                    i === 0 ? 'text-rose-500' : 'text-stone-400 dark:text-stone-500'
+                  }`}
+                >
+                  {wd}
+                </div>
+              ))}
+            </div>
+
+            <div
+              className="grid grid-cols-7 gap-y-1"
+              onMouseLeave={() => {
+                if (draftStart) setHoverStr(draftStart)
+              }}
+            >
+              {calendarDays.map((day, idx) => {
+                const dayStr = format(day, 'yyyy-MM-dd')
+                const isDisabled = Boolean(min && dayStr < min)
+                const isStart = dayStr === rangeStart
+                const isEnd = dayStr === rangeEnd
+                const isInRange = dayStr > rangeStart && dayStr < rangeEnd
+                const isSingle = isStart && isEnd
+                const isCurrentMonth = isSameMonth(day, viewMonth)
+                const isTodayDate = isToday(day)
+
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={isDisabled}
+                    onClick={() => handleDayClick(dayStr)}
+                    onMouseEnter={() => {
+                      if (draftStart && !isDisabled) setHoverStr(dayStr)
+                    }}
+                    className={`h-8 w-full text-xs font-mono font-medium tabular-nums transition-colors flex items-center justify-center relative ${
+                      isDisabled
+                        ? 'text-stone-300 dark:text-stone-700 cursor-not-allowed opacity-50'
+                        : 'cursor-pointer'
+                    } ${
+                      isStart || isEnd
+                        ? `bg-[#C2410C] dark:bg-[#EA580C] text-white font-semibold ${
+                            isSingle ? 'rounded-xl' : isStart ? 'rounded-l-xl' : 'rounded-r-xl'
+                          }`
+                        : isInRange
+                        ? 'bg-[#C2410C]/12 dark:bg-[#FB923C]/18 text-[#9A3412] dark:text-[#FDBA74] rounded-none'
+                        : isCurrentMonth
+                        ? 'text-stone-800 dark:text-stone-200 hover:bg-[#FAF7F2] dark:hover:bg-[#161412] rounded-xl'
+                        : 'text-stone-300 dark:text-stone-600 opacity-50 hover:opacity-80 rounded-xl'
+                    }`}
+                  >
+                    <span>{format(day, 'd')}</span>
+                    {isTodayDate && !isStart && !isEnd && (
+                      <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#C2410C] dark:bg-[#FB923C]" />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="pt-3 mt-3 border-t border-stone-900/8 dark:border-stone-100/8 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={handleJumpToday}
+                className="text-[11px] font-semibold text-[#C2410C] dark:text-[#FB923C] hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <Sparkles className="w-3 h-3" strokeWidth={1.75} />
+                <span>วันนี้ ({format(new Date(), 'dd/MM/yyyy')})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="text-[11px] font-medium text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 px-2 py-1 rounded-lg hover:bg-[#FAF7F2] dark:hover:bg-[#161412] transition-colors cursor-pointer"
+              >
+                ปิด
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}

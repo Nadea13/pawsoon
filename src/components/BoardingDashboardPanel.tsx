@@ -28,7 +28,7 @@ import {
 import { toast } from 'sonner'
 import { Tabs } from '@/components/Tabs'
 import { CustomDropdown } from '@/components/CustomDropdown'
-import { FormattedDateInput } from '@/components/FormattedDateInput'
+import { DateRangeInput } from '@/components/FormattedDateInput'
 import {
   createBlockedSlotAction,
   createManualBookingAction,
@@ -868,19 +868,18 @@ export function BoardingDashboardPanel({
                 }))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                  {lang === 'th' ? 'ตั้งแต่วันที่' : 'Start Date'}
-                </label>
-                <FormattedDateInput value={blockStartDate} onChange={setBlockStartDate} />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                  {lang === 'th' ? 'ถึงวันที่' : 'End Date'}
-                </label>
-                <FormattedDateInput value={blockEndDate} onChange={setBlockEndDate} />
-              </div>
+            <div>
+              <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
+                {lang === 'th' ? 'ช่วงวันที่ปิดรับฝาก' : 'Date Range'}
+              </label>
+              <DateRangeInput
+                startValue={blockStartDate}
+                endValue={blockEndDate}
+                onChange={(start, end) => {
+                  setBlockStartDate(start)
+                  setBlockEndDate(end)
+                }}
+              />
             </div>
             <div>
               <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
@@ -1219,27 +1218,21 @@ export function BoardingDashboardPanel({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-medium block mb-1">วันเช็คอิน</label>
-                <FormattedDateInput
-                  value={manualForm.checkInDate}
-                  onChange={(val) =>
-                    setManualForm((prev) => ({
-                      ...prev,
-                      checkInDate: val,
-                      checkOutDate: prev.checkOutDate < val ? val : prev.checkOutDate,
-                    }))
-                  }
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium block mb-1">วันเช็คเอาท์</label>
-                <FormattedDateInput
-                  value={manualForm.checkOutDate}
-                  onChange={(val) => setManualForm((prev) => ({ ...prev, checkOutDate: val }))}
-                />
-              </div>
+            <div>
+              <label className="text-xs font-medium block mb-1">
+                {lang === 'th' ? 'วันเช็คอิน – วันเช็คเอาท์' : 'Check-in – Check-out'}
+              </label>
+              <DateRangeInput
+                startValue={manualForm.checkInDate}
+                endValue={manualForm.checkOutDate}
+                onChange={(start, end) =>
+                  setManualForm((prev) => ({
+                    ...prev,
+                    checkInDate: start,
+                    checkOutDate: end,
+                  }))
+                }
+              />
             </div>
 
             <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] px-3.5 py-2.5 flex items-center justify-between text-xs gap-2">
