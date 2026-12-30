@@ -13,6 +13,7 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #FAF7F2;
   --surface: #FFF7ED;
   --foreground: #1C1917;
@@ -22,6 +23,9 @@
   --card-bg: #FFFFFF;
   --card-border: #F5E6D3;
   --muted-text: #78716C;
+  --scrollbar-track: #FAF7F2;
+  --scrollbar-thumb: #D6CFC7;
+  --scrollbar-thumb-hover: #A8A29E;
 
   /* Thai-optimized typography scale */
   --text-display: clamp(2.25rem, 4.5vw, 3.5rem);
@@ -198,6 +202,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #161412;
   --surface: #1E1916;
   --foreground: #FAF7F5;
@@ -207,10 +212,36 @@
   --card-bg: #1C1917;
   --card-border: #292524;
   --muted-text: #A8A29E;
+  --scrollbar-track: #161412;
+  --scrollbar-thumb: #3A3530;
+  --scrollbar-thumb-hover: #57534E;
+}
+
+* {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
 }
 
 html {
   scroll-behavior: smooth;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 body {
