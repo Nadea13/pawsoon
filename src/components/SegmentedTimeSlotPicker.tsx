@@ -70,7 +70,6 @@ export function SegmentedTimeSlotPicker({
       title: string
       timeRange: string
       icon: typeof Sun
-      colorClass: string
       slots: TimeSlotOption[]
       availableCount: number
     }[] = []
@@ -82,7 +81,6 @@ export function SegmentedTimeSlotPicker({
           title: lang === 'th' ? 'รอบเช้า' : 'Morning',
           timeRange: lang === 'th' ? 'ก่อน 12:00 น.' : 'Before 12:00',
           icon: Sun,
-          colorClass: 'text-amber-500',
           slots: morningSlots,
           availableCount: morningAvail,
         })
@@ -94,9 +92,8 @@ export function SegmentedTimeSlotPicker({
         sections.push({
           id: 'afternoon',
           title: lang === 'th' ? 'รอบบ่าย' : 'Afternoon',
-          timeRange: '12:00 - 15:59 น.',
+          timeRange: '12:00–15:59 น.',
           icon: CloudSun,
-          colorClass: 'text-orange-500',
           slots: afternoonSlots,
           availableCount: afternoonAvail,
         })
@@ -107,10 +104,9 @@ export function SegmentedTimeSlotPicker({
       if (eveningSlots.length > 0) {
         sections.push({
           id: 'evening',
-          title: lang === 'th' ? 'รอบเย็น' : 'Late Afternoon / Evening',
-          timeRange: '16:00 - 18:59 น.',
+          title: lang === 'th' ? 'รอบเย็น' : 'Evening',
+          timeRange: '16:00–18:59 น.',
           icon: Sunset,
-          colorClass: 'text-rose-500',
           slots: eveningSlots,
           availableCount: eveningAvail,
         })
@@ -124,7 +120,6 @@ export function SegmentedTimeSlotPicker({
           title: lang === 'th' ? 'รอบค่ำ' : 'Night',
           timeRange: lang === 'th' ? '19:00 น. เป็นต้นไป' : '19:00 onwards',
           icon: Moon,
-          colorClass: 'text-orange-400',
           slots: nightSlots,
           availableCount: nightAvail,
         })
@@ -137,16 +132,16 @@ export function SegmentedTimeSlotPicker({
   // Styling helpers based on accentColor
   const isEmerald = accentColor === 'emerald'
   const activeBtnClass = isEmerald
-    ? 'border-emerald-600 bg-emerald-600 dark:bg-emerald-600 text-white shadow-md shadow-emerald-600/20 ring-2 ring-emerald-500/30'
-    : 'border-orange-600 bg-orange-600 dark:bg-orange-600 text-white shadow-md shadow-orange-600/20 ring-2 ring-orange-500/30'
+    ? 'border-[#0F766E] bg-[#0F766E] text-white'
+    : 'border-[#C2410C] dark:border-[#EA580C] bg-[#C2410C] dark:bg-[#EA580C] text-white'
 
   const hoverBtnClass = isEmerald
-    ? 'hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30'
-    : 'hover:border-orange-500 hover:bg-orange-50/50 dark:hover:bg-orange-950/30'
+    ? 'hover:border-[#0F766E]/60'
+    : 'hover:border-[#C2410C]/50 dark:hover:border-[#FB923C]/50'
 
   const subtextSelectedClass = isEmerald
-    ? 'text-emerald-100 dark:text-emerald-100 font-medium'
-    : 'text-orange-100 dark:text-orange-100 font-medium'
+    ? 'text-teal-100'
+    : 'text-orange-100'
 
   return (
     <div className="space-y-3.5">
@@ -203,34 +198,34 @@ export function SegmentedTimeSlotPicker({
       })()}
 
       {/* 2. Grouped Slot Sections */}
-      <div className="space-y-4 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
+      <div className="space-y-4 max-h-80 overflow-y-auto pr-1">
         {filteredSections.map((section) => {
           const SectionIcon = section.icon
           return (
             <div key={section.id} className="space-y-2">
               {/* Section Header */}
               <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800 dark:text-stone-200">
-                  <SectionIcon className={`w-3.5 h-3.5 ${section.colorClass}`} />
+                <div className="flex items-center gap-1.5 text-xs font-medium text-stone-800 dark:text-stone-200">
+                  <SectionIcon className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
                   <span>{section.title}</span>
-                  <span className="text-[10px] font-normal text-stone-400 dark:text-stone-500">
-                    ({section.timeRange})
+                  <span className="text-[11px] font-mono text-stone-400 dark:text-stone-500 tabular-nums">
+                    {section.timeRange}
                   </span>
                 </div>
                 <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  className={`text-xs font-mono tabular-nums ${
                     section.availableCount > 0
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
-                      : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 border-stone-200 dark:border-stone-700'
+                      ? 'text-[#0F766E] dark:text-[#2DD4BF]'
+                      : 'text-stone-400 dark:text-stone-500'
                   }`}
                 >
                   {section.availableCount > 0
                     ? lang === 'th'
-                      ? `ว่าง ${section.availableCount} รอบ`
+                      ? `ว่าง ${section.availableCount}`
                       : `${section.availableCount} open`
                     : lang === 'th'
-                    ? 'เต็มทุกรอบ'
-                    : 'Fully booked'}
+                    ? 'เต็ม'
+                    : 'Full'}
                 </span>
               </div>
 
@@ -246,13 +241,13 @@ export function SegmentedTimeSlotPicker({
                     return (
                       <div
                         key={slot.startTime}
-                        className="p-2.5 rounded-xl border border-stone-200/60 dark:border-stone-800/60 bg-stone-50/50 dark:bg-stone-900/30 text-center opacity-40 select-none flex flex-col items-center justify-center min-h-[54px]"
+                        className="px-3 py-2.5 rounded-xl border border-stone-900/8 dark:border-stone-100/8 bg-[#FAF7F2]/50 dark:bg-[#161412]/50 text-center opacity-45 select-none flex flex-col items-center justify-center min-h-[56px]"
                       >
-                        <span className="text-xs font-semibold text-stone-400 dark:text-stone-500 line-through">
-                          {startTimeStr} น.
+                        <span className="font-mono text-xs font-medium text-stone-400 dark:text-stone-500 line-through tabular-nums">
+                          {startTimeStr}
                         </span>
                         {slot.reason && (
-                          <span className="text-[9px] text-stone-400 dark:text-stone-500 mt-0.5">
+                          <span className="text-[11px] text-stone-400 dark:text-stone-500 mt-0.5 truncate max-w-full">
                             {slot.reason}
                           </span>
                         )}
@@ -265,41 +260,41 @@ export function SegmentedTimeSlotPicker({
                       key={slot.startTime}
                       type="button"
                       onClick={() => onSelectSlot(slot)}
-                      className={`p-2.5 rounded-xl border text-center transition-all active:scale-95 flex flex-col items-center justify-center min-h-[54px] cursor-pointer relative ${
+                      className={`px-3 py-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center min-h-[56px] cursor-pointer ${
                         isSelected
                           ? activeBtnClass
-                          : `bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 shadow-2xs ${hoverBtnClass}`
+                          : `bg-white dark:bg-[#1E1B18] border-stone-900/10 dark:border-stone-100/10 text-stone-900 dark:text-stone-100 ${hoverBtnClass}`
                       }`}
                     >
                       <div className="flex items-center gap-1">
-                        <span className="text-sm font-extrabold">{startTimeStr} น.</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        <span className="font-mono text-sm font-semibold tabular-nums">{startTimeStr}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={2.25} />}
                       </div>
-                      <div className="flex items-center gap-1 mt-0.5">
+                      <div className="flex items-center gap-1.5 mt-0.5">
                         {endTimeStr && (
                           <span
-                            className={`text-[10px] ${
+                            className={`text-[11px] font-mono tabular-nums ${
                               isSelected
                                 ? subtextSelectedClass
-                                : 'text-stone-400 dark:text-stone-500'
+                                : 'text-stone-500 dark:text-stone-400'
                             }`}
                           >
-                            เสร็จ ~{endTimeStr} น.
+                            ~{endTimeStr}
                           </span>
                         )}
                         {slot.capacity && slot.capacity > 1 && (
                           <span
-                            className={`text-[9px] font-semibold px-1.5 py-0.2 rounded-md ${
+                            className={`text-[11px] font-mono tabular-nums ${
                               isSelected
-                                ? 'bg-white/20 text-white'
+                                ? subtextSelectedClass
                                 : (slot.bookedCount || 0) > 0
-                                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400'
-                                : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
+                                ? 'text-amber-700 dark:text-amber-400'
+                                : 'text-stone-400 dark:text-stone-500'
                             }`}
                           >
                             {(slot.bookedCount || 0) > 0
-                              ? `เหลือ ${slot.remainingCapacity}`
-                              : `${slot.capacity} คิว`}
+                              ? `(${slot.remainingCapacity})`
+                              : `(${slot.capacity})`}
                           </span>
                         )}
                       </div>
