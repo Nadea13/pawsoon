@@ -37,5 +37,5 @@ jobs:
       - name: Ping Frontend Vercel
         run: |
           echo "Pinging PawSoon Vercel Frontend..."
-          FRONTEND_STATUS=$(curl -s -L -o /dev/null -w "%{http_code}" --max-time 20 https://q-flow-omega.vercel.app || echo "000")
+          FRONTEND_STATUS=$(curl -s -L -o /dev/null -w "%{http_code}" --max-time 20 https://pawsoon.vercel.app || echo "000")
           echo "Frontend HTTP Status: $FRONTEND_STATUS"
