@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"qflow/backend/internal/models"
+	"pawsoon/backend/internal/models"
 )
 
 var BangkokLoc = time.FixedZone("Asia/Bangkok", 7*3600)

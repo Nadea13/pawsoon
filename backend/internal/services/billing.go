@@ -3,7 +3,7 @@ package services
 import (
 	"time"
 
-	"qflow/backend/internal/models"
+	"pawsoon/backend/internal/models"
 )
 
 const (

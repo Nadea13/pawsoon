@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"qflow/backend/internal/auth"
+	"pawsoon/backend/internal/auth"
 )
 
 func (s *Server) VerifyPin(w http.ResponseWriter, r *http.Request) {

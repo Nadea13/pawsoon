@@ -3,7 +3,7 @@ package services
 import (
 	"testing"
 
-	"qflow/backend/internal/models"
+	"pawsoon/backend/internal/models"
 )
 
 func TestResolveVerificationMode(t *testing.T) {

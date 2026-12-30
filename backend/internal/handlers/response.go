@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"qflow/backend/internal/config"
-	"qflow/backend/internal/db"
-	"qflow/backend/internal/realtime"
-	"qflow/backend/internal/services"
+	"pawsoon/backend/internal/config"
+	"pawsoon/backend/internal/db"
+	"pawsoon/backend/internal/realtime"
+	"pawsoon/backend/internal/services"
 )
 
 type Server struct {

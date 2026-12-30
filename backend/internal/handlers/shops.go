@@ -10,9 +10,9 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"qflow/backend/internal/auth"
-	"qflow/backend/internal/db"
-	"qflow/backend/internal/services"
+	"pawsoon/backend/internal/auth"
+	"pawsoon/backend/internal/db"
+	"pawsoon/backend/internal/services"
 )
 
 var (

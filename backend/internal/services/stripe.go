@@ -12,7 +12,7 @@ import (
 	checkoutsession "github.com/stripe/stripe-go/v82/checkout/session"
 	"github.com/stripe/stripe-go/v82/customer"
 	"github.com/stripe/stripe-go/v82/webhook"
-	"qflow/backend/internal/config"
+	"pawsoon/backend/internal/config"
 )
 
 type StripeService struct {

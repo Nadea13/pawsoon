@@ -14,7 +14,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"qflow/backend/internal/config"
+	"pawsoon/backend/internal/config"
 )
 
 var nonSafeFilenameRe = regexp.MustCompile(`[^a-zA-Z0-9.-]`)

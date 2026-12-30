@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"qflow/backend/internal/models"
-	"qflow/backend/internal/services"
+	"pawsoon/backend/internal/models"
+	"pawsoon/backend/internal/services"
 )
 
 func (s *Server) GetAvailableSlots(w http.ResponseWriter, r *http.Request) {

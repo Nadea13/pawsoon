@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"qflow/backend/internal/config"
-	"qflow/backend/internal/models"
+	"pawsoon/backend/internal/config"
+	"pawsoon/backend/internal/models"
 )
 
 type LineService struct {

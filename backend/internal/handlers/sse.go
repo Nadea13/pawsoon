@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"qflow/backend/internal/auth"
+	"pawsoon/backend/internal/auth"
 )
 
 func (s *Server) StreamEvents(w http.ResponseWriter, r *http.Request) {

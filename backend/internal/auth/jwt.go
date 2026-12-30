@@ -9,7 +9,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
-	"qflow/backend/internal/config"
+	"pawsoon/backend/internal/config"
 )
 
 const sessionTTL = 30 * 24 * time.Hour
@@ -20,7 +20,7 @@ type Claims struct {
 }
 
 func CookieName(slug string) string {
-	return fmt.Sprintf("qflow_auth_%s", slug)
+	return fmt.Sprintf("pawsoon_auth_%s", slug)
 }
 
 func IssueSessionToken(slug, secret string) (string, error) {

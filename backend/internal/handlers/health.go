@@ -15,7 +15,7 @@ func (s *Server) Health(w http.ResponseWriter, r *http.Request) {
 			"status":  "unhealthy",
 			"db":      "down",
 			"error":   err.Error(),
-			"service": "qflow-go-api",
+			"service": "pawsoon-go-api",
 		})
 		return
 	}
@@ -24,6 +24,6 @@ func (s *Server) Health(w http.ResponseWriter, r *http.Request) {
 		"status":         "ok",
 		"db":             "connected",
 		"sseSubscribers": s.Hub.SubscriberCount(),
-		"service":        "qflow-go-api",
+		"service":        "pawsoon-go-api",
 	})
 }

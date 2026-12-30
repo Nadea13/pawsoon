@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"qflow/backend/internal/config"
+	"pawsoon/backend/internal/config"
 )
 
 func TestSessionTokenRoundTrip(t *testing.T) {

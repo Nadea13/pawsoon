@@ -13,9 +13,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stripe/stripe-go/v82"
-	"qflow/backend/internal/db"
-	"qflow/backend/internal/models"
-	"qflow/backend/internal/services"
+	"pawsoon/backend/internal/db"
+	"pawsoon/backend/internal/models"
+	"pawsoon/backend/internal/services"
 )
 
 func (s *Server) GetBillingSummary(w http.ResponseWriter, r *http.Request) {

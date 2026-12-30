@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"qflow/backend/internal/models"
+	"pawsoon/backend/internal/models"
 )
 
 const boardingDateLayout = "2006-01-02"

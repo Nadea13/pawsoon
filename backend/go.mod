@@ -1,4 +1,4 @@
-module qflow/backend
+module pawsoon/backend
 
 go 1.26.0
 

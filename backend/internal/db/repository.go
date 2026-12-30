@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"qflow/backend/internal/models"
-	"qflow/backend/internal/services"
+	"pawsoon/backend/internal/models"
+	"pawsoon/backend/internal/services"
 )
 
 var (

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"qflow/backend/internal/models"
+	"pawsoon/backend/internal/models"
 )
 
 func strPtr(s string) *string { return &s }

@@ -14,12 +14,12 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
-	"qflow/backend/internal/auth"
-	"qflow/backend/internal/config"
-	"qflow/backend/internal/db"
-	"qflow/backend/internal/handlers"
-	"qflow/backend/internal/realtime"
-	"qflow/backend/internal/services"
+	"pawsoon/backend/internal/auth"
+	"pawsoon/backend/internal/config"
+	"pawsoon/backend/internal/db"
+	"pawsoon/backend/internal/handlers"
+	"pawsoon/backend/internal/realtime"
+	"pawsoon/backend/internal/services"
 )
 
 func main() {
@@ -142,7 +142,7 @@ func main() {
 	}
 
 	go func() {
-		slog.Info("QFlow Go API server starting", "port", cfg.Port, "env", cfg.Env)
+		slog.Info("PawSoon Go API server starting", "port", cfg.Port, "env", cfg.Env)
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("server error", "error", err)
 			os.Exit(1)
@@ -150,7 +150,7 @@ func main() {
 	}()
 
 	<-ctx.Done()
-	slog.Info("shutting down QFlow Go API server")
+	slog.Info("shutting down PawSoon Go API server")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = httpServer.Shutdown(shutdownCtx)
