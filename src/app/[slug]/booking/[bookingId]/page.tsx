@@ -26,6 +26,7 @@ import { verifyAndConfirmBookingAction, expireBookingAction } from '@/app/action
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { PawSoonLogo } from '@/components/PawSoonLogo'
+import { StageStepper } from '@/components/StageStepper'
 import { formatBangkokDate, formatBangkokTime, formatBangkokDateTime } from '@/lib/date-utils'
 import { getBookingPets, petSizeLabel, petTypeLabel } from '@/lib/boarding'
 import type { Booking, Merchant, Service } from '@/types/database'
@@ -310,7 +311,7 @@ export default function BookingDetailPage({ params }: PageProps) {
   const isUrgent = secondsLeft !== null && secondsLeft <= 180 // <= 3 minutes
 
   return (
-    <div className="min-h-screen ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
+    <div className="h-[100dvh] overflow-hidden ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
           isScrolled
@@ -357,7 +358,7 @@ export default function BookingDetailPage({ params }: PageProps) {
       </header>
 
       {/* 2. Content Body Area */}
-      <div className="grow relative flex flex-col justify-end sm:justify-center items-center px-0 pt-20 sm:px-6 sm:pt-24 pb-0 sm:pb-10 w-full overflow-hidden">
+      <div className="flex-1 min-h-0 relative flex flex-col justify-end sm:justify-center items-center px-0 pt-16 sm:px-6 sm:pt-20 pb-0 sm:pb-6 w-full overflow-hidden">
         {/* Centered Shop Logo & Info in the Backdrop when sheet is collapsed */}
         <div
           className={`absolute inset-0 pb-36 pointer-events-none flex flex-col items-center justify-center transition-all duration-500 z-0 ${
@@ -403,7 +404,7 @@ export default function BookingDetailPage({ params }: PageProps) {
             damping: 28,
             stiffness: 280,
           }}
-          className="w-full max-w-xl bg-white dark:bg-[#1E1B18] border-t sm:border border-stone-900/10 dark:border-stone-100/10 rounded-t-3xl sm:rounded-2xl shadow-[0_16px_40px_-20px_rgba(28,25,23,0.14)] dark:shadow-none h-[calc(100vh-5rem)] sm:h-auto sm:max-h-[calc(100vh-8rem)] flex flex-col overflow-hidden will-change-transform z-10"
+          className="w-full max-w-xl bg-white dark:bg-[#1E1B18] border-t sm:border border-stone-900/10 dark:border-stone-100/10 rounded-t-3xl sm:rounded-2xl shadow-[0_16px_40px_-20px_rgba(28,25,23,0.14)] dark:shadow-none h-full sm:h-auto sm:max-h-full flex flex-col overflow-hidden will-change-transform z-10"
         >
           {/* Mobile Pull Indicator / Drag Handle */}
           <div
@@ -416,10 +417,27 @@ export default function BookingDetailPage({ params }: PageProps) {
             </span>
           </div>
 
+          {!isCancelledOrExpired && (
+            <div className="shrink-0 px-5 sm:px-7 pt-1 pb-4 border-b border-stone-900/8 dark:border-stone-100/8">
+              <StageStepper
+                steps={[
+                  { num: 1, title: lang === 'th' ? 'จองคิว' : 'Booked' },
+                  { num: 2, title: lang === 'th' ? 'ชำระมัดจำ' : 'Deposit' },
+                  { num: 3, title: lang === 'th' ? 'รับบัตรคิว' : 'Ticket' },
+                ]}
+                currentStep={isConfirmed ? 4 : 2}
+                lang={lang}
+                ariaLabel={lang === 'th' ? 'สถานะการจองคิว' : 'Booking progress'}
+                activeLabel={lang === 'th' ? 'กำลังดำเนินการ' : 'In Progress'}
+              />
+            </div>
+          )}
+
           {/* Inner Scrollable Container */}
-          <div className="overflow-y-auto p-5 sm:p-7 space-y-5 grow overscroll-contain">
+          <div className="overflow-y-auto p-5 sm:p-7 space-y-5 flex-1 min-h-0 overscroll-contain">
 
             <main className="w-full space-y-4">
+
               {/* 1. SUCCESS CONFIRMED STATE */}
               {isConfirmed ? (
                 <motion.div
