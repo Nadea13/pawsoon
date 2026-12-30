@@ -12,7 +12,6 @@ import {
   Clock,
   CheckCircle2,
   ArrowRight,
-  ChevronRight,
   ChevronDown,
   MessageCircle,
   Building2,
@@ -138,7 +137,7 @@ export default function LandingPage() {
         {
           icon: QrCode,
           problem: 'ต้องเปิดแอปธนาคารเทียบสลิปทีละใบ เสี่ยงสลิปยอดไม่ตรงหรือใช้ซ้ำ',
-          solution: 'ตรวจสอบสลิปผ่าน SlipOK ใน 1 วินาที ตรวจยอด บัญชีปลายทาง และเลขอ้างอิงซ้ำอัตโนมัติ',
+          solution: 'ระบบตรวจสอบสลิปอัตโนมัติใน 1 วินาที ตรวจยอด บัญชีปลายทาง และเลขอ้างอิงซ้ำอัตโนมัติ',
         },
       ]
     : [
@@ -155,7 +154,7 @@ export default function LandingPage() {
         {
           icon: QrCode,
           problem: 'Manual bank slip checking slows down reception and misses reused slips',
-          solution: 'Instant SlipOK verification validates amount, receiver account, and reference IDs.',
+          solution: 'Instant automatic slip verification validates amount, receiver account, and reference IDs.',
         },
       ]
 
@@ -409,8 +408,8 @@ export default function LandingPage() {
       </header>
 
       <main id="main-content">
-        {/* Scene + Product Hero */}
-        <section className="relative overflow-hidden border-b border-stone-900/10 dark:border-stone-100/10">
+        {/* Scene + Product Hero (full-viewport & sticky; lower content slides over it) */}
+        <section className="sticky top-0 z-0 min-h-[100svh] flex flex-col overflow-hidden border-b border-stone-900/10 dark:border-stone-100/10">
           {/* Editorial Scene Background */}
           <div className="absolute inset-0 pointer-events-none select-none">
             <img
@@ -432,8 +431,8 @@ export default function LandingPage() {
             <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF7F2] dark:from-[#161412] to-transparent" />
           </div>
 
-          <div className="relative ps-container pt-28 sm:pt-36 pb-0">
-            <div className="max-w-3xl space-y-5 pb-10 sm:pb-12">
+          <div className="relative ps-container w-full flex-1 flex flex-col justify-between pt-24 sm:pt-28 lg:pt-32 pb-0">
+            <div className="max-w-3xl space-y-5 my-auto py-6 sm:py-8">
               <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-[-0.02em] text-stone-900 dark:text-stone-100 leading-[1.2] font-heading [text-wrap:normal]">
                 <span className="block sm:whitespace-nowrap">{t('heroTitle1')}</span>
                 <span className="block text-orange-700 dark:text-orange-400 mt-1.5">
@@ -452,13 +451,6 @@ export default function LandingPage() {
                 >
                   <span>{t('openShopNow')}</span>
                   <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                </Link>
-
-                <Link
-                  href="/demo/book"
-                  className="h-11 px-5 rounded-lg bg-white/95 dark:bg-[#1E1B18]/95 hover:bg-white dark:hover:bg-[#26221E] border border-stone-900/15 dark:border-stone-100/15 text-stone-800 dark:text-stone-100 text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150"
-                >
-                  <span>{t('viewDemo')}</span>
                 </Link>
               </div>
             </div>
@@ -612,26 +604,25 @@ export default function LandingPage() {
                   <span>
                     {previewMode === 'grooming'
                       ? lang === 'th'
-                        ? `รอบ ${selectedSlotTime} ว่าง • SlipOK ตรวจสลิปมัดจำและออกบัตรนัดหมายผ่าน LINE อัตโนมัติ`
-                        : `${selectedSlotTime} slot open • SlipOK verifies deposit and sends LINE Pet Pass`
+                        ? `รอบ ${selectedSlotTime} ว่าง • ระบบตรวจสลิปมัดจำและออกบัตรนัดหมายผ่าน LINE อัตโนมัติ`
+                        : `${selectedSlotTime} slot open • Automatic deposit verification and LINE Pet Pass`
                       : lang === 'th'
-                        ? `ห้องว่าง ${selectedNights} คืน • SlipOK ตรวจสลิปมัดจำและออกบัตรนัดหมายผ่าน LINE อัตโนมัติ`
-                        : `Available for ${selectedNights} ${selectedNights === 1 ? 'night' : 'nights'} • SlipOK verifies deposit automatically`}
+                        ? `ห้องว่าง ${selectedNights} คืน • ระบบตรวจสลิปมัดจำและออกบัตรนัดหมายผ่าน LINE อัตโนมัติ`
+                        : `Available for ${selectedNights} ${selectedNights === 1 ? 'night' : 'nights'} • Automatic deposit verification`}
                   </span>
                 </div>
                 <div className="flex items-center gap-4">
                   <Link href="/demo/dashboard" className="text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 font-medium transition-colors">
                     {lang === 'th' ? 'ดูหลังร้านตัวอย่าง' : 'Admin demo'}
                   </Link>
-                  <Link href="/demo/book" className="text-orange-700 dark:text-orange-400 font-medium hover:underline inline-flex items-center gap-1">
-                    <span>{lang === 'th' ? 'เปิดหน้าจองเต็ม' : 'Open full demo'}</span>
-                    <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
-                  </Link>
                 </div>
               </div>
             </div>
           </div>
         </section>
+
+        {/* Curtain Content Wrapper (slides up over sticky Hero) */}
+        <div className="relative z-10 bg-[#FAF7F2] dark:bg-[#161412] shadow-[0_-16px_40px_-16px_rgba(28,25,23,0.16)] dark:shadow-[0_-16px_40px_-16px_rgba(0,0,0,0.6)]">
 
         {/* Quiet Facts Strip (derived from real system properties) */}
         <section className="border-b border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18]">
@@ -695,7 +686,7 @@ export default function LandingPage() {
         </section>
 
         {/* 3-Step Journey */}
-        <section id="how-it-works" className="ps-section bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10">
+        <section id="how-it-works" className="ps-section ps-pet-bg-section bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10">
           <div className="ps-container space-y-10">
             <div className="max-w-xl space-y-2">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
@@ -764,8 +755,20 @@ export default function LandingPage() {
         </section>
 
         {/* Pricing */}
-        <section id="pricing" className="ps-section bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10 px-[var(--gutter-x)]">
-          <PricingSection />
+        <section id="pricing" className="ps-section ps-pet-bg-section bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10">
+          <div className="ps-container space-y-10">
+            <div className="max-w-2xl space-y-2">
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
+                {lang === 'th' ? 'ค่าบริการแบบตรงไปตรงมา' : 'Simple, honest pricing'}
+              </h2>
+              <p className="text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">
+                {lang === 'th'
+                  ? 'รับจองคิวและห้องพักฟรีไม่จำกัด ไม่หักค่าคอมมิชชัน คิดค่าใช้จ่ายเฉพาะจำนวนครั้งตรวจสลิปอัตโนมัติเมื่อเกิน 30 คิวฟรีต่อเดือน'
+                  : 'Unlimited free bookings with zero commission. You only pay for automatic slip checks after 30 free slips per month.'}
+              </p>
+            </div>
+            <PricingSection />
+          </div>
         </section>
 
         {/* FAQ */}
@@ -803,12 +806,12 @@ export default function LandingPage() {
 
         {/* Final CTA */}
         <section className="pb-[var(--section-y)] ps-container">
-          <div className="max-w-5xl mx-auto rounded-2xl bg-[#1C1917] dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 text-stone-100 ps-card-lg flex flex-col md:flex-row md:items-center justify-between ps-grid-gap">
+          <div className="max-w-5xl mx-auto rounded-2xl ps-pet-bg-section bg-[#F4EFE6] dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 text-stone-900 dark:text-stone-100 ps-card-lg flex flex-col md:flex-row md:items-center justify-between ps-grid-gap">
             <div className="space-y-2 max-w-xl">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] font-heading leading-[1.25]">
                 {lang === 'th' ? 'พร้อมเปิดระบบรับจองสำหรับร้านของคุณ' : 'Ready to open online booking for your pet shop'}
               </h2>
-              <p className="text-sm sm:text-[0.9375rem] text-stone-300 leading-[1.65]">
+              <p className="text-sm sm:text-[0.9375rem] text-stone-600 dark:text-stone-400 leading-[1.65]">
                 {lang === 'th'
                   ? 'เปิดร้านฟรีภายใน 1 นาที รับลิงก์จองคิวและระบบตรวจสลิปมัดจำอัตโนมัติทันที'
                   : 'Launch free in under a minute with instant PromptPay deposit verification.'}
@@ -817,35 +820,125 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 href="/create-shop"
-                className="h-11 px-6 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150"
+                className="h-11 px-6 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150"
               >
                 <span>{t('openShopNow')}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
-              <Link
-                href="/demo/book"
-                className="h-11 px-5 rounded-lg bg-white/10 hover:bg-white/15 text-stone-100 text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 border border-white/15"
-              >
-                <span>{t('viewDemo')}</span>
-              </Link>
             </div>
           </div>
         </section>
+        </div>
       </main>
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400">
-        <div className="ps-container py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-          <div className="flex items-center gap-2.5">
-            <PawSoonLogo size="sm" />
-            <span className="text-stone-400">•</span>
-            <span>{lang === 'th' ? 'ระบบจองรับฝากและอาบน้ำสัตว์เลี้ยง' : 'Pet Boarding & Grooming Booking'}</span>
+      {/* Structured Footer */}
+      <footer className="relative z-10 border-t border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400">
+        <div className="ps-container py-12 sm:py-16">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
+            {/* Brand Column */}
+            <div className="sm:col-span-2 lg:col-span-5 space-y-4">
+              <Link
+                href="/"
+                className="inline-flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
+              >
+                <PawSoonLogo size="md" />
+              </Link>
+              <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400 max-w-sm">
+                {lang === 'th'
+                  ? 'ระบบจองรับฝากและอาบน้ำสัตว์เลี้ยงสำหรับร้านกรูมมิ่งและโรงแรมสัตว์เลี้ยง จัดการคิวและมัดจำผ่าน LINE OA และเว็บได้ครบในที่เดียว'
+                  : 'Pet boarding and grooming booking built for salons and pet hotels. Manage schedules and deposits via LINE OA and web.'}
+              </p>
+              <p className="text-xs text-stone-500 dark:text-stone-500">
+                {lang === 'th'
+                  ? 'รับเงินมัดจำเข้าบัญชีร้านโดยตรง · 0% ค่าคอมมิชชัน'
+                  : 'Deposits go straight to your shop account · 0% commission'}
+              </p>
+            </div>
+
+            {/* Product Links */}
+            <nav aria-label={lang === 'th' ? 'ผลิตภัณฑ์' : 'Product'} className="lg:col-span-2 space-y-3">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 font-heading">
+                {lang === 'th' ? 'ผลิตภัณฑ์' : 'Product'}
+              </h3>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <a href="#features" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'จุดเด่น' : 'Features'}
+                  </a>
+                </li>
+                <li>
+                  <a href="#how-it-works" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'ขั้นตอนการจอง' : 'How it works'}
+                  </a>
+                </li>
+                <li>
+                  <a href="#audiences" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'เหมาะกับร้านไหน' : 'For pet shops'}
+                  </a>
+                </li>
+                <li>
+                  <a href="#pricing" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'ค่าบริการ' : 'Pricing'}
+                  </a>
+                </li>
+              </ul>
+            </nav>
+
+            {/* Getting Started Links */}
+            <nav aria-label={lang === 'th' ? 'เริ่มต้นใช้งาน' : 'Get started'} className="lg:col-span-3 space-y-3">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 font-heading">
+                {lang === 'th' ? 'เริ่มต้นใช้งาน' : 'Get started'}
+              </h3>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <Link href="/create-shop" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'เปิดร้านฟรี' : 'Create shop'}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/shops" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'ร้านค้าของฉัน' : 'My shops'}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/demo/dashboard" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'หลังร้านตัวอย่าง' : 'Admin demo'}
+                  </Link>
+                </li>
+                <li>
+                  <a href="#faq" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'คำถามที่พบบ่อย' : 'FAQ'}
+                  </a>
+                </li>
+              </ul>
+            </nav>
+
+            {/* Legal Links */}
+            <nav aria-label={lang === 'th' ? 'ข้อกำหนดและนโยบาย' : 'Legal'} className="lg:col-span-2 space-y-3">
+              <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100 font-heading">
+                {lang === 'th' ? 'ข้อกำหนด' : 'Legal'}
+              </h3>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <Link href="/terms" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms of service'}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
+                    {lang === 'th' ? 'ความเป็นส่วนตัว' : 'Privacy policy'}
+                  </Link>
+                </li>
+              </ul>
+            </nav>
           </div>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link href="/demo/book" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors">{lang === 'th' ? 'หน้าจองตัวอย่าง' : 'Booking demo'}</Link>
-            <Link href="/demo/dashboard" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors">{lang === 'th' ? 'หลังร้านตัวอย่าง' : 'Admin demo'}</Link>
-            <Link href="/terms" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors">{lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms'}</Link>
-            <Link href="/privacy" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors">{lang === 'th' ? 'ความเป็นส่วนตัว' : 'Privacy'}</Link>
+        </div>
+
+        {/* Bottom Copyright Bar */}
+        <div className="border-t border-stone-900/10 dark:border-stone-100/10">
+          <div className="ps-container py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-500">
+            <p>© {new Date().getFullYear()} PawSoon. {lang === 'th' ? 'สงวนลิขสิทธิ์' : 'All rights reserved.'}</p>
+            <p>{lang === 'th' ? 'รองรับ LINE OA & PromptPay' : 'LINE OA & PromptPay ready'}</p>
           </div>
         </div>
       </footer>
