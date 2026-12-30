@@ -8,6 +8,24 @@ export async function getBillingSummaryAction(merchantSlug: string) {
   )
 }
 
+export async function createTopupCheckoutAction(
+  merchantSlug: string,
+  packId: string,
+  paymentMethod: 'promptpay' | 'card' = 'promptpay'
+) {
+  return apiFetch<{
+    success: boolean
+    url?: string
+    simulated?: boolean
+    credits?: number
+    message?: string
+    error?: string
+  }>(`/api/v1/dashboard/${encodeURIComponent(merchantSlug)}/billing/topup/checkout`, {
+    method: 'POST',
+    body: JSON.stringify({ packId, paymentMethod }),
+  })
+}
+
 export async function verifyTopupSlipAction(merchantSlug: string, formData: FormData) {
   return apiFetch<{
     success: boolean
@@ -42,7 +60,12 @@ export async function createProPortalAction(merchantSlug: string) {
 
 export async function syncProSessionAction(sessionId: string, merchantSlug?: string) {
   if (!sessionId) return { success: false, error: 'No session ID provided' }
-  return apiFetch<{ success: boolean; error?: string }>('/api/v1/billing/pro/sync', {
+  return apiFetch<{
+    success: boolean
+    type?: 'credit_topup' | 'pro'
+    credits?: number
+    error?: string
+  }>('/api/v1/billing/pro/sync', {
     method: 'POST',
     body: JSON.stringify({ sessionId, merchantSlug }),
   })

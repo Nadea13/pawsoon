@@ -131,6 +131,8 @@ export default function SettingsPage({ params }: PageProps) {
   // Handle Stripe Session Return / Upgraded query params
   const sessionIdParam = searchParams.get('session_id')
   const upgradedParam = searchParams.get('upgraded')
+  const topupParam = searchParams.get('topup')
+  const [billingRefreshKey, setBillingRefreshKey] = useState(0)
   const hasHandledSessionRef = useRef(false)
 
   useEffect(() => {
@@ -142,19 +144,31 @@ export default function SettingsPage({ params }: PageProps) {
         const { syncProSessionAction } = await import('@/app/actions/billing')
         const res = await syncProSessionAction(sessionIdParam, slug)
         if (res.success) {
-          toast.success(lang === 'th' ? 'อัปเกรดเป็น PawSoon Pro เรียบร้อยแล้ว!' : 'Upgraded to PawSoon Pro!')
+          if (res.type === 'credit_topup' || topupParam === '1') {
+            toast.success(
+              lang === 'th'
+                ? `เติมเครดิต +${res.credits ?? ''} คิวเรียบร้อยแล้ว!`
+                : `Added +${res.credits ?? ''} credits!`
+            )
+          } else {
+            toast.success(lang === 'th' ? 'อัปเกรดเป็น PawSoon Pro เรียบร้อยแล้ว!' : 'Upgraded to PawSoon Pro!')
+          }
         }
+        setBillingRefreshKey((k) => k + 1)
         await loadSettingsData()
+        router.replace(`/${slug}/settings?tab=billing`, { scroll: false })
       } else if (upgradedParam) {
         hasHandledSessionRef.current = true
         toast.success(lang === 'th' ? 'อัปเดตแพ็กเกจเรียบร้อยแล้ว!' : 'Plan updated successfully!')
+        setBillingRefreshKey((k) => k + 1)
         await loadSettingsData()
+        router.replace(`/${slug}/settings?tab=billing`, { scroll: false })
       }
     }
 
     handleSessionSync()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionIdParam, upgradedParam, slug, lang])
+  }, [sessionIdParam, upgradedParam, topupParam, slug, lang])
 
   // Branch Edit/New Modal state
   const [editingBranch, setEditingBranch] = useState<Partial<Branch> | null>(null)
@@ -1569,7 +1583,12 @@ export default function SettingsPage({ params }: PageProps) {
 
           {/* TAB 2: BILLING & CREDITS */}
           {activeTab === 'billing' && (
-            <BillingHub slug={slug} lang={lang} onUpdated={loadSettingsData} />
+            <BillingHub
+              slug={slug}
+              lang={lang}
+              refreshKey={billingRefreshKey}
+              onUpdated={loadSettingsData}
+            />
           )}
         </main>
       </div>

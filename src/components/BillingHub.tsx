@@ -1,16 +1,13 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import generatePayload from 'promptpay-qr'
-import QRCode from 'qrcode'
 import {
   Check,
   CreditCard,
+  Loader2,
   QrCode,
   Sparkles,
   TrendingUp,
-  Upload,
-  X,
   Zap,
   ShieldCheck,
 } from 'lucide-react'
@@ -19,8 +16,8 @@ import { CREDIT_PACKS, PRO_PLAN, type CreditPack } from '@/lib/billing'
 import {
   createProCheckoutAction,
   createProPortalAction,
+  createTopupCheckoutAction,
   getBillingSummaryAction,
-  verifyTopupSlipAction,
 } from '@/app/actions/billing'
 import { Tabs } from '@/components/Tabs'
 import type { BillingSummary } from '@/types/database'
@@ -28,16 +25,14 @@ import type { BillingSummary } from '@/types/database'
 interface BillingHubProps {
   slug: string
   lang: string
+  refreshKey?: number
   onUpdated?: () => void
 }
 
-export function BillingHub({ slug, lang, onUpdated }: BillingHubProps) {
+export function BillingHub({ slug, lang, refreshKey, onUpdated }: BillingHubProps) {
   const [summary, setSummary] = useState<BillingSummary | null>(null)
   const [loading, setLoading] = useState(true)
-  const [selectedPack, setSelectedPack] = useState<CreditPack | null>(null)
-  const [qrDataUrl, setQrDataUrl] = useState<string>('')
-  const [slipFile, setSlipFile] = useState<File | null>(null)
-  const [verifying, setVerifying] = useState(false)
+  const [toppingUpPackId, setToppingUpPackId] = useState<string | null>(null)
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly')
   const [upgradingPro, setUpgradingPro] = useState(false)
 
@@ -52,47 +47,26 @@ export function BillingHub({ slug, lang, onUpdated }: BillingHubProps) {
 
   useEffect(() => {
     loadSummary()
-  }, [loadSummary])
+  }, [loadSummary, refreshKey])
 
-  useEffect(() => {
-    async function renderQr() {
-      if (!selectedPack || !summary?.platform_promptpay_id) {
-        setQrDataUrl('')
-        return
-      }
-      try {
-        const payload = generatePayload(summary.platform_promptpay_id, { amount: selectedPack.amountTHB })
-        const url = await QRCode.toDataURL(payload, { width: 240, margin: 1 })
-        setQrDataUrl(url)
-      } catch {
-        setQrDataUrl('')
-      }
-    }
-    renderQr()
-  }, [selectedPack, summary?.platform_promptpay_id])
-
-  async function handleSubmitTopup(e: React.FormEvent) {
-    e.preventDefault()
-    if (!selectedPack || !slipFile) {
-      toast.error(lang === 'th' ? 'กรุณาแนบสลิปโอนเงิน' : 'Please upload transfer slip')
-      return
-    }
-    setVerifying(true)
-    const fd = new FormData()
-    fd.append('packId', selectedPack.id)
-    fd.append('slip', slipFile)
-    const res = await verifyTopupSlipAction(slug, fd)
-    setVerifying(false)
+  async function handleTopupCheckout(pack: CreditPack, paymentMethod: 'promptpay' | 'card' = 'promptpay') {
+    setToppingUpPackId(`${pack.id}:${paymentMethod}`)
+    const res = await createTopupCheckoutAction(slug, pack.id, paymentMethod)
+    setToppingUpPackId(null)
 
     if (!res.success) {
-      toast.error(res.error || 'ไม่สามารถตรวจสอบสลิปได้')
+      toast.error(res.error || (lang === 'th' ? 'เกิดข้อผิดพลาดในการเชื่อมต่อระบบชำระเงิน' : 'Unable to start checkout'))
       return
     }
-    toast.success(res.message || `เติมเครดิต +${selectedPack.credits} คิวสำเร็จ`)
-    setSelectedPack(null)
-    setSlipFile(null)
-    await loadSummary()
-    onUpdated?.()
+    if (res.simulated) {
+      toast.success(res.message || (lang === 'th' ? `เติมเครดิต +${pack.credits} คิวเรียบร้อยแล้ว (โหมดทดสอบ)` : `Added +${pack.credits} credits`))
+      await loadSummary()
+      onUpdated?.()
+      return
+    }
+    if (res.url) {
+      window.location.assign(res.url)
+    }
   }
 
   async function handleProCheckout() {
@@ -262,7 +236,9 @@ export function BillingHub({ slug, lang, onUpdated }: BillingHubProps) {
             <span>{lang === 'th' ? 'เติมเครดิตตรวจสลิปออโต้ (ไม่มีวันหมดอายุ)' : 'Top Up Auto-Verify Credits (Never Expire)'}</span>
           </h3>
           <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-            {lang === 'th' ? 'สแกนจ่าย PromptPay ไม่ต้องผูกบัตรเครดิต เครดิตเข้าทันทีใน 10 วินาที' : 'Pay via PromptPay QR, no card required. Credits apply immediately.'}
+            {lang === 'th'
+              ? 'สแกนจ่าย PromptPay QR หรือเลือกชำระด้วยบัตรผ่าน Stripe เครดิตเข้าทันทีเมื่อชำระสำเร็จ'
+              : 'Scan PromptPay QR or pay by card via Stripe. Credits apply automatically once paid.'}
           </p>
         </div>
 
@@ -293,21 +269,39 @@ export function BillingHub({ slug, lang, onUpdated }: BillingHubProps) {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedPack(pack)
-                  setSlipFile(null)
-                }}
-                className={`w-full h-11 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                  pack.popular
-                    ? 'bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] text-white'
-                    : 'bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 text-stone-900 dark:text-stone-100'
-                }`}
-              >
-                <QrCode className="w-4 h-4" strokeWidth={1.5} />
-                <span>{lang === 'th' ? `เติม ฿${pack.amountTHB}` : `Top up ฿${pack.amountTHB}`}</span>
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={toppingUpPackId !== null}
+                  onClick={() => handleTopupCheckout(pack, 'promptpay')}
+                  className={`w-full h-11 rounded-xl text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 ${
+                    pack.popular
+                      ? 'bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] text-white'
+                      : 'bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 text-stone-900 dark:text-stone-100'
+                  }`}
+                >
+                  {toppingUpPackId === `${pack.id}:promptpay` ? (
+                    <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
+                  ) : (
+                    <QrCode className="w-4 h-4" strokeWidth={1.5} />
+                  )}
+                  <span>
+                    {toppingUpPackId === `${pack.id}:promptpay`
+                      ? (lang === 'th' ? 'กำลังเปิด Stripe...' : 'Opening Stripe...')
+                      : (lang === 'th' ? `เติม ฿${pack.amountTHB}` : `Top up ฿${pack.amountTHB}`)}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={toppingUpPackId !== null}
+                  onClick={() => handleTopupCheckout(pack, 'card')}
+                  className="w-full text-xs text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 underline-offset-2 hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  {toppingUpPackId === `${pack.id}:card`
+                    ? (lang === 'th' ? 'กำลังเปิดหน้าบัตร...' : 'Opening card checkout...')
+                    : (lang === 'th' ? 'หรือชำระด้วยบัตร' : 'Or pay with card')}
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -384,73 +378,6 @@ export function BillingHub({ slug, lang, onUpdated }: BillingHubProps) {
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {/* PromptPay QR Top-Up Modal */}
-      {selectedPack && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSubmitTopup}
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 p-6 space-y-4"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold font-heading">
-                {lang === 'th' ? `เติม ${selectedPack.name} (+${selectedPack.credits} คิว)` : `Top Up ${selectedPack.name}`}
-              </h3>
-              <button type="button" onClick={() => setSelectedPack(null)} className="cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] p-4 text-center space-y-2">
-              {qrDataUrl ? (
-                <img src={qrDataUrl} alt="PromptPay QR" className="w-48 h-48 mx-auto rounded-lg bg-white p-2" />
-              ) : (
-                <div className="py-8 text-xs text-stone-500">
-                  {lang === 'th'
-                    ? 'ยังไม่ได้ตั้งค่า PLATFORM_PROMPTPAY_ID (โหมด Dev แนบไฟล์ทดสอบได้เลย)'
-                    : 'PLATFORM_PROMPTPAY_ID not configured (dev mode accepts any test file)'}
-                </div>
-              )}
-              <div className="text-lg font-semibold font-mono text-[#C2410C] dark:text-[#FB923C]">
-                ฿{selectedPack.amountTHB.toFixed(2)}
-              </div>
-              {summary.platform_promptpay_name && (
-                <div className="text-xs text-stone-500">{summary.platform_promptpay_name}</div>
-              )}
-            </div>
-
-            <label className="block rounded-xl border border-dashed border-stone-900/20 dark:border-stone-100/20 p-4 text-center cursor-pointer hover:bg-[#FAF7F2] dark:hover:bg-[#161412] transition-colors">
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={(e) => setSlipFile(e.target.files?.[0] || null)}
-              />
-              <Upload className="w-5 h-5 mx-auto text-stone-500 mb-1" strokeWidth={1.5} />
-              <div className="text-xs font-medium text-stone-700 dark:text-stone-300 truncate">
-                {slipFile ? slipFile.name : (lang === 'th' ? 'คลิกเพื่อแนบสลิปโอนเงิน' : 'Click to upload transfer slip')}
-              </div>
-            </label>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedPack(null)}
-                className="h-11 px-4 rounded-xl border border-stone-900/12 text-sm font-medium cursor-pointer"
-              >
-                {lang === 'th' ? 'ยกเลิก' : 'Cancel'}
-              </button>
-              <button
-                type="submit"
-                disabled={verifying || !slipFile}
-                className="h-11 px-5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-medium cursor-pointer disabled:opacity-50"
-              >
-                {verifying ? (lang === 'th' ? 'กำลังตรวจสลิป...' : 'Verifying...') : (lang === 'th' ? 'ยืนยันเติมเครดิต' : 'Confirm Top-Up')}
-              </button>
-            </div>
-          </form>
         </div>
       )}
     </div>
