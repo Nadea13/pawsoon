@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   CheckCircle2,
   ArrowRight,
@@ -20,9 +20,13 @@ import {
   CreditCard,
   Plus,
   Trash2,
+  Camera,
+  Upload,
+  X,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createMerchantAction } from '@/app/actions/merchant'
+import { uploadMerchantLogoAction } from '@/app/actions/dashboard'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { PawSoonLogo } from '@/components/QFlowLogo'
@@ -39,12 +43,20 @@ const HOURS_PRESETS = [
   { label: '08:00–20:00', open: '08:00', close: '20:00' },
 ] as const
 const DURATION_PRESETS = ['30', '60', '90', '120'] as const
+const DRAFT_STORAGE_KEY = 'pawsoon_create_shop_draft_v1'
+
+function parseStep(raw: string | null | undefined): 1 | 2 | 3 | null {
+  if (raw === '1' || raw === '2' || raw === '3') return Number(raw) as 1 | 2 | 3
+  return null
+}
 
 function CreateShopContent() {
   const { t, lang } = useLanguage()
+  const router = useRouter()
   const searchParams = useSearchParams()
 
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
+  const [draftHydrated, setDraftHydrated] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showBranchPromptPay, setShowBranchPromptPay] = useState(false)
@@ -101,6 +113,36 @@ function CreateShopContent() {
     { title: 'ห้องพักมาตรฐาน (Standard)', room_count: '5', max_pets: '1', price: '350', pet_count_prices: {} },
   ])
   const [enabledServices, setEnabledServices] = useState<('grooming' | 'boarding')[]>(['grooming'])
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
+  const logoInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    return () => {
+      if (logoPreview) URL.revokeObjectURL(logoPreview)
+    }
+  }, [logoPreview])
+
+  function handleLogoSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) {
+      setError(lang === 'th' ? 'ขนาดรูปร้านต้องไม่เกิน 5MB' : 'Shop photo must be 5MB or smaller')
+      e.target.value = ''
+      return
+    }
+    setError(null)
+    if (logoPreview) URL.revokeObjectURL(logoPreview)
+    setLogoFile(file)
+    setLogoPreview(URL.createObjectURL(file))
+  }
+
+  function clearLogo() {
+    if (logoPreview) URL.revokeObjectURL(logoPreview)
+    setLogoFile(null)
+    setLogoPreview(null)
+    if (logoInputRef.current) logoInputRef.current.value = ''
+  }
 
   function toggleService(svc: 'grooming' | 'boarding') {
     setEnabledServices((prev) => {
@@ -115,6 +157,78 @@ function CreateShopContent() {
   const lineUidParam = searchParams.get('line_uid')
   const lineNameParam = searchParams.get('line_name')
   const linePicParam = searchParams.get('line_pic')
+
+  function syncStepUrl(step: 1 | 2 | 3) {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('step', String(step))
+    router.replace(`/create-shop?${params.toString()}`, { scroll: false })
+  }
+
+  function goToStep(step: 1 | 2 | 3) {
+    setCurrentStep(step)
+    syncStepUrl(step)
+  }
+
+  // Hydrate draft from localStorage and resolve initial ?step= URL parameter once on mount
+  useEffect(() => {
+    let savedStep: 1 | 2 | 3 | null = null
+    try {
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          step?: number | string
+          formData?: Partial<typeof formData>
+          enabledServices?: ('grooming' | 'boarding')[]
+          boardingRooms?: typeof boardingRooms
+          showBranchPromptPay?: boolean
+        }
+        if (parsed.formData && typeof parsed.formData === 'object') {
+          setFormData((prev) => ({ ...prev, ...parsed.formData }))
+        }
+        if (Array.isArray(parsed.enabledServices) && parsed.enabledServices.length > 0) {
+          const valid = parsed.enabledServices.filter((s): s is 'grooming' | 'boarding' => s === 'grooming' || s === 'boarding')
+          if (valid.length > 0) setEnabledServices(valid)
+        }
+        if (Array.isArray(parsed.boardingRooms) && parsed.boardingRooms.length > 0) {
+          setBoardingRooms(parsed.boardingRooms)
+        }
+        if (typeof parsed.showBranchPromptPay === 'boolean') {
+          setShowBranchPromptPay(parsed.showBranchPromptPay)
+        }
+        savedStep = parseStep(String(parsed.step ?? ''))
+      }
+    } catch {
+      // Ignore corrupt draft data
+    }
+
+    const urlStep = parseStep(searchParams.get('step'))
+    const initialStep = urlStep ?? savedStep ?? 1
+    setCurrentStep(initialStep)
+    if (urlStep !== initialStep) {
+      syncStepUrl(initialStep)
+    }
+    setDraftHydrated(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Persist draft to localStorage whenever stage or form values change
+  useEffect(() => {
+    if (!draftHydrated || createdMerchant) return
+    try {
+      localStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          step: currentStep,
+          formData,
+          enabledServices,
+          boardingRooms,
+          showBranchPromptPay,
+        })
+      )
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [draftHydrated, createdMerchant, currentStep, formData, enabledServices, boardingRooms, showBranchPromptPay])
 
   useEffect(() => {
     async function checkLiff() {
@@ -201,7 +315,7 @@ function CreateShopContent() {
         setError(lang === 'th' ? 'กรุณาเลือกบริการอย่างน้อย 1 ประเภท' : 'Please select at least 1 service')
         return
       }
-      setCurrentStep(2)
+      goToStep(2)
       return
     }
 
@@ -210,14 +324,14 @@ function CreateShopContent() {
         setError(lang === 'th' ? 'กรุณาระบุชื่อสาขา' : 'Please enter branch name')
         return
       }
-      setCurrentStep(3)
+      goToStep(3)
     }
   }
 
   function handlePrevStep() {
     setError(null)
-    if (currentStep === 3) setCurrentStep(2)
-    else if (currentStep === 2) setCurrentStep(1)
+    if (currentStep === 3) goToStep(2)
+    else if (currentStep === 2) goToStep(1)
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -270,13 +384,25 @@ function CreateShopContent() {
         .filter((rm) => rm.title !== ''),
     })
 
-    setLoading(false)
-
     if (!res.success || !res.merchant) {
+      setLoading(false)
       setError(res.error || t('errorOccurred'))
       return
     }
 
+    if (logoFile) {
+      const fd = new FormData()
+      fd.append('merchantId', res.merchant.id)
+      fd.append('merchantSlug', res.merchant.slug)
+      fd.append('logo', logoFile)
+      await uploadMerchantLogoAction(fd)
+    }
+
+    try {
+      localStorage.removeItem(DRAFT_STORAGE_KEY)
+    } catch { }
+
+    setLoading(false)
     setCreatedMerchant({
       slug: res.merchant.slug,
       name: res.merchant.name,
@@ -315,7 +441,7 @@ function CreateShopContent() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 font-sans antialiased flex flex-col">
+    <div className="min-h-screen ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 font-sans antialiased flex flex-col">
       {/* Quiet Top Bar (transparent & expanded before scroll, compact glass after scroll) */}
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
@@ -491,7 +617,7 @@ function CreateShopContent() {
                               onClick={() => {
                                 if (isDone) {
                                   setError(null)
-                                  setCurrentStep(s.num)
+                                  goToStep(s.num)
                                 }
                               }}
                               className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums transition-colors duration-150 ${
@@ -538,34 +664,6 @@ function CreateShopContent() {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  {/* LINE Account Link Banner */}
-                  {lineAdminProfile && (
-                    <div className="px-4 py-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-700/15 dark:border-teal-400/20 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        {lineAdminProfile.pictureUrl ? (
-                          <img
-                            src={lineAdminProfile.pictureUrl}
-                            alt={lineAdminProfile.displayName}
-                            className="w-9 h-9 rounded-full object-cover shrink-0"
-                          />
-                        ) : (
-                          <div className="w-9 h-9 rounded-full bg-teal-700 text-white font-semibold text-sm flex items-center justify-center shrink-0">
-                            L
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium text-stone-900 dark:text-stone-100 truncate">
-                            {lineAdminProfile.displayName}
-                          </div>
-                          <p className="text-xs text-teal-700 dark:text-teal-400">
-                            {lang === 'th' ? 'เชื่อมต่อบัญชี LINE เป็นเจ้าของร้านแล้ว' : 'Connected as shop owner via LINE'}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400 shrink-0" aria-hidden="true" />
-                    </div>
-                  )}
-
                   {error && (
                     <div
                       role="alert"
@@ -586,6 +684,58 @@ function CreateShopContent() {
                       transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                       className="space-y-5"
                     >
+                      {/* Optional Shop Photo / Logo Upload */}
+                      <div className="rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-14 h-14 aspect-square rounded-xl overflow-hidden bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 flex items-center justify-center shrink-0">
+                            {logoPreview ? (
+                              <img src={logoPreview} alt="Shop preview" className="w-full h-full object-cover" />
+                            ) : (
+                              <Store className="w-6 h-6 text-stone-400" strokeWidth={1.5} />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
+                              <Camera className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />
+                              <span className="truncate">
+                                {lang === 'th' ? 'รูปโปรไฟล์ร้าน (ไม่บังคับ)' : 'Shop Photo (Optional)'}
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                              {lang === 'th' ? 'JPG, PNG, WebP สูงสุด 5MB' : 'JPG, PNG, WebP up to 5MB'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <input
+                            ref={logoInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/jpg"
+                            onChange={handleLogoSelect}
+                            className="hidden"
+                          />
+                          {logoPreview && (
+                            <button
+                              type="button"
+                              onClick={clearLogo}
+                              aria-label={lang === 'th' ? 'ลบรูปร้าน' : 'Remove photo'}
+                              className="w-10 h-10 rounded-xl border border-stone-900/12 dark:border-stone-100/12 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-stone-500 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                              <X className="w-4 h-4" strokeWidth={1.5} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => logoInputRef.current?.click()}
+                            className="h-10 px-3.5 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 text-xs sm:text-sm font-medium text-stone-800 dark:text-stone-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                          >
+                            <Upload className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                            <span>{logoPreview ? (lang === 'th' ? 'เปลี่ยนรูป' : 'Change') : (lang === 'th' ? 'เลือกรูปร้าน' : 'Upload')}</span>
+                          </button>
+                        </div>
+                      </div>
+
                       {/* Shop Name */}
                       <div>
                         <label htmlFor="shop-name" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
@@ -1473,7 +1623,7 @@ export default function CreateShopPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
+        <div className="min-h-screen ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] flex items-center justify-center p-4">
           <PawSoonLogo variant="monogram" size="lg" />
         </div>
       }
