@@ -16,8 +16,6 @@ import {
   ArrowLeft,
   Building2,
   Users,
-  Sparkles,
-  Scissors,
   Home,
   Search,
   X,
@@ -32,13 +30,21 @@ import { createBookingAction, searchCustomerBookingsAction } from '@/app/actions
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { PawSoonLogo } from '@/components/PawSoonLogo'
+import { StageStepper } from '@/components/StageStepper'
 import { BookingCalendar } from '@/components/BookingCalendar'
 import { SegmentedTimeSlotPicker } from '@/components/SegmentedTimeSlotPicker'
 import { TurnstileWidget } from '@/components/TurnstileWidget'
-import { Tabs } from '@/components/Tabs'
 import { BoardingBookingFlow } from '@/components/BoardingBookingFlow'
 import { formatBangkokDate, formatBangkokDateTime } from '@/lib/date-utils'
 import type { Merchant, Service, ServiceMode, TimeSlotOption, Branch, Staff, Booking } from '@/types/database'
+
+const INPUT_BASE =
+  'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors'
+
+function parseStep(raw: string | null | undefined): 1 | 2 | 3 | null {
+  if (raw === '1' || raw === '2' || raw === '3') return Number(raw) as 1 | 2 | 3
+  return null
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -51,6 +57,7 @@ function BookingPageContent({ params }: PageProps) {
   const searchParams = useSearchParams()
   const serviceParam = searchParams.get('service')
   const { t, lang } = useLanguage()
+  const draftKey = `pawsoon_book_draft_v1_${slug}`
 
   const [merchant, setMerchant] = useState<Merchant | null>(null)
   const [branches, setBranches] = useState<Branch[]>([])
@@ -65,11 +72,13 @@ function BookingPageContent({ params }: PageProps) {
 
   // Step state (1: Branch/Staff/Service, 2: Slot, 3: Customer Info)
   const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [draftHydrated, setDraftHydrated] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
 
   // Date & Slot state
   const today = startOfToday()
-  const [selectedDate, setSelectedDate] = useState<string>(format(today, 'yyyy-MM-dd'))
+  const todayStr = format(today, 'yyyy-MM-dd')
+  const [selectedDate, setSelectedDate] = useState<string>(todayStr)
   const [slots, setSlots] = useState<TimeSlotOption[]>([])
   const [loadingSlots, setLoadingSlots] = useState(false)
   const [selectedSlot, setSelectedSlot] = useState<TimeSlotOption | null>(null)
@@ -189,6 +198,185 @@ function BookingPageContent({ params }: PageProps) {
     checkLiff()
   }, [loadShop])
 
+  const goToStep = useCallback(
+    (next: 1 | 2 | 3, nextService?: ServiceMode) => {
+      setStep(next)
+      const p = new URLSearchParams(searchParams.toString())
+      if (nextService) p.set('service', nextService)
+      p.set('step', String(next))
+      router.replace(`/${slug}/book?${p.toString()}`, { scroll: false })
+    },
+    [router, searchParams, slug]
+  )
+
+  // Hydrate booking draft from localStorage and resolve initial ?step= / ?service= once shop loads
+  useEffect(() => {
+    if (loadingShop || !merchant || draftHydrated) return
+
+    const enabled: ServiceMode[] =
+      Array.isArray(merchant.enabled_services) && merchant.enabled_services.length > 0
+        ? merchant.enabled_services
+        : ['grooming']
+    const dual = enabled.includes('grooming') && enabled.includes('boarding')
+
+    type BookDraft = {
+      service?: ServiceMode
+      step?: number | string
+      branchId?: string | null
+      staffId?: string | null
+      serviceId?: string | null
+      selectedDate?: string
+      selectedSlot?: TimeSlotOption | null
+      customerName?: string
+      customerPhone?: string
+      customerLineId?: string
+      customerNotes?: string
+    }
+
+    let parsed: BookDraft | null = null
+    try {
+      const raw = localStorage.getItem(draftKey)
+      if (raw) parsed = JSON.parse(raw) as BookDraft
+    } catch {
+      parsed = null
+    }
+
+    let restoredSvc: Service | null = null
+    let restoredSlot: TimeSlotOption | null = null
+
+    if (parsed) {
+      if (parsed.branchId) {
+        const branch = branches.find((b) => b.id === parsed.branchId)
+        if (branch) setSelectedBranch(branch)
+      }
+      if (parsed.staffId) {
+        const staff = staffList.find((s) => s.id === parsed.staffId)
+        if (staff) setSelectedStaff(staff)
+      }
+      if (parsed.serviceId) {
+        restoredSvc = services.find((s) => s.id === parsed.serviceId) || null
+        if (restoredSvc) setSelectedService(restoredSvc)
+      }
+      if (typeof parsed.selectedDate === 'string' && parsed.selectedDate >= todayStr) {
+        setSelectedDate(parsed.selectedDate)
+        if (parsed.selectedSlot?.startTime && parsed.selectedSlot?.endTime) {
+          restoredSlot = parsed.selectedSlot
+          setSelectedSlot(restoredSlot)
+        }
+      }
+      if (typeof parsed.customerName === 'string' && parsed.customerName) {
+        setCustomerName(parsed.customerName)
+      }
+      if (typeof parsed.customerPhone === 'string' && parsed.customerPhone) {
+        setCustomerPhone(parsed.customerPhone)
+      }
+      if (typeof parsed.customerLineId === 'string' && parsed.customerLineId) {
+        setCustomerLineId(parsed.customerLineId)
+      }
+      if (typeof parsed.customerNotes === 'string' && parsed.customerNotes) {
+        setCustomerNotes(parsed.customerNotes)
+      }
+    }
+
+    const initialMode: ServiceMode =
+      serviceParam === 'boarding' && enabled.includes('boarding')
+        ? 'boarding'
+        : serviceParam === 'grooming' && enabled.includes('grooming')
+          ? 'grooming'
+          : parsed?.service && enabled.includes(parsed.service)
+            ? parsed.service
+            : enabled[0]
+
+    const urlStep = parseStep(searchParams.get('step'))
+    const savedStep = parseStep(String(parsed?.step ?? ''))
+    let nextStep: 1 | 2 | 3 = urlStep ?? savedStep ?? (initialMode === 'boarding' && dual ? 2 : 1)
+
+    if (initialMode === 'grooming') {
+      if (nextStep >= 2 && !restoredSvc) {
+        nextStep = 1
+      } else if (nextStep === 3 && !restoredSlot) {
+        nextStep = 2
+      }
+    } else {
+      if (dual && nextStep < 2) nextStep = 2
+      if (!dual && nextStep > 2) nextStep = 2
+    }
+
+    setStep(nextStep)
+    if (urlStep !== nextStep || (initialMode !== serviceParam && (dual || initialMode === 'boarding'))) {
+      const p = new URLSearchParams(searchParams.toString())
+      p.set('step', String(nextStep))
+      if (dual || initialMode === 'boarding') p.set('service', initialMode)
+      router.replace(`/${slug}/book?${p.toString()}`, { scroll: false })
+    }
+    setDraftHydrated(true)
+  }, [
+    loadingShop,
+    merchant,
+    draftHydrated,
+    draftKey,
+    branches,
+    staffList,
+    services,
+    todayStr,
+    serviceParam,
+    searchParams,
+    router,
+    slug,
+  ])
+
+  // Persist booking draft to localStorage whenever step or selections change
+  useEffect(() => {
+    if (!draftHydrated || !merchant) return
+
+    const enabled: ServiceMode[] =
+      Array.isArray(merchant.enabled_services) && merchant.enabled_services.length > 0
+        ? merchant.enabled_services
+        : ['grooming']
+    const currentMode: ServiceMode =
+      serviceParam === 'boarding' && enabled.includes('boarding')
+        ? 'boarding'
+        : serviceParam === 'grooming' && enabled.includes('grooming')
+          ? 'grooming'
+          : enabled[0]
+
+    try {
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          service: currentMode,
+          step,
+          branchId: selectedBranch?.id ?? null,
+          staffId: selectedStaff?.id ?? null,
+          serviceId: selectedService?.id ?? null,
+          selectedDate,
+          selectedSlot,
+          customerName,
+          customerPhone,
+          customerLineId,
+          customerNotes,
+        })
+      )
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    draftHydrated,
+    merchant,
+    draftKey,
+    serviceParam,
+    step,
+    selectedBranch,
+    selectedStaff,
+    selectedService,
+    selectedDate,
+    selectedSlot,
+    customerName,
+    customerPhone,
+    customerLineId,
+    customerNotes,
+  ])
+
   // 2. Fetch Slots whenever date, service, branch, or staff changes
   const loadSlots = useCallback(async () => {
     if (!selectedService || !slug) return
@@ -289,6 +477,10 @@ function BookingPageContent({ params }: PageProps) {
       return
     }
 
+    try {
+      localStorage.removeItem(draftKey)
+    } catch {}
+
     router.push(`/${slug}/booking/${res.bookingId}`)
   }
 
@@ -330,15 +522,13 @@ function BookingPageContent({ params }: PageProps) {
         : enabledServices[0]
 
   const switchMode = (mode: ServiceMode) => {
-    const p = new URLSearchParams(searchParams.toString())
-    p.set('service', mode)
-    router.replace(`/${slug}/book?${p.toString()}`, { scroll: false })
-    setStep(1)
+    const nextStep: 1 | 2 | 3 = mode === 'boarding' && hasBothServices ? 2 : 1
+    goToStep(nextStep, mode)
     setIsCollapsed(false)
   }
 
   return (
-    <div className="min-h-screen ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
+    <div className="h-[100dvh] overflow-hidden ps-pet-bg bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col font-sans antialiased">
       <header
         className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
           isScrolled || isSearchOpen
@@ -352,10 +542,16 @@ function BookingPageContent({ params }: PageProps) {
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            {step > 1 ? (
+            {step > 1 || (activeMode === 'boarding' && hasBothServices) ? (
               <button
                 type="button"
-                onClick={() => setStep((s) => (s - 1) as 1 | 2)}
+                onClick={() => {
+                  if (activeMode === 'boarding' && hasBothServices && step <= 2) {
+                    switchMode('grooming')
+                  } else if (step > 1) {
+                    goToStep((step - 1) as 1 | 2)
+                  }
+                }}
                 aria-label={lang === 'th' ? 'ย้อนกลับ' : 'Back'}
                 className="w-10 h-10 rounded-xl bg-white/80 dark:bg-[#1E1B18]/90 hover:bg-white dark:hover:bg-[#1E1B18] text-stone-700 dark:text-stone-100 flex items-center justify-center transition-colors active:scale-95 shrink-0 backdrop-blur-md border border-stone-900/12 dark:border-stone-100/12 cursor-pointer"
               >
@@ -487,7 +683,7 @@ function BookingPageContent({ params }: PageProps) {
       </header>
 
       {/* 2. Content Body Area */}
-      <div className="grow relative flex flex-col justify-end sm:justify-center items-center px-0 pt-20 sm:px-6 sm:pt-24 pb-0 sm:pb-10 w-full overflow-hidden">
+      <div className="flex-1 min-h-0 relative flex flex-col justify-end sm:justify-center items-center px-0 pt-16 sm:px-6 sm:pt-20 pb-0 sm:pb-6 w-full overflow-hidden">
         {/* Centered Shop Logo & Info in the Backdrop when sheet is collapsed */}
         <div
           className={`absolute inset-0 pb-36 flex flex-col items-center justify-center transition-all duration-500 z-0 ${
@@ -513,29 +709,6 @@ function BookingPageContent({ params }: PageProps) {
           <p className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-0.5 text-center">
             {merchant.open_time.slice(0, 5)} - {merchant.close_time.slice(0, 5)} น.
           </p>
-          {hasBothServices && (
-            <div className="mt-4 w-full max-w-xs px-4">
-              <Tabs<ServiceMode>
-                ariaLabel={lang === 'th' ? 'เลือกประเภทบริการ' : 'Select service type'}
-                size="sm"
-                className="w-full"
-                value={activeMode}
-                onChange={switchMode}
-                items={[
-                  {
-                    id: 'grooming',
-                    label: lang === 'th' ? 'อาบน้ำ - ตัดขน' : 'Grooming',
-                    icon: <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />,
-                  },
-                  {
-                    id: 'boarding',
-                    label: lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Pet Boarding',
-                    icon: <Home className="w-3.5 h-3.5" strokeWidth={1.75} />,
-                  },
-                ]}
-              />
-            </div>
-          )}
         </div>
 
         {/* Main Card Container (Draggable Sheet with interactive pull-down) */}
@@ -554,11 +727,10 @@ function BookingPageContent({ params }: PageProps) {
             y: isCollapsed ? '75%' : '0%',
           }}
           transition={{
-            type: 'spring',
-            damping: 28,
-            stiffness: 280,
+            duration: 0.24,
+            ease: [0.22, 1, 0.36, 1],
           }}
-          className="w-full max-w-xl bg-white dark:bg-[#1E1B18] border-t sm:border border-stone-900/10 dark:border-stone-100/10 rounded-t-3xl sm:rounded-2xl shadow-[0_16px_40px_-20px_rgba(28,25,23,0.14)] dark:shadow-none h-[calc(100vh-5rem)] sm:h-auto sm:max-h-[calc(100vh-8rem)] flex flex-col overflow-hidden will-change-transform z-10"
+          className="w-full max-w-xl bg-white dark:bg-[#1E1B18] border-t sm:border border-stone-900/10 dark:border-stone-100/10 rounded-t-3xl sm:rounded-2xl shadow-[0_16px_40px_-20px_rgba(28,25,23,0.14)] dark:shadow-none h-full sm:h-auto sm:max-h-full flex flex-col overflow-hidden will-change-transform z-10"
         >
           {/* Mobile Pull Indicator / Drag Handle */}
           <div
@@ -566,23 +738,75 @@ function BookingPageContent({ params }: PageProps) {
             className="flex flex-col items-center justify-center pt-3 pb-2 shrink-0 cursor-grab active:cursor-grabbing select-none group"
           >
             <div className="w-12 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-full group-hover:bg-orange-500 transition-colors" />
-            <span className="text-[10px] text-stone-400 dark:text-stone-500 mt-1 font-medium sm:hidden">
+            <span className="text-[11px] text-stone-400 dark:text-stone-500 mt-1 font-medium sm:hidden">
               {isCollapsed ? 'แตะหรือลากขึ้นเพื่อเปิด' : 'ลากลงหรือแตะเพื่อพับ'}
             </span>
           </div>
 
+          {/* Pinned Stage Stepper */}
+          <div className="shrink-0 px-4 sm:px-6 pt-1 pb-4 border-b border-stone-900/8 dark:border-stone-100/8">
+            <StageStepper
+              steps={
+                activeMode === 'boarding'
+                  ? hasBothServices
+                    ? [
+                        { num: 1, title: lang === 'th' ? 'เลือกบริการ' : 'Service' },
+                        { num: 2, title: lang === 'th' ? 'วันพัก & ห้องพัก' : 'Dates & Room' },
+                        { num: 3, title: lang === 'th' ? 'ข้อมูลน้อง' : 'Pet Details' },
+                      ]
+                    : [
+                        { num: 1, title: lang === 'th' ? 'วันพัก & ห้องพัก' : 'Dates & Room' },
+                        { num: 2, title: lang === 'th' ? 'ข้อมูลน้อง' : 'Pet Details' },
+                      ]
+                  : [
+                      { num: 1, title: lang === 'th' ? 'เลือกบริการ' : 'Service' },
+                      { num: 2, title: lang === 'th' ? 'วัน & เวลา' : 'Date & Time' },
+                      { num: 3, title: lang === 'th' ? 'ข้อมูลจองคิว' : 'Details' },
+                    ]
+              }
+              currentStep={
+                activeMode === 'boarding'
+                  ? hasBothServices
+                    ? step < 2
+                      ? 2
+                      : step
+                    : step >= 2
+                      ? 2
+                      : 1
+                  : step
+              }
+              lang={lang}
+              ariaLabel={
+                activeMode === 'boarding'
+                  ? lang === 'th'
+                    ? 'ขั้นตอนการจองรับฝาก'
+                    : 'Boarding booking steps'
+                  : lang === 'th'
+                    ? 'ขั้นตอนการจองคิว'
+                    : 'Booking steps'
+              }
+              onStepClick={(n) => {
+                if (activeMode === 'boarding' && hasBothServices && n === 1) {
+                  switchMode('grooming')
+                  return
+                }
+                goToStep(n as 1 | 2 | 3)
+              }}
+            />
+          </div>
+
           {/* Inner Scrollable Container */}
-          <div className="overflow-y-auto p-5 sm:p-7 space-y-5 grow overscroll-contain">
+          <div className="overflow-y-auto p-4 sm:p-6 space-y-4 flex-1 min-h-0 overscroll-contain">
 
         {/* Search Results / Notification Modal when searched from Navbar */}
         {step === 1 && (searchResults !== null || searchError) && (
-          <div className="space-y-2.5 pt-1">
+          <div className="space-y-3 pt-1">
             {/* Search Results Display */}
             {searchResults !== null && (
-              <div className="bg-stone-50 dark:bg-stone-850/80 border border-stone-200 dark:border-stone-800 rounded-2xl p-3.5 space-y-2.5 shadow-2xs">
+              <div className="bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                    <Ticket className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-xs font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                    <Ticket className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
                     <span>ผลการค้นหาคิว ({searchResults.length})</span>
                   </span>
                   <button
@@ -591,16 +815,16 @@ function BookingPageContent({ params }: PageProps) {
                       setSearchResults(null)
                       setSearchError(null)
                     }}
-                    className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-0.5 cursor-pointer"
+                    className="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 p-1 transition-colors cursor-pointer"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
 
                 {searchResults.length === 0 ? (
                   <div className="text-center py-3 text-xs text-stone-500 dark:text-stone-400">
                     <p className="font-semibold text-stone-700 dark:text-stone-300">ไม่พบคิวที่ตรงกับข้อมูล</p>
-                    <p className="text-[11px] mt-0.5">กรุณาตรวจสอบเบอร์โทรศัพท์หรือรหัสคิวอีกครั้ง</p>
+                    <p className="text-[11px] mt-1">กรุณาตรวจสอบเบอร์โทรศัพท์หรือรหัสคิวอีกครั้ง</p>
                   </div>
                 ) : (
                   <div className="space-y-2 max-h-60 overflow-y-auto">
@@ -613,39 +837,43 @@ function BookingPageContent({ params }: PageProps) {
                       return (
                         <div
                           key={b.id}
-                          className="bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 rounded-xl p-3 flex items-center justify-between gap-3 shadow-2xs"
+                          className="bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-3 flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded-md">
+                              <span className="font-mono text-xs font-medium text-stone-600 dark:text-stone-400 tabular-nums">
                                 #{b.id.slice(0, 8).toUpperCase()}
                               </span>
-                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md uppercase ${
-                                isCompleted
-                                  ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400'
-                                  : isConfirmed
-                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
-                                  : isCancelled
-                                  ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
-                                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400'
-                              }`}>
+                              <span
+                                className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                                  isCompleted
+                                    ? 'text-stone-600 dark:text-stone-400'
+                                    : isConfirmed
+                                      ? 'text-[#0F766E] dark:text-[#2DD4BF]'
+                                      : isCancelled
+                                        ? 'text-rose-700 dark:text-rose-400'
+                                        : 'text-amber-700 dark:text-amber-400'
+                                }`}
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
                                 {isCompleted ? 'เสร็จสิ้น' : isConfirmed ? 'ยืนยันแล้ว' : isCancelled ? 'ยกเลิก' : 'รอชำระ'}
                               </span>
                             </div>
-                            <div className="font-bold text-xs text-stone-900 dark:text-white truncate mt-1">
+                            <div className="font-semibold text-xs text-stone-900 dark:text-stone-100 truncate mt-1">
                               {b.services?.title || 'บริการ'}
                             </div>
-                            <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                              📅 {formatBangkokDateTime(startTime)} น.
+                            <div className="text-xs font-mono tabular-nums text-stone-500 dark:text-stone-400 mt-1 flex items-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 text-stone-400 shrink-0" strokeWidth={1.5} />
+                              <span>{formatBangkokDateTime(startTime)} น.</span>
                             </div>
                           </div>
 
                           <Link
                             href={`/${slug}/checking/${b.id}`}
-                            className="px-3 py-1.5 bg-primary text-white hover:bg-primary/90 rounded-xl text-xs font-semibold shrink-0 transition flex items-center gap-1 active:scale-95 shadow-xs"
+                            className="px-3 h-8 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-lg text-xs font-medium shrink-0 transition-colors inline-flex items-center gap-1"
                           >
                             <span>ดูตั๋วคิว</span>
-                            <ChevronRight className="w-3 h-3" />
+                            <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </Link>
                         </div>
                       )
@@ -656,17 +884,17 @@ function BookingPageContent({ params }: PageProps) {
             )}
 
             {searchError && (
-              <div className="p-2.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 rounded-xl text-xs text-rose-600 dark:text-rose-400 flex items-center justify-between gap-2">
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                   <span>{searchError}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSearchError(null)}
-                  className="text-rose-400 hover:text-rose-600 p-0.5 cursor-pointer"
+                  className="text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-200 p-1 transition-colors cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
             )}
@@ -679,33 +907,14 @@ function BookingPageContent({ params }: PageProps) {
             merchant={merchant}
             lang={lang}
             step={step}
-            onStepChange={setStep}
+            onStepChange={goToStep}
+            onBackToServices={hasBothServices ? () => switchMode('grooming') : undefined}
             defaultCustomerName={customerName}
             defaultCustomerPhone={customerPhone}
             defaultCustomerLineId={customerLineId}
           />
         ) : (
           <>
-        {/* Progress Bar & Step Subtitle */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold">
-            <span className="text-stone-800 dark:text-stone-200">
-              {step === 1 && t('step1Title')}
-              {step === 2 && t('step2Title')}
-              {step === 3 && t('step3Title')}
-            </span>
-            <span className="text-[11px] font-bold text-orange-600 dark:text-orange-400">
-              {t('stepOf', { step })}
-            </span>
-          </div>
-          <div className="w-full bg-stone-100 dark:bg-stone-800 h-1.5 rounded-full overflow-hidden">
-            <div
-              className="bg-orange-600 dark:bg-orange-500 h-full rounded-full transition-all duration-300"
-              style={{ width: `${(step / 3) * 100}%` }}
-            />
-          </div>
-        </div>
-
         <main className="w-full">
 
           <AnimatePresence mode="wait">
@@ -713,17 +922,17 @@ function BookingPageContent({ params }: PageProps) {
             {step === 1 && (
               <motion.div
                 key="step1"
-                initial={{ opacity: 0, x: -10 }}
+                initial={{ opacity: 0, x: -6 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 10 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, x: 6 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 className="space-y-4"
               >
                 {/* Branch Selector (Directly from branches table) */}
                 {branches.length > 0 && (
-                  <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
-                    <label className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
+                  <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
                       <span>{t('selectBranch')}</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -737,13 +946,14 @@ function BookingPageContent({ params }: PageProps) {
                               setSelectedBranch(b)
                               setSelectedStaff(null)
                             }}
-                            className={`p-2.5 rounded-xl border text-left text-xs transition active:scale-98 ${isSel
-                                ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/40 font-bold text-orange-700 dark:text-orange-300 ring-1 ring-orange-500'
-                                : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-300'
-                              }`}
+                            className={`p-3 rounded-xl border text-left text-xs transition-colors cursor-pointer ${
+                              isSel
+                                ? 'border-[#C2410C] dark:border-[#FB923C] bg-[#C2410C]/8 dark:bg-[#FB923C]/10 text-stone-900 dark:text-stone-100'
+                                : 'border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18] text-stone-700 dark:text-stone-300 hover:border-stone-900/25 dark:hover:border-stone-100/25'
+                            }`}
                           >
-                            <div className="font-semibold">{b.name}</div>
-                            {b.address && <div className="text-[10px] text-stone-400 mt-0.5 truncate">{b.address}</div>}
+                            <div className="font-semibold text-stone-900 dark:text-stone-100">{b.name}</div>
+                            {b.address && <div className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">{b.address}</div>}
                           </button>
                         )
                       })}
@@ -753,22 +963,25 @@ function BookingPageContent({ params }: PageProps) {
 
                 {/* Staff / Provider Selector (if staff exist) */}
                 {staffList.length > 0 && (
-                  <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
-                    <label className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
+                  <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                      <Users className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
                       <span>{t('selectStaff')}</span>
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       <button
                         type="button"
                         onClick={() => setSelectedStaff(null)}
-                        className={`p-2.5 rounded-xl border text-center text-xs transition active:scale-98 flex flex-col items-center justify-center min-h-[52px] ${selectedStaff === null
-                            ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/40 font-bold text-orange-700 dark:text-orange-300 ring-1 ring-orange-500'
-                            : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-300'
-                          }`}
+                        className={`p-3 rounded-xl border text-center text-xs transition-colors cursor-pointer flex flex-col items-center justify-center min-h-[72px] ${
+                          selectedStaff === null
+                            ? 'border-[#C2410C] dark:border-[#FB923C] bg-[#C2410C]/8 dark:bg-[#FB923C]/10 text-stone-900 dark:text-stone-100'
+                            : 'border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18] text-stone-700 dark:text-stone-300 hover:border-stone-900/25 dark:hover:border-stone-100/25'
+                        }`}
                       >
-                        <Sparkles className="w-4 h-4 text-amber-500 mb-1" />
-                        <span>{t('anyStaff')}</span>
+                        <div className="w-7 h-7 rounded-full bg-stone-100 dark:bg-[#161412] text-stone-500 dark:text-stone-400 flex items-center justify-center mb-1">
+                          <Users className="w-4 h-4" strokeWidth={1.5} />
+                        </div>
+                        <span className="font-medium">{t('anyStaff')}</span>
                       </button>
                       {staffList
                         .filter((stf) => !selectedBranch || stf.branch_id === selectedBranch.id)
@@ -779,18 +992,19 @@ function BookingPageContent({ params }: PageProps) {
                               key={stf.id}
                               type="button"
                               onClick={() => setSelectedStaff(stf)}
-                              className={`p-2 rounded-xl border text-center text-xs transition active:scale-98 flex flex-col items-center justify-center min-h-[52px] ${isSel
-                                  ? 'border-orange-600 bg-orange-50/70 dark:bg-orange-950/40 font-bold text-orange-700 dark:text-orange-300 ring-1 ring-orange-500'
-                                  : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:border-stone-300'
-                                }`}
+                              className={`p-3 rounded-xl border text-center text-xs transition-colors cursor-pointer flex flex-col items-center justify-center min-h-[72px] ${
+                                isSel
+                                  ? 'border-[#C2410C] dark:border-[#FB923C] bg-[#C2410C]/8 dark:bg-[#FB923C]/10 text-stone-900 dark:text-stone-100'
+                                  : 'border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18] text-stone-700 dark:text-stone-300 hover:border-stone-900/25 dark:hover:border-stone-100/25'
+                              }`}
                             >
-                              <div className="w-7 h-7 rounded-full bg-orange-100 dark:bg-orange-900/60 text-orange-600 dark:text-orange-300 font-bold flex items-center justify-center text-[10px] mb-1">
+                              <div className="w-7 h-7 rounded-full bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 text-stone-700 dark:text-stone-300 font-semibold flex items-center justify-center text-[11px] mb-1">
                                 {stf.nickname ? stf.nickname.charAt(0) : stf.name.charAt(0)}
                               </div>
-                              <span className="font-semibold truncate max-w-full">
+                              <span className="font-medium truncate max-w-full">
                                 {stf.nickname || stf.name}
                               </span>
-                              <span className="text-[9px] text-stone-400 truncate max-w-full">
+                              <span className="text-[11px] text-stone-500 dark:text-stone-400 truncate max-w-full">
                                 {stf.role_title || 'ช่าง'}
                               </span>
                             </button>
@@ -802,14 +1016,41 @@ function BookingPageContent({ params }: PageProps) {
 
                 {/* Service list (filtered by selected staff if any) */}
                 <div className="space-y-3">
-                  <label className="text-xs font-bold text-stone-900 dark:text-white block px-1">
-                    {t('selectService')} ({
-                      services.filter((s) => {
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-medium text-stone-700 dark:text-stone-300">
+                      {t('selectService')}
+                    </span>
+                    <span className="text-xs font-mono text-stone-400 dark:text-stone-500 tabular-nums">
+                      {services.filter((s) => {
                         if (!selectedStaff) return true
                         return selectedStaff.staff_services?.some((ss) => ss.service_id === s.id)
-                      }).length
-                    })
-                  </label>
+                      }).length + (hasBothServices ? 1 : 0)}
+                    </span>
+                  </div>
+                  {hasBothServices && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode('boarding')}
+                      className="w-full text-left p-4 rounded-xl border transition-colors cursor-pointer bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border-stone-900/10 dark:border-stone-100/10 hover:border-[#C2410C]/50 dark:hover:border-[#FB923C]/50"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <Home className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" strokeWidth={1.5} />
+                            <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm sm:text-base truncate">
+                              {lang === 'th' ? 'รับฝากสัตว์เลี้ยง' : 'Pet Boarding'}
+                            </h3>
+                          </div>
+                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
+                            {lang === 'th'
+                              ? 'ค้างคืนหรือฝากรายวัน (Daycare) · เลือกวันเข้าพักและห้องพัก'
+                              : 'Overnight or daycare stay · Choose dates and room type'}
+                          </p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-stone-400 dark:text-stone-500 shrink-0" strokeWidth={1.5} />
+                      </div>
+                    </button>
+                  )}
                   {services
                     .filter((service) => {
                       if (!selectedStaff) return true
@@ -820,54 +1061,52 @@ function BookingPageContent({ params }: PageProps) {
                       const deposit = service.deposit_amount ?? merchant.default_deposit
 
                       return (
-                        <div
+                        <button
                           key={service.id}
+                          type="button"
                           onClick={() => {
                             setSelectedService(service)
-                            setStep(2)
+                            goToStep(2)
                           }}
-                          className={`p-4 rounded-2xl border transition-all cursor-pointer relative active:scale-[0.99] ${isSelected
-                              ? 'bg-orange-50/70 dark:bg-orange-950/40 border-orange-500 ring-1 ring-orange-500'
-                              : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700 shadow-2xs'
-                            }`}
+                          className={`w-full text-left p-4 rounded-xl border transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#C2410C]/8 dark:bg-[#FB923C]/10 border-[#C2410C] dark:border-[#FB923C]'
+                              : 'bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border-stone-900/10 dark:border-stone-100/10 hover:border-stone-900/25 dark:hover:border-stone-100/25'
+                          }`}
                         >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex-1">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
-                                <h3 className="font-bold text-stone-900 dark:text-white text-base">
+                                <h3 className="font-semibold text-stone-900 dark:text-stone-100 text-sm sm:text-base truncate">
                                   {service.title}
                                 </h3>
                                 {isSelected && (
-                                  <span className="w-5 h-5 rounded-full bg-orange-600 dark:bg-orange-500 text-white flex items-center justify-center">
-                                    <Check className="w-3 h-3 stroke-[3]" />
-                                  </span>
+                                  <Check className="w-4 h-4 text-[#C2410C] dark:text-[#FB923C] shrink-0" strokeWidth={2} />
                                 )}
                               </div>
                               {service.description && (
-                                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed">
+                                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 leading-relaxed line-clamp-2">
                                   {service.description}
                                 </p>
                               )}
 
-                              <div className="flex items-center gap-3 mt-3 text-xs">
-                                <span className="flex items-center gap-1 text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/60 px-2 py-0.5 rounded-md border border-orange-200 dark:border-orange-800/60 font-semibold">
-                                  <Clock className="w-3 h-3" />
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs">
+                                <span className="inline-flex items-center gap-1 text-stone-600 dark:text-stone-400 font-mono tabular-nums">
+                                  <Clock className="w-3.5 h-3.5 text-stone-400" strokeWidth={1.5} />
                                   {service.duration_min} {t('minutes')}
                                 </span>
-                                <span className="font-bold text-stone-800 dark:text-stone-200">
+                                <span className="font-mono font-semibold text-stone-900 dark:text-stone-100 tabular-nums">
                                   ฿{Number(service.price).toLocaleString()}
                                 </span>
-                                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                                  {Number(deposit) > 0 ? `(${t('depositAmount')} ฿${Number(deposit).toLocaleString()})` : `(${lang === 'th' ? 'ไม่มีมัดจำ' : 'No Deposit'})`}
+                                <span className="text-xs font-mono text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
+                                  {Number(deposit) > 0 ? `${t('depositAmount')} ฿${Number(deposit).toLocaleString()}` : (lang === 'th' ? 'ไม่มีมัดจำ' : 'No deposit')}
                                 </span>
                               </div>
                             </div>
 
-                            <div className="self-center text-stone-400 dark:text-stone-500">
-                              <ChevronRight className="w-5 h-5" />
-                            </div>
+                            <ChevronRight className="w-4 h-4 text-stone-400 dark:text-stone-500 shrink-0" strokeWidth={1.5} />
                           </div>
-                        </div>
+                        </button>
                       )
                     })}
                 </div>
@@ -878,30 +1117,31 @@ function BookingPageContent({ params }: PageProps) {
             {step === 2 && selectedService && (
               <motion.div
                 key="step2"
-                initial={{ opacity: 0, x: -10 }}
+                initial={{ opacity: 0, x: -6 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 10 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-5"
+                exit={{ opacity: 0, x: 6 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-4"
               >
                 {/* Selected Service Recap */}
-                <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-xl p-3 flex items-center justify-between shadow-2xs">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-orange-600 dark:text-orange-400 tracking-wider">
+                <div className="bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-xs text-stone-500 dark:text-stone-400 block">
                       {t('selectedService')}
                     </span>
-                    <p className="text-sm font-bold text-stone-900 dark:text-white">{selectedService.title}</p>
+                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">{selectedService.title}</p>
                     {(selectedBranch || selectedStaff) && (
-                      <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                        {selectedBranch ? `สาขา: ${selectedBranch.name}` : ''}
-                        {selectedBranch && selectedStaff ? ' • ' : ''}
-                        {selectedStaff ? `ช่าง: ${selectedStaff.nickname || selectedStaff.name}` : ''}
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                        {selectedBranch ? selectedBranch.name : ''}
+                        {selectedBranch && selectedStaff ? ' · ' : ''}
+                        {selectedStaff ? (selectedStaff.nickname || selectedStaff.name) : ''}
                       </p>
                     )}
                   </div>
                   <button
-                    onClick={() => setStep(1)}
-                    className="text-xs text-orange-600 dark:text-orange-400 hover:underline font-semibold"
+                    type="button"
+                    onClick={() => goToStep(1)}
+                    className="text-xs text-[#C2410C] dark:text-[#FB923C] hover:underline font-medium shrink-0 cursor-pointer"
                   >
                     {t('change')}
                   </button>
@@ -909,7 +1149,7 @@ function BookingPageContent({ params }: PageProps) {
 
                 {/* Interactive Month & Date Calendar */}
                 <div>
-                  <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-2">
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-2">
                     {t('selectDate')}
                   </label>
                   <BookingCalendar
@@ -923,11 +1163,11 @@ function BookingPageContent({ params }: PageProps) {
                 {/* Time Slot Picker */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300">
                       {t('selectTimeSlot')} ({selectedService.duration_min} {t('minutes')})
                     </label>
                     {loadingSlots && (
-                      <span className="text-[11px] text-orange-600 dark:text-orange-400 animate-pulse font-medium">
+                      <span className="text-xs text-stone-500 dark:text-stone-400">
                         {t('calculatingSlots')}
                       </span>
                     )}
@@ -936,15 +1176,15 @@ function BookingPageContent({ params }: PageProps) {
                   {loadingSlots ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {[1, 2, 3, 4, 5, 6].map((i) => (
-                        <div key={i} className="h-11 bg-stone-200 dark:bg-stone-900 rounded-xl animate-pulse" />
+                        <div key={i} className="h-11 bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 rounded-xl" />
                       ))}
                     </div>
                   ) : slots.length === 0 ? (
-                    <div className="p-8 text-center bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl">
+                    <div className="p-8 text-center bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl">
                       <p className="text-xs text-stone-500 dark:text-stone-400">{t('noAvailableSlots')}</p>
                     </div>
                   ) : (
-                    <div className="p-2 sm:p-3 border border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-950/40">
+                    <div className="p-3 border border-stone-900/10 dark:border-stone-100/10 rounded-xl bg-[#FAF7F2]/60 dark:bg-[#161412]/70">
                       <SegmentedTimeSlotPicker
                         slots={slots}
                         selectedSlot={selectedSlot}
@@ -959,12 +1199,13 @@ function BookingPageContent({ params }: PageProps) {
 
                 {/* Next Button */}
                 <button
+                  type="button"
                   disabled={!selectedSlot}
-                  onClick={() => setStep(3)}
-                  className="w-full py-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white font-semibold text-sm shadow-md shadow-orange-600/20 flex items-center justify-center gap-2 transition disabled:opacity-40 active:scale-98"
+                  onClick={() => goToStep(3)}
+                  className="w-full h-11 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span>{t('nextCustomerInfo')}</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </motion.div>
             )}
@@ -973,101 +1214,100 @@ function BookingPageContent({ params }: PageProps) {
             {step === 3 && selectedService && selectedSlot && (
               <motion.form
                 key="step3"
-                initial={{ opacity: 0, x: -10 }}
+                initial={{ opacity: 0, x: -6 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 10 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, x: 6 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 onSubmit={handleSubmitBooking}
                 className="space-y-4"
               >
                 {/* Booking Summary Box */}
-                <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4 space-y-2.5 shadow-2xs">
-                  <div className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider mb-1">
+                <div className="bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-2">
+                  <div className="text-xs font-medium text-stone-500 dark:text-stone-400 mb-1">
                     {t('bookingSummary')}
                   </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-stone-600 dark:text-stone-400">{t('service')}:</span>
-                    <span className="font-bold text-stone-900 dark:text-white">{selectedService.title}</span>
+                  <div className="flex justify-between gap-3 text-xs">
+                    <span className="text-stone-500 dark:text-stone-400">{t('service')}</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100 text-right">{selectedService.title}</span>
                   </div>
                   {selectedBranch && (
-                    <div className="flex justify-between text-xs">
-                      <span className="text-stone-600 dark:text-stone-400">{t('selectBranch')}:</span>
-                      <span className="font-semibold text-stone-800 dark:text-stone-200">{selectedBranch.name}</span>
+                    <div className="flex justify-between gap-3 text-xs">
+                      <span className="text-stone-500 dark:text-stone-400">{t('selectBranch')}</span>
+                      <span className="font-medium text-stone-800 dark:text-stone-200 text-right">{selectedBranch.name}</span>
                     </div>
                   )}
                   {selectedStaff && (
-                    <div className="flex justify-between text-xs">
-                      <span className="text-stone-600 dark:text-stone-400">{t('selectStaff')}:</span>
-                      <span className="font-semibold text-orange-600 dark:text-orange-400">
-                        {selectedStaff.nickname || selectedStaff.name} ({selectedStaff.role_title})
+                    <div className="flex justify-between gap-3 text-xs">
+                      <span className="text-stone-500 dark:text-stone-400">{t('selectStaff')}</span>
+                      <span className="font-medium text-stone-800 dark:text-stone-200 text-right">
+                        {selectedStaff.nickname || selectedStaff.name}
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between text-xs">
-                    <span className="text-stone-600 dark:text-stone-400">{t('dateTime')}:</span>
-                    <span className="font-bold text-orange-600 dark:text-orange-300">
+                  <div className="flex justify-between gap-3 text-xs">
+                    <span className="text-stone-500 dark:text-stone-400">{t('dateTime')}</span>
+                    <span className="font-mono font-medium text-stone-900 dark:text-stone-100 tabular-nums text-right">
                       {formatBangkokDate(selectedSlot.startTime)} ({selectedSlot.displayTime} น.)
                     </span>
                   </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-stone-600 dark:text-stone-400">{t('fullPrice')}:</span>
-                    <span className="text-stone-800 dark:text-stone-200">฿{Number(selectedService.price).toLocaleString()}</span>
+                  <div className="flex justify-between gap-3 text-xs">
+                    <span className="text-stone-500 dark:text-stone-400">{t('fullPrice')}</span>
+                    <span className="font-mono text-stone-800 dark:text-stone-200 tabular-nums">฿{Number(selectedService.price).toLocaleString()}</span>
                   </div>
-                  <div className="border-t border-stone-200 dark:border-stone-800 pt-2 flex justify-between text-sm font-bold">
-                    <span className="text-emerald-600 dark:text-emerald-400">{t('depositToPay')}:</span>
-                    <span className="text-emerald-600 dark:text-emerald-400">
+                  <div className="border-t border-stone-900/8 dark:border-stone-100/8 pt-3 flex justify-between text-sm font-semibold">
+                    <span className="text-[#0F766E] dark:text-[#2DD4BF]">{t('depositToPay')}</span>
+                    <span className="font-mono text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                       {Number(selectedService.deposit_amount ?? merchant.default_deposit) > 0
                         ? `฿${Number(selectedService.deposit_amount ?? merchant.default_deposit).toLocaleString()}`
-                        : (lang === 'th' ? '฿0 (ไม่มีมัดจำ)' : '฿0 (No Deposit)')}
+                        : (lang === 'th' ? '฿0 (ไม่มีมัดจำ)' : '฿0 (No deposit)')}
                     </span>
                   </div>
                 </div>
 
                 {errorMessage && (
-                  <div className="p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                     <span>{errorMessage}</span>
                   </div>
                 )}
 
                 {/* LINE Profile Auto-Fill Indicator */}
                 {lineCustomerProfile && (
-                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl flex items-center justify-between shadow-2xs">
-                    <div className="flex items-center gap-2.5">
+                  <div className="p-3 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-xl flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       {lineCustomerProfile.pictureUrl ? (
                         <img
                           src={lineCustomerProfile.pictureUrl}
                           alt={lineCustomerProfile.displayName}
-                          className="w-8 h-8 rounded-full object-cover border border-emerald-500/40"
+                          className="w-8 h-8 rounded-full object-cover shrink-0"
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-[#06C755] text-white font-bold text-xs flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-[#06C755] text-white font-semibold text-xs flex items-center justify-center shrink-0">
                           L
                         </div>
                       )}
-                      <div>
-                        <div className="text-xs font-bold text-stone-900 dark:text-white flex items-center gap-1">
-                          <span>{lineCustomerProfile.displayName}</span>
-                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">(LINE Profile)</span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-stone-900 dark:text-stone-100 truncate">
+                          {lineCustomerProfile.displayName}
                         </div>
-                        <p className="text-[10px] text-stone-500 dark:text-stone-400">
-                          {lang === 'th' ? 'ดึงข้อมูลและเชื่อมต่อตั๋วคิวเข้า LINE อัตโนมัติ' : 'Linked for instant LINE booking passes'}
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                          {lang === 'th' ? 'ดึงข้อมูลและส่งบัตรคิวผ่าน LINE อัตโนมัติ' : 'Linked for LINE booking passes'}
                         </p>
                       </div>
                     </div>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-[#0F766E] dark:bg-[#2DD4BF] shrink-0" aria-hidden="true" />
                   </div>
                 )}
 
                 {/* Input Fields */}
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
+                    <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
                       {t('customerName')} <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <User className="w-4 h-4" />
+                        <User className="w-4 h-4" strokeWidth={1.5} />
                       </div>
                       <input
                         type="text"
@@ -1075,18 +1315,18 @@ function BookingPageContent({ params }: PageProps) {
                         placeholder={t('customerNamePlaceholder')}
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
+                        className={`${INPUT_BASE} pl-10 pr-3`}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
+                    <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
                       {t('customerPhone')} <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <Phone className="w-4 h-4" />
+                        <Phone className="w-4 h-4" strokeWidth={1.5} />
                       </div>
                       <input
                         type="tel"
@@ -1094,43 +1334,43 @@ function BookingPageContent({ params }: PageProps) {
                         placeholder={t('customerPhonePlaceholder')}
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
+                        className={`${INPUT_BASE} pl-10 pr-3 font-mono tabular-nums`}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
+                    <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
                       {t('customerLineId')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <MessageSquare className="w-4 h-4" />
+                        <MessageSquare className="w-4 h-4" strokeWidth={1.5} />
                       </div>
                       <input
                         type="text"
                         placeholder={t('customerLineIdPlaceholder')}
                         value={customerLineId}
                         onChange={(e) => setCustomerLineId(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
+                        className={`${INPUT_BASE} pl-10 pr-3`}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
+                    <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
                       {t('customerNotes')}
                     </label>
                     <div className="relative">
-                      <div className="absolute top-2.5 left-0 pl-3 pointer-events-none text-stone-400 dark:text-stone-500">
-                        <FileText className="w-4 h-4" />
+                      <div className="absolute top-3 left-0 pl-3 pointer-events-none text-stone-400 dark:text-stone-500">
+                        <FileText className="w-4 h-4" strokeWidth={1.5} />
                       </div>
                       <textarea
                         rows={2}
                         placeholder={t('customerNotesPlaceholder')}
                         value={customerNotes}
                         onChange={(e) => setCustomerNotes(e.target.value)}
-                        className="resize-none w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
+                        className="resize-none w-full pl-10 pr-3 py-3 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -1157,10 +1397,10 @@ function BookingPageContent({ params }: PageProps) {
                     <button
                       type="submit"
                       disabled={isSubmitDisabled}
-                      className={`w-full py-3.5 rounded-xl font-semibold text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-98 ${
+                      className={`w-full h-11 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-colors ${
                         isSubmitDisabled
-                          ? 'bg-stone-300 dark:bg-stone-800 text-stone-500 dark:text-stone-400 cursor-not-allowed shadow-none'
-                          : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 cursor-pointer'
+                          ? 'bg-stone-200 dark:bg-stone-800 text-stone-500 dark:text-stone-400 cursor-not-allowed'
+                          : 'bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white cursor-pointer'
                       }`}
                     >
                       {submitting ? (
@@ -1172,7 +1412,7 @@ function BookingPageContent({ params }: PageProps) {
                               ? (lang === 'th' ? 'ยืนยันการจองคิว' : 'Confirm Booking')
                               : t('confirmAndPayBtn')}
                           </span>
-                          <ChevronRight className="w-4 h-4" />
+                          <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                         </>
                       )}
                     </button>
@@ -1185,14 +1425,14 @@ function BookingPageContent({ params }: PageProps) {
                 </>
               )}
         {/* Powered by PawSoon & Legal Links Footer */}
-        <div className="flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-stone-400 dark:text-stone-500 pt-1">
-          <span>Powered by <span className='font-bold'>PawSoon</span></span>
+        <div className="flex flex-col items-center justify-center gap-1 text-center text-[11px] text-stone-400 dark:text-stone-500 pt-3 border-t border-stone-900/6 dark:border-stone-100/6">
+          <span>Powered by <span className="font-semibold text-stone-600 dark:text-stone-300">PawSoon</span></span>
           <div className="flex items-center gap-2">
-            <Link href="/terms" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
+            <Link href="/terms" target="_blank" className="hover:text-[#C2410C] dark:hover:text-[#FB923C] hover:underline transition-colors">
               {lang === 'th' ? 'เงื่อนไขบริการ' : 'Terms of Service'}
             </Link>
             <span>•</span>
-            <Link href="/privacy" target="_blank" className="hover:text-orange-600 dark:hover:text-orange-400 hover:underline transition">
+            <Link href="/privacy" target="_blank" className="hover:text-[#C2410C] dark:hover:text-[#FB923C] hover:underline transition-colors">
               {lang === 'th' ? 'นโยบายความเป็นส่วนตัว' : 'Privacy Policy'}
             </Link>
           </div>
