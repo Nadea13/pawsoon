@@ -34,7 +34,7 @@ jobs:
         run: go test -v ./...
 
       - name: Build Go server
-        run: go build -o /tmp/qflow-server ./cmd/server
+        run: go build -o /tmp/pawsoon-server ./cmd/server
 
   build-and-test:
     name: Next.js Build & Type Check
@@ -62,8 +62,8 @@ jobs:
       - name: Build Next.js Application
         run: npm run build
         env:
-          NEXT_PUBLIC_SITE_URL: https://qflow.app
-          NEXT_PUBLIC_API_URL: https://api.qflow.app
+          NEXT_PUBLIC_SITE_URL: https://pawsoon.app
+          NEXT_PUBLIC_API_URL: https://api.pawsoon.app
 
   deploy:
     name: Production Deployment
