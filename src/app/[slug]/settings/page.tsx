@@ -58,7 +58,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { useTheme } from '@/context/ThemeContext'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { ConfirmModal } from '@/components/ConfirmModal'
-import { TimePicker24h } from '@/components/TimePicker24h'
+import { TimeRangePicker24h } from '@/components/TimePicker24h'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
 import type { Merchant, Branch, Staff } from '@/types/database'
 
@@ -1586,21 +1586,19 @@ export default function SettingsPage({ params }: PageProps) {
                   </div>
 
                   {settingsForm.has_break && (
-                    <div className="grid grid-cols-2 gap-4 pt-1">
-                      <div>
-                        <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('breakStartTime')}</label>
-                        <TimePicker24h
-                          value={settingsForm.break_start_time || '12:00'}
-                          onChange={(val) => setSettingsForm({ ...settingsForm, break_start_time: val })}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('breakEndTime')}</label>
-                        <TimePicker24h
-                          value={settingsForm.break_end_time || '13:00'}
-                          onChange={(val) => setSettingsForm({ ...settingsForm, break_end_time: val })}
-                        />
-                      </div>
+                    <div className="pt-1 max-w-sm">
+                      <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">
+                        {t('breakStartTime')} – {t('breakEndTime')}
+                      </label>
+                      <TimeRangePicker24h
+                        startValue={settingsForm.break_start_time || '12:00'}
+                        endValue={settingsForm.break_end_time || '13:00'}
+                        startLabel={t('breakStartTime')}
+                        endLabel={t('breakEndTime')}
+                        onChange={(start, end) =>
+                          setSettingsForm({ ...settingsForm, break_start_time: start, break_end_time: end })
+                        }
+                      />
                     </div>
                   )}
                   <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -1834,25 +1832,20 @@ export default function SettingsPage({ params }: PageProps) {
                 </div>
 
                 {/* Operating Hours */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('openTime')}
-                    </label>
-                    <TimePicker24h
-                      value={editingBranch.open_time || '10:00'}
-                      onChange={(val) => setEditingBranch({ ...editingBranch, open_time: val })}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('closeTime')}
-                    </label>
-                    <TimePicker24h
-                      value={editingBranch.close_time || '20:00'}
-                      onChange={(val) => setEditingBranch({ ...editingBranch, close_time: val })}
-                    />
-                  </div>
+                <div>
+                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
+                    {t('openTime')} – {t('closeTime')}
+                  </label>
+                  <TimeRangePicker24h
+                    placement="top"
+                    startValue={editingBranch.open_time || '10:00'}
+                    endValue={editingBranch.close_time || '20:00'}
+                    startLabel={t('openTime')}
+                    endLabel={t('closeTime')}
+                    onChange={(start, end) =>
+                      setEditingBranch({ ...editingBranch, open_time: start, close_time: end })
+                    }
+                  />
                 </div>
               </div>
 

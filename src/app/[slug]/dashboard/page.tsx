@@ -58,7 +58,7 @@ import {
   logoutMerchantAction
 } from '@/app/actions/auth'
 import { FormattedDateInput } from '@/components/FormattedDateInput'
-import { TimePicker24h } from '@/components/TimePicker24h'
+import { TimeRangePicker24h } from '@/components/TimePicker24h'
 import { computeAvailableSlots } from '@/lib/slot-engine'
 import { SegmentedTimeSlotPicker } from '@/components/SegmentedTimeSlotPicker'
 import { useLanguage } from '@/context/LanguageContext'
@@ -2315,7 +2315,7 @@ export default function DashboardPage({ params }: PageProps) {
                 <span>{t('blockSlotTitle')}</span>
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('date')}</label>
                   <FormattedDateInput
@@ -2325,18 +2325,18 @@ export default function DashboardPage({ params }: PageProps) {
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('startTime')}</label>
-                  <TimePicker24h
-                    value={blockStartTime}
-                    onChange={(val) => setBlockStartTime(val)}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('endTime')}</label>
-                  <TimePicker24h
-                    value={blockEndTime}
-                    onChange={(val) => setBlockEndTime(val)}
+                  <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">
+                    {t('startTime')} – {t('endTime')}
+                  </label>
+                  <TimeRangePicker24h
+                    startValue={blockStartTime}
+                    endValue={blockEndTime}
+                    startLabel={t('startTime')}
+                    endLabel={t('endTime')}
+                    onChange={(start, end) => {
+                      setBlockStartTime(start)
+                      setBlockEndTime(end)
+                    }}
                   />
                 </div>
 

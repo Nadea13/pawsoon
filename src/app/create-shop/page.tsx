@@ -31,7 +31,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
-import { TimePicker24h } from '@/components/TimePicker24h'
+import { TimeRangePicker24h } from '@/components/TimePicker24h'
 
 const INPUT_BASE =
   'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors duration-150'
@@ -1051,25 +1051,17 @@ function CreateShopContent() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <span className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
-                              {lang === 'th' ? 'เวลาเปิดร้าน' : 'Opening Time'}
-                            </span>
-                            <TimePicker24h
-                              value={formData.open_time}
-                              onChange={(val) => setFormData({ ...formData, open_time: val })}
-                            />
-                          </div>
-                          <div>
-                            <span className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
-                              {lang === 'th' ? 'เวลาปิดร้าน' : 'Closing Time'}
-                            </span>
-                            <TimePicker24h
-                              value={formData.close_time}
-                              onChange={(val) => setFormData({ ...formData, close_time: val })}
-                            />
-                          </div>
+                        <div>
+                          <span className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
+                            {lang === 'th' ? 'เวลาเปิด – ปิดร้าน' : 'Opening – Closing Time'}
+                          </span>
+                          <TimeRangePicker24h
+                            startValue={formData.open_time}
+                            endValue={formData.close_time}
+                            startLabel={lang === 'th' ? 'เวลาเปิดร้าน' : 'Open'}
+                            endLabel={lang === 'th' ? 'เวลาปิดร้าน' : 'Close'}
+                            onChange={(start, end) => setFormData({ ...formData, open_time: start, close_time: end })}
+                          />
                         </div>
                       </div>
 
