@@ -72,6 +72,38 @@ import { Tabs, type TabItem } from '@/components/Tabs'
 import { BoardingDashboardPanel } from '@/components/BoardingDashboardPanel'
 import type { Booking, Merchant, Service, ServiceMode, Slot, BookingStatus, TimeSlotOption, Branch, Staff } from '@/types/database'
 
+function cellCorners(i: number, n: number, cols: number) {
+  const row = Math.floor(i / cols)
+  const col = i % cols
+  const lastRow = Math.floor((n - 1) / cols)
+  return {
+    tl: i === 0,
+    tr: i === Math.min(n, cols) - 1,
+    bl: row === lastRow && col === 0,
+    br: i === n - 1 || (n % cols !== 0 && row === lastRow - 1 && col === cols - 1),
+  }
+}
+
+function getGridCellRadius(i: number, n: number): string {
+  const c1 = cellCorners(i, n, 1)
+  const c2 = cellCorners(i, n, 2)
+  const c3 = cellCorners(i, n, 3)
+  return [
+    c1.tl ? 'rounded-tl-2xl' : 'rounded-tl-none',
+    c1.tr ? 'rounded-tr-2xl' : 'rounded-tr-none',
+    c1.bl ? 'rounded-bl-2xl' : 'rounded-bl-none',
+    c1.br ? 'rounded-br-2xl' : 'rounded-br-none',
+    c2.tl ? 'sm:rounded-tl-2xl' : 'sm:rounded-tl-none',
+    c2.tr ? 'sm:rounded-tr-2xl' : 'sm:rounded-tr-none',
+    c2.bl ? 'sm:rounded-bl-2xl' : 'sm:rounded-bl-none',
+    c2.br ? 'sm:rounded-br-2xl' : 'sm:rounded-br-none',
+    c3.tl ? 'lg:rounded-tl-2xl' : 'lg:rounded-tl-none',
+    c3.tr ? 'lg:rounded-tr-2xl' : 'lg:rounded-tr-none',
+    c3.bl ? 'lg:rounded-bl-2xl' : 'lg:rounded-bl-none',
+    c3.br ? 'lg:rounded-br-2xl' : 'lg:rounded-br-none',
+  ].join(' ')
+}
+
 interface PageProps {
   params: Promise<{ slug: string }>
 }
@@ -1779,8 +1811,8 @@ export default function DashboardPage({ params }: PageProps) {
                                 </span>
                               </div>
 
-                              {/* Slot Grid for this period */}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-4">
+                              {/* Slot Grid for this period (collapsed borders, no empty cells) */}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 pl-px pt-px">
                                 {sec.slots.map((slot, i) => {
                                   const isBreak = slot.reason === 'เวลาพักของร้าน (Break)' || slot.reason === 'เวลาพัก'
                                   const isBooked = slot.reason === 'มีลูกค้าจองแล้ว' || slot.reason === 'จองแล้ว'
@@ -1796,25 +1828,71 @@ export default function DashboardPage({ params }: PageProps) {
                                       })
                                     : null
 
+                                  const openSlotBooking = () => {
+                                    setManualBookingForm({
+                                      service_id: defaultService?.id || '',
+                                      branch_id: selectedBranchFilter !== 'all' ? selectedBranchFilter : '',
+                                      staff_id: selectedStaffFilter !== 'all' ? selectedStaffFilter : '',
+                                      date: selectedDate,
+                                      selectedSlot: slot,
+                                      customer_name: '',
+                                      notes: 'ลูกค้าโทรจอง / หน้าร้าน',
+                                      deposit_amount: String(defaultService?.deposit_amount ?? merchant.default_deposit ?? 0),
+                                      status: 'confirmed',
+                                    })
+                                    setIsManualBookingModalOpen(true)
+                                  }
+
+                                  if (slot.isAvailable) {
+                                    return (
+                                      <button
+                                        key={i}
+                                        type="button"
+                                        onClick={openSlotBooking}
+                                        className={`relative -ml-px -mt-px px-4 sm:px-5 py-3.5 border border-stone-900/10 dark:border-stone-100/10 transition-colors flex flex-col justify-between min-h-[92px] text-left cursor-pointer group bg-white dark:bg-[#1E1B18] hover:bg-[#FFF7ED]/70 dark:hover:bg-[#C2410C]/10 hover:z-10 ${getGridCellRadius(i, sec.slots.length)}`}
+                                      >
+                                        <div className="flex items-center justify-between gap-2 w-full">
+                                          <span className="font-mono text-base font-semibold tabular-nums text-stone-900 dark:text-stone-100 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors">
+                                            {(slot.displayTime.split(' - ')[0] || slot.displayTime)}
+                                          </span>
+                                          <span className="w-2 h-2 rounded-full bg-[#0F766E] dark:bg-[#2DD4BF]" aria-hidden="true" />
+                                        </div>
+
+                                        <div className="mt-3 flex items-center justify-between gap-2 w-full">
+                                          <span className="text-xs font-medium text-[#0F766E] dark:text-[#2DD4BF] flex items-center gap-1 tabular-nums">
+                                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                                            <span>
+                                              {slot.capacity && slot.capacity > 1
+                                                ? `ว่าง ${slot.remainingCapacity}/${slot.capacity}`
+                                                : lang === 'th'
+                                                ? 'ว่าง'
+                                                : 'Open'}
+                                            </span>
+                                          </span>
+                                          <span className="text-xs font-medium text-[#C2410C] dark:text-[#FB923C] inline-flex items-center gap-1 opacity-75 group-hover:opacity-100 transition-opacity shrink-0">
+                                            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                            <span>{lang === 'th' ? 'ลงคิว' : 'Book'}</span>
+                                          </span>
+                                        </div>
+                                      </button>
+                                    )
+                                  }
+
                                   return (
                                     <div
                                       key={i}
-                                      className={`p-4 rounded-2xl border transition-colors flex flex-col justify-between min-h-[92px] ${
-                                        slot.isAvailable
-                                          ? 'bg-white dark:bg-[#1E1B18] border-stone-900/10 dark:border-stone-100/10 hover:border-[#C2410C]/40 dark:hover:border-[#FB923C]/40'
-                                          : isBreak
-                                          ? 'bg-[#FAF7F2] dark:bg-[#1A1714] border-stone-900/8 dark:border-stone-100/8 opacity-75'
+                                      className={`relative -ml-px -mt-px px-4 sm:px-5 py-3.5 border border-stone-900/10 dark:border-stone-100/10 transition-colors flex flex-col justify-between min-h-[92px] ${getGridCellRadius(i, sec.slots.length)} ${
+                                        isBreak
+                                          ? 'bg-[#FAF7F2]/70 dark:bg-[#1A1714] opacity-75'
                                           : isBooked
-                                          ? 'bg-[#FFF7ED]/70 dark:bg-[#C2410C]/10 border-[#C2410C]/25 dark:border-[#FB923C]/25'
-                                          : 'bg-[#FAF7F2] dark:bg-[#1A1714] border-stone-900/8 dark:border-stone-100/8 opacity-75'
+                                          ? 'bg-[#FFF7ED]/70 dark:bg-[#C2410C]/10'
+                                          : 'bg-[#FAF7F2]/70 dark:bg-[#1A1714] opacity-75'
                                       }`}
                                     >
                                       <div className="flex items-center justify-between gap-2">
                                         <span
                                           className={`font-mono text-base font-semibold tabular-nums ${
-                                            slot.isAvailable
-                                              ? 'text-stone-900 dark:text-stone-100'
-                                              : isBooked
+                                            isBooked
                                               ? 'text-[#C2410C] dark:text-[#FB923C]'
                                               : 'text-stone-500 dark:text-stone-400'
                                           }`}
@@ -1822,9 +1900,7 @@ export default function DashboardPage({ params }: PageProps) {
                                           {(slot.displayTime.split(' - ')[0] || slot.displayTime)}
                                         </span>
 
-                                        {slot.isAvailable ? (
-                                          <span className="w-2 h-2 rounded-full bg-[#0F766E] dark:bg-[#2DD4BF]" aria-hidden="true" />
-                                        ) : isBooked ? (
+                                        {isBooked ? (
                                           <span className="w-2 h-2 rounded-full bg-[#C2410C] dark:bg-[#FB923C]" aria-hidden="true" />
                                         ) : isBreak ? (
                                           <span className="w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
@@ -1834,41 +1910,7 @@ export default function DashboardPage({ params }: PageProps) {
                                       </div>
 
                                       <div className="mt-3 flex items-center justify-between gap-2">
-                                        {slot.isAvailable ? (
-                                          <>
-                                            <span className="text-xs font-medium text-[#0F766E] dark:text-[#2DD4BF] flex items-center gap-1 tabular-nums">
-                                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                                              <span>
-                                                {slot.capacity && slot.capacity > 1
-                                                  ? `ว่าง ${slot.remainingCapacity}/${slot.capacity}`
-                                                  : lang === 'th'
-                                                  ? 'ว่าง'
-                                                  : 'Open'}
-                                              </span>
-                                            </span>
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setManualBookingForm({
-                                                  service_id: defaultService?.id || '',
-                                                  branch_id: selectedBranchFilter !== 'all' ? selectedBranchFilter : '',
-                                                  staff_id: selectedStaffFilter !== 'all' ? selectedStaffFilter : '',
-                                                  date: selectedDate,
-                                                  selectedSlot: slot,
-                                                  customer_name: '',
-                                                  notes: 'ลูกค้าโทรจอง / หน้าร้าน',
-                                                  deposit_amount: String(defaultService?.deposit_amount ?? merchant.default_deposit ?? 0),
-                                                  status: 'confirmed',
-                                                })
-                                                setIsManualBookingModalOpen(true)
-                                              }}
-                                              className="h-7 px-2.5 bg-[#FAF7F2] dark:bg-[#161412] text-[#C2410C] dark:text-[#FB923C] hover:bg-[#C2410C] hover:text-white dark:hover:bg-[#EA580C] dark:hover:text-white rounded-lg text-xs font-medium border border-[#C2410C]/20 dark:border-[#FB923C]/20 transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
-                                            >
-                                              <Plus className="w-3 h-3" strokeWidth={1.5} />
-                                              <span>{lang === 'th' ? 'ลงคิว' : 'Book'}</span>
-                                            </button>
-                                          </>
-                                        ) : isBreak ? (
+                                        {isBreak ? (
                                           <span className="text-xs text-stone-500 dark:text-stone-400 flex items-center gap-1.5 font-medium">
                                             <Coffee className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                                             <span>เวลาพัก</span>
