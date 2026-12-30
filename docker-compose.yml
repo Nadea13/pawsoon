@@ -18,6 +18,7 @@ services:
       - ./backend/migrations/000002_realtime_triggers.up.sql:/docker-entrypoint-initdb.d/02_realtime_triggers.sql:ro
       - ./backend/migrations/000003_boarding_support.up.sql:/docker-entrypoint-initdb.d/03_boarding_support.up.sql:ro
       - ./backend/migrations/000004_hybrid_billing_credits.up.sql:/docker-entrypoint-initdb.d/04_hybrid_billing_credits.up.sql:ro
+      - ./backend/migrations/000005_boarding_multi_pet.up.sql:/docker-entrypoint-initdb.d/05_boarding_multi_pet.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pawsoon -d pawsoon"]
       interval: 5s

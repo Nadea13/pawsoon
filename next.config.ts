@@ -11,10 +11,6 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: '**.cloudflarestorage.com',
       },
-      {
-        protocol: 'https',
-        hostname: '**.supabase.co',
-      },
     ],
   },
   async headers() {
