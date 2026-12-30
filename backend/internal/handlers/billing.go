@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/stripe/stripe-go/v82"
 	"qflow/backend/internal/db"
+	"qflow/backend/internal/models"
 	"qflow/backend/internal/services"
 )
 
@@ -137,6 +138,37 @@ func (s *Server) fulfillCreditTopupSession(ctx context.Context, sess *stripe.Che
 	return pack.Credits, true, nil
 }
 
+func (s *Server) ensureStripeCustomer(ctx context.Context, shop models.Shop) (string, error) {
+	if shop.StripeCustomerID != nil && *shop.StripeCustomerID != "" {
+		return *shop.StripeCustomerID, nil
+	}
+	cid, err := s.Stripe.CreateCustomer(shop.Name, "", shop.ID, shop.Slug)
+	if err != nil {
+		return "", err
+	}
+	_ = s.Repo.UpdateShopStripeCustomerID(ctx, shop.ID, cid)
+	return cid, nil
+}
+
+func (s *Server) fulfillProSession(ctx context.Context, sess *stripe.CheckoutSession, fallbackSlug string) {
+	var custPtr, subPtr *string
+	if sess.Customer != nil && sess.Customer.ID != "" {
+		v := sess.Customer.ID
+		custPtr = &v
+	}
+	if sess.Subscription != nil && sess.Subscription.ID != "" {
+		v := sess.Subscription.ID
+		subPtr = &v
+	}
+	if shopID := sess.Metadata["shop_id"]; shopID != "" {
+		_ = s.Repo.UpdateShopSubscription(ctx, shopID, services.ProPlan.ID, "active", services.ProPlan.Quota, custPtr, subPtr)
+	} else if fallbackSlug != "" {
+		if shop, err := s.Repo.GetShopBySlug(ctx, fallbackSlug); err == nil {
+			_ = s.Repo.UpdateShopSubscription(ctx, shop.ID, services.ProPlan.ID, "active", services.ProPlan.Quota, custPtr, subPtr)
+		}
+	}
+}
+
 func (s *Server) CreateTopupCheckout(w http.ResponseWriter, r *http.Request) {
 	slug := chi.URLParam(r, "slug")
 	var req struct {
@@ -178,16 +210,7 @@ func (s *Server) CreateTopupCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	customerID := ""
-	if shop.StripeCustomerID != nil {
-		customerID = *shop.StripeCustomerID
-	} else {
-		cid, err := s.Stripe.CreateCustomer(shop.Name, "", shop.ID, shop.Slug)
-		if err == nil {
-			customerID = cid
-			_ = s.Repo.UpdateShopStripeCustomerID(r.Context(), shop.ID, cid)
-		}
-	}
+	customerID, _ := s.ensureStripeCustomer(r.Context(), shop)
 
 	successURL := fmt.Sprintf("%s/%s/settings?tab=billing&session_id={CHECKOUT_SESSION_ID}&topup=1", siteURL, shop.Slug)
 	cancelURL := fmt.Sprintf("%s/%s/settings?tab=billing", siteURL, shop.Slug)
@@ -228,16 +251,7 @@ func (s *Server) CreateProCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	customerID := ""
-	if shop.StripeCustomerID != nil {
-		customerID = *shop.StripeCustomerID
-	} else {
-		cid, err := s.Stripe.CreateCustomer(shop.Name, "", shop.ID, shop.Slug)
-		if err == nil {
-			customerID = cid
-			_ = s.Repo.UpdateShopStripeCustomerID(r.Context(), shop.ID, cid)
-		}
-	}
+	customerID, _ := s.ensureStripeCustomer(r.Context(), shop)
 
 	successURL := fmt.Sprintf("%s/%s/settings?tab=billing&session_id={CHECKOUT_SESSION_ID}&upgraded=pro", siteURL, shop.Slug)
 	cancelURL := fmt.Sprintf("%s/%s/settings?tab=billing", siteURL, shop.Slug)
@@ -269,18 +283,10 @@ func (s *Server) CreateProPortal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	customerID := ""
-	if shop.StripeCustomerID != nil {
-		customerID = *shop.StripeCustomerID
-	}
-	if customerID == "" {
-		cid, err := s.Stripe.CreateCustomer(shop.Name, "", shop.ID, shop.Slug)
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": err.Error()})
-			return
-		}
-		customerID = cid
-		_ = s.Repo.UpdateShopStripeCustomerID(r.Context(), shop.ID, cid)
+	customerID, err := s.ensureStripeCustomer(r.Context(), shop)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": err.Error()})
+		return
 	}
 
 	returnURL := fmt.Sprintf("%s/%s/settings?tab=billing", strings.TrimRight(s.Cfg.SiteURL, "/"), shop.Slug)
@@ -326,23 +332,7 @@ func (s *Server) SyncProSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var custPtr, subPtr *string
-	if sess.Customer != nil && sess.Customer.ID != "" {
-		v := sess.Customer.ID
-		custPtr = &v
-	}
-	if sess.Subscription != nil && sess.Subscription.ID != "" {
-		v := sess.Subscription.ID
-		subPtr = &v
-	}
-
-	if shopID := sess.Metadata["shop_id"]; shopID != "" {
-		_ = s.Repo.UpdateShopSubscription(r.Context(), shopID, services.ProPlan.ID, "active", services.ProPlan.Quota, custPtr, subPtr)
-	} else if req.MerchantSlug != "" {
-		if shop, err := s.Repo.GetShopBySlug(r.Context(), req.MerchantSlug); err == nil {
-			_ = s.Repo.UpdateShopSubscription(r.Context(), shop.ID, services.ProPlan.ID, "active", services.ProPlan.Quota, custPtr, subPtr)
-		}
-	}
+	s.fulfillProSession(r.Context(), sess, req.MerchantSlug)
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "type": "pro"})
 }
 
@@ -369,18 +359,7 @@ func (s *Server) StripeWebhook(w http.ResponseWriter, r *http.Request) {
 					slog.Error("fulfillCreditTopupSession webhook failed", "error", err, "sessionId", sess.ID)
 				}
 			} else if event.Type == "checkout.session.completed" {
-				var custPtr, subPtr *string
-				if sess.Customer != nil && sess.Customer.ID != "" {
-					v := sess.Customer.ID
-					custPtr = &v
-				}
-				if sess.Subscription != nil && sess.Subscription.ID != "" {
-					v := sess.Subscription.ID
-					subPtr = &v
-				}
-				if shopID := sess.Metadata["shop_id"]; shopID != "" {
-					_ = s.Repo.UpdateShopSubscription(r.Context(), shopID, services.ProPlan.ID, "active", services.ProPlan.Quota, custPtr, subPtr)
-				}
+				s.fulfillProSession(r.Context(), &sess, "")
 			}
 		}
 	case "customer.subscription.updated":

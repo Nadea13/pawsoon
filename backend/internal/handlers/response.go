@@ -78,3 +78,18 @@ func cleanClientIP(r *http.Request) string {
 	}
 	return r.RemoteAddr
 }
+
+func trimOptional(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	return trimPtr(*p)
+}
+
+func trimPtr(s string) *string {
+	v := strings.TrimSpace(s)
+	if v == "" {
+		return nil
+	}
+	return &v
+}

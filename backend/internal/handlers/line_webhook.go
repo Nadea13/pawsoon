@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+
+	"qflow/backend/internal/models"
 )
 
 func (s *Server) LineWebhookHealth(w http.ResponseWriter, r *http.Request) {
@@ -50,20 +52,12 @@ func (s *Server) LineWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	shop, shopErr := s.Repo.GetLatestShop(r.Context())
-	var svcs []any
+	var svcModels []models.Service
 	if shopErr == nil {
-		svcList, _ := s.Repo.ListServicesByShop(r.Context(), shop.ID, true)
-		if len(svcList) > 3 {
-			svcList = svcList[:3]
+		svcModels, _ = s.Repo.ListServicesByShop(r.Context(), shop.ID, true)
+		if len(svcModels) > 3 {
+			svcModels = svcModels[:3]
 		}
-		for _, item := range svcList {
-			svcs = append(svcs, item)
-		}
-	}
-
-	svcModels, _ := s.Repo.ListServicesByShop(r.Context(), shop.ID, true)
-	if len(svcModels) > 3 {
-		svcModels = svcModels[:3]
 	}
 
 	for _, ev := range payload.Events {
@@ -102,6 +96,5 @@ func (s *Server) LineWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	_ = svcs
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": "Events processed"})
 }

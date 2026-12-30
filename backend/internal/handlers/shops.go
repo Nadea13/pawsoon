@@ -213,25 +213,12 @@ func (s *Server) CreateShop(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	var logoPtr, lineUIDPtr, brAddrPtr, brPPIDPtr, brPPNamePtr, stNickPtr *string
-	if v := strings.TrimSpace(req.LogoURL); v != "" {
-		logoPtr = &v
-	}
-	if v := strings.TrimSpace(req.LineUserID); v != "" {
-		lineUIDPtr = &v
-	}
-	if v := strings.TrimSpace(req.BranchAddress); v != "" {
-		brAddrPtr = &v
-	}
-	if v := strings.TrimSpace(req.BranchPromptPayID); v != "" {
-		brPPIDPtr = &v
-	}
-	if v := strings.TrimSpace(req.BranchPromptPayNm); v != "" {
-		brPPNamePtr = &v
-	}
-	if v := strings.TrimSpace(req.StaffNickname); v != "" {
-		stNickPtr = &v
-	}
+	logoPtr := trimPtr(req.LogoURL)
+	lineUIDPtr := trimPtr(req.LineUserID)
+	brAddrPtr := trimPtr(req.BranchAddress)
+	brPPIDPtr := trimPtr(req.BranchPromptPayID)
+	brPPNamePtr := trimPtr(req.BranchPromptPayNm)
+	stNickPtr := trimPtr(req.StaffNickname)
 
 	shop, err := s.Repo.CreateShopTx(r.Context(), db.CreateShopParams{
 		Name:              strings.TrimSpace(req.Name),

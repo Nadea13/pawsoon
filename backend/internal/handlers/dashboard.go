@@ -320,11 +320,7 @@ func (s *Server) SaveService(w http.ResponseWriter, r *http.Request) {
 	if req.IsActive != nil {
 		isActive = *req.IsActive
 	}
-	var descPtr *string
-	if req.Description != nil && strings.TrimSpace(*req.Description) != "" {
-		v := strings.TrimSpace(*req.Description)
-		descPtr = &v
-	}
+	descPtr := trimOptional(req.Description)
 
 	if err := s.Repo.SaveService(r.Context(), req.ID, shop.ID, strings.TrimSpace(req.Title), descPtr, svcType, roomCount, maxPets, petCountPrices, dur, normPrice, req.DepositAmount, isActive); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": err.Error()})

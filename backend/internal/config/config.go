@@ -34,8 +34,6 @@ type Config struct {
 	PlatformPromptPayName     string
 	StripeSecretKey           string
 	StripeWebhookSecret       string
-	AxiomToken                string
-	AxiomDataset              string
 }
 
 func Load() Config {
@@ -86,8 +84,6 @@ func Load() Config {
 		PlatformPromptPayName:  getEnv("PLATFORM_PROMPTPAY_NAME", "PawSoon Platform"),
 		StripeSecretKey:        os.Getenv("STRIPE_SECRET_KEY"),
 		StripeWebhookSecret:    os.Getenv("STRIPE_WEBHOOK_SECRET"),
-		AxiomToken:             os.Getenv("AXIOM_TOKEN"),
-		AxiomDataset:           getEnv("AXIOM_DATASET", "qflow-logs"),
 	}
 }
 

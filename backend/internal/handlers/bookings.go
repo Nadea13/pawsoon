@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -171,7 +172,7 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 	s.publishShopEvent("bookings", "INSERT", booking.ID, shop.ID, shop.Slug, shop.LineUserID, &booking.StartTime)
 
 	if isZeroDeposit {
-		go s.Line.SendBookingNotification(r.Context(), booking, shop, svc)
+		go s.Line.SendBookingNotification(context.WithoutCancel(r.Context()), booking, shop, svc)
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]any{
@@ -326,13 +327,13 @@ func (s *Server) VerifySlipAndConfirm(w http.ResponseWriter, r *http.Request) {
 			_ = s.Repo.MarkLowBalanceAlertSent(r.Context(), booking.ShopID, currentMonth)
 			shopAlertCopy := *booking.Shop
 			rem := decision.RemainingTotalAfter
-			go s.Line.SendLowBalanceAlert(r.Context(), shopAlertCopy, rem)
+			go s.Line.SendLowBalanceAlert(context.WithoutCancel(r.Context()), shopAlertCopy, rem)
 		}
 		if booking.Service != nil {
 			shopCopy := *booking.Shop
 			svcCopy := *booking.Service
 			bookingCopy := booking
-			go s.Line.SendBookingNotification(r.Context(), bookingCopy, shopCopy, svcCopy)
+			go s.Line.SendBookingNotification(context.WithoutCancel(r.Context()), bookingCopy, shopCopy, svcCopy)
 		}
 	}
 
@@ -400,17 +401,6 @@ func (s *Server) ViewSlip(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data)
-}
-
-func trimOptional(p *string) *string {
-	if p == nil {
-		return nil
-	}
-	v := strings.TrimSpace(*p)
-	if v == "" {
-		return nil
-	}
-	return &v
 }
 
 func shortTimeOrDefault(t, fallback string) string {
