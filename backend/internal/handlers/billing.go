@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -95,6 +96,108 @@ func (s *Server) VerifyTopupSlip(w http.ResponseWriter, r *http.Request) {
 		"credits": pack.Credits,
 		"message": fmt.Sprintf("เติมเครดิต +%d คิวเรียบร้อยแล้ว", pack.Credits),
 	})
+}
+
+func (s *Server) fulfillCreditTopupSession(ctx context.Context, sess *stripe.CheckoutSession, fallbackSlug string) (int, bool, error) {
+	if sess.PaymentStatus != stripe.CheckoutSessionPaymentStatusPaid {
+		return 0, false, nil
+	}
+
+	packID := strings.ToLower(strings.TrimSpace(sess.Metadata["pack_id"]))
+	pack, ok := services.CreditPacks[packID]
+	if !ok {
+		return 0, false, fmt.Errorf("unknown credit pack: %s", packID)
+	}
+
+	shopID := strings.TrimSpace(sess.Metadata["shop_id"])
+	merchantSlug := strings.TrimSpace(sess.Metadata["merchant_slug"])
+	if merchantSlug == "" {
+		merchantSlug = fallbackSlug
+	}
+	if shopID == "" && merchantSlug != "" {
+		shop, err := s.Repo.GetShopBySlug(ctx, merchantSlug)
+		if err != nil {
+			return 0, false, err
+		}
+		shopID = shop.ID
+	}
+	if shopID == "" {
+		return 0, false, errors.New("missing shop_id in checkout session metadata")
+	}
+
+	_, err := s.Repo.RecordCreditTopupTx(ctx, shopID, pack.ID, pack.Credits, pack.AmountTHB, nil, sess.ID)
+	if err != nil {
+		if errors.Is(err, db.ErrDuplicateSlipRef) {
+			return pack.Credits, true, nil
+		}
+		return 0, false, err
+	}
+
+	s.publishShopEvent("shops", "UPDATE", shopID, shopID, merchantSlug, nil, nil)
+	return pack.Credits, true, nil
+}
+
+func (s *Server) CreateTopupCheckout(w http.ResponseWriter, r *http.Request) {
+	slug := chi.URLParam(r, "slug")
+	var req struct {
+		PackID        string `json:"packId"`
+		PaymentMethod string `json:"paymentMethod"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "Invalid JSON"})
+		return
+	}
+
+	pack, ok := services.CreditPacks[strings.ToLower(strings.TrimSpace(req.PackID))]
+	if !ok {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"success": false, "error": "ไม่พบแพ็กเกจเครดิตที่เลือก"})
+		return
+	}
+
+	shop, err := s.Repo.GetShopBySlug(r.Context(), slug)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]any{"success": false, "error": "ไม่พบร้านค้านี้"})
+		return
+	}
+
+	siteURL := strings.TrimRight(s.Cfg.SiteURL, "/")
+	if !s.Stripe.IsConfigured() {
+		simRef := fmt.Sprintf("sim-topup-%d", time.Now().UnixNano())
+		if _, err := s.Repo.RecordCreditTopupTx(r.Context(), shop.ID, pack.ID, pack.Credits, pack.AmountTHB, nil, simRef); err != nil {
+			slog.Error("simulated RecordCreditTopupTx failed", "error", err, "shopId", shop.ID)
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": "ไม่สามารถบันทึกเครดิตได้"})
+			return
+		}
+		s.publishShopEvent("shops", "UPDATE", shop.ID, shop.ID, shop.Slug, shop.LineUserID, nil)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"success":   true,
+			"simulated": true,
+			"credits":   pack.Credits,
+			"message":   fmt.Sprintf("เติมเครดิต +%d คิวเรียบร้อยแล้ว (โหมดทดสอบ)", pack.Credits),
+		})
+		return
+	}
+
+	customerID := ""
+	if shop.StripeCustomerID != nil {
+		customerID = *shop.StripeCustomerID
+	} else {
+		cid, err := s.Stripe.CreateCustomer(shop.Name, "", shop.ID, shop.Slug)
+		if err == nil {
+			customerID = cid
+			_ = s.Repo.UpdateShopStripeCustomerID(r.Context(), shop.ID, cid)
+		}
+	}
+
+	successURL := fmt.Sprintf("%s/%s/settings?tab=billing&session_id={CHECKOUT_SESSION_ID}&topup=1", siteURL, shop.Slug)
+	cancelURL := fmt.Sprintf("%s/%s/settings?tab=billing", siteURL, shop.Slug)
+	checkoutURL, err := s.Stripe.CreateCreditTopupCheckoutSession(pack, strings.ToLower(strings.TrimSpace(req.PaymentMethod)), customerID, shop.ID, shop.Slug, successURL, cancelURL)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": "Stripe Error: " + err.Error()})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "url": checkoutURL})
 }
 
 func (s *Server) CreateProCheckout(w http.ResponseWriter, r *http.Request) {
@@ -209,6 +312,20 @@ func (s *Server) SyncProSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if sess.Metadata["type"] == "credit_topup" {
+		credits, fulfilled, err := s.fulfillCreditTopupSession(r.Context(), sess, req.MerchantSlug)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"success": false, "error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"success": fulfilled,
+			"type":    "credit_topup",
+			"credits": credits,
+		})
+		return
+	}
+
 	var custPtr, subPtr *string
 	if sess.Customer != nil && sess.Customer.ID != "" {
 		v := sess.Customer.ID
@@ -226,7 +343,7 @@ func (s *Server) SyncProSession(w http.ResponseWriter, r *http.Request) {
 			_ = s.Repo.UpdateShopSubscription(r.Context(), shop.ID, services.ProPlan.ID, "active", services.ProPlan.Quota, custPtr, subPtr)
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"success": true})
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "type": "pro"})
 }
 
 func (s *Server) StripeWebhook(w http.ResponseWriter, r *http.Request) {
@@ -244,20 +361,26 @@ func (s *Server) StripeWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch event.Type {
-	case "checkout.session.completed":
+	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
 		var sess stripe.CheckoutSession
 		if err := json.Unmarshal(event.Data.Raw, &sess); err == nil {
-			var custPtr, subPtr *string
-			if sess.Customer != nil && sess.Customer.ID != "" {
-				v := sess.Customer.ID
-				custPtr = &v
-			}
-			if sess.Subscription != nil && sess.Subscription.ID != "" {
-				v := sess.Subscription.ID
-				subPtr = &v
-			}
-			if shopID := sess.Metadata["shop_id"]; shopID != "" {
-				_ = s.Repo.UpdateShopSubscription(r.Context(), shopID, services.ProPlan.ID, "active", services.ProPlan.Quota, custPtr, subPtr)
+			if sess.Metadata["type"] == "credit_topup" {
+				if _, _, err := s.fulfillCreditTopupSession(r.Context(), &sess, sess.Metadata["merchant_slug"]); err != nil {
+					slog.Error("fulfillCreditTopupSession webhook failed", "error", err, "sessionId", sess.ID)
+				}
+			} else if event.Type == "checkout.session.completed" {
+				var custPtr, subPtr *string
+				if sess.Customer != nil && sess.Customer.ID != "" {
+					v := sess.Customer.ID
+					custPtr = &v
+				}
+				if sess.Subscription != nil && sess.Subscription.ID != "" {
+					v := sess.Subscription.ID
+					subPtr = &v
+				}
+				if shopID := sess.Metadata["shop_id"]; shopID != "" {
+					_ = s.Repo.UpdateShopSubscription(r.Context(), shopID, services.ProPlan.ID, "active", services.ProPlan.Quota, custPtr, subPtr)
+				}
 			}
 		}
 	case "customer.subscription.updated":

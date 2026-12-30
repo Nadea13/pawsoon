@@ -3,6 +3,8 @@ package services
 import (
 	"encoding/json"
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
 
 	"github.com/stripe/stripe-go/v82"
@@ -81,6 +83,50 @@ func (s *StripeService) CreateProCheckoutSession(isYearly bool, customerID, shop
 			"merchant_slug": merchantSlug,
 			"plan_id":       ProPlan.ID,
 			"billing_cycle": billingCycle,
+		},
+		SuccessURL: stripe.String(successURL),
+		CancelURL:  stripe.String(cancelURL),
+	}
+	if customerID != "" {
+		params.Customer = stripe.String(customerID)
+	}
+
+	sess, err := checkoutsession.New(params)
+	if err != nil {
+		return "", err
+	}
+	return sess.URL, nil
+}
+
+func (s *StripeService) CreateCreditTopupCheckoutSession(pack CreditPack, paymentMethod, customerID, shopID, merchantSlug, successURL, cancelURL string) (string, error) {
+	// Stripe Hosted Checkout ignores array order when card+promptpay are combined, so isolate promptpay by default.
+	methods := []string{"promptpay"}
+	if paymentMethod == "card" {
+		methods = []string{"card"}
+	}
+	params := &stripe.CheckoutSessionParams{
+		Mode:               stripe.String(string(stripe.CheckoutSessionModePayment)),
+		Locale:             stripe.String("th"),
+		PaymentMethodTypes: stripe.StringSlice(methods),
+		LineItems: []*stripe.CheckoutSessionLineItemParams{
+			{
+				PriceData: &stripe.CheckoutSessionLineItemPriceDataParams{
+					Currency: stripe.String("thb"),
+					ProductData: &stripe.CheckoutSessionLineItemPriceDataProductDataParams{
+						Name:        stripe.String(fmt.Sprintf("PawSoon %s (+%d คิว)", pack.Name, pack.Credits)),
+						Description: stripe.String("เครดิตตรวจสลิปมัดจำอัตโนมัติ (ไม่มีวันหมดอายุ)"),
+					},
+					UnitAmount: stripe.Int64(int64(math.Round(pack.AmountTHB * 100))),
+				},
+				Quantity: stripe.Int64(1),
+			},
+		},
+		Metadata: map[string]string{
+			"type":          "credit_topup",
+			"shop_id":       shopID,
+			"merchant_slug": merchantSlug,
+			"pack_id":       pack.ID,
+			"credits":       strconv.Itoa(pack.Credits),
 		},
 		SuccessURL: stripe.String(successURL),
 		CancelURL:  stripe.String(cancelURL),

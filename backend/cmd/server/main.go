@@ -120,6 +120,7 @@ func main() {
 				dr.Patch("/branch-legacy", srv.UpdateLegacyBranch)
 				dr.Post("/logo", srv.UploadLogo)
 				dr.Get("/billing/summary", srv.GetBillingSummary)
+				dr.Post("/billing/topup/checkout", srv.CreateTopupCheckout)
 				dr.Post("/billing/topup/verify-slip", srv.VerifyTopupSlip)
 			})
 		})
