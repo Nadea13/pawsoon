@@ -30,6 +30,7 @@ import { uploadMerchantLogoAction } from '@/app/actions/dashboard'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { PawSoonLogo } from '@/components/PawSoonLogo'
+import { StageStepper } from '@/components/StageStepper'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
 import { TimeRangePicker24h } from '@/components/TimePicker24h'
 
@@ -567,100 +568,16 @@ function CreateShopContent() {
                   </div>
 
                   {/* Connected Stage Progression Rail */}
-                  <nav aria-label={lang === 'th' ? 'ขั้นตอนการตั้งค่าร้าน' : 'Setup stages'} className="pt-2 pb-1">
-                    <ol className="flex items-start">
-                      {stepTitles.map((s, idx) => {
-                        const isActive = currentStep === s.num
-                        const isDone = currentStep > s.num
-                        const statusLabel = isDone
-                          ? lang === 'th'
-                            ? 'เสร็จแล้ว'
-                            : 'Done'
-                          : isActive
-                            ? lang === 'th'
-                              ? 'กำลังกรอก'
-                              : 'Current'
-                            : lang === 'th'
-                              ? 'ถัดไป'
-                              : 'Next'
-
-                        return (
-                          <li key={s.num} className="relative flex-1 flex flex-col items-center text-center px-1">
-                            {/* Left Connector Line */}
-                            {idx > 0 && (
-                              <div
-                                aria-hidden="true"
-                                className={`absolute top-4 left-0 right-1/2 h-[2px] -translate-y-1/2 transition-colors duration-200 ${
-                                  currentStep >= s.num
-                                    ? 'bg-[#0F766E] dark:bg-[#14B8A6]'
-                                    : 'bg-stone-900/12 dark:bg-stone-100/12'
-                                }`}
-                              />
-                            )}
-                            {/* Right Connector Line */}
-                            {idx < stepTitles.length - 1 && (
-                              <div
-                                aria-hidden="true"
-                                className={`absolute top-4 left-1/2 right-0 h-[2px] -translate-y-1/2 transition-colors duration-200 ${
-                                  isDone
-                                    ? 'bg-[#0F766E] dark:bg-[#14B8A6]'
-                                    : 'bg-stone-900/12 dark:bg-stone-100/12'
-                                }`}
-                              />
-                            )}
-
-                            {/* Stage Node */}
-                            <button
-                              type="button"
-                              disabled={!isDone}
-                              aria-current={isActive ? 'step' : undefined}
-                              onClick={() => {
-                                if (isDone) {
-                                  setError(null)
-                                  goToStep(s.num)
-                                }
-                              }}
-                              className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums transition-colors duration-150 ${
-                                isDone
-                                  ? 'bg-[#0F766E] hover:bg-[#115E59] dark:bg-[#14B8A6] dark:hover:bg-[#0D9488] text-white cursor-pointer'
-                                  : isActive
-                                    ? 'bg-[#C2410C] dark:bg-[#EA580C] text-white outline outline-2 outline-offset-2 outline-[#C2410C]/30 dark:outline-[#FB923C]/35 cursor-default'
-                                    : 'bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/15 dark:border-stone-100/15 text-stone-500 dark:text-stone-400 cursor-default'
-                              }`}
-                            >
-                              {isDone ? <Check className="w-4 h-4" strokeWidth={2} /> : s.num}
-                            </button>
-
-                            {/* Stage Label & Status */}
-                            <div className="mt-2.5 space-y-0.5">
-                              <div
-                                className={`text-xs sm:text-sm leading-tight ${
-                                  isActive
-                                    ? 'font-semibold text-stone-900 dark:text-stone-100'
-                                    : isDone
-                                      ? 'font-medium text-stone-800 dark:text-stone-200'
-                                      : 'font-medium text-stone-500 dark:text-stone-400'
-                                }`}
-                              >
-                                {s.title}
-                              </div>
-                              <div
-                                className={`text-xs leading-tight ${
-                                  isDone
-                                    ? 'text-[#0F766E] dark:text-[#2DD4BF] font-medium'
-                                    : isActive
-                                      ? 'text-[#C2410C] dark:text-[#FB923C] font-medium'
-                                      : 'text-stone-400 dark:text-stone-500'
-                                }`}
-                              >
-                                {statusLabel}
-                              </div>
-                            </div>
-                          </li>
-                        )
-                      })}
-                    </ol>
-                  </nav>
+                  <StageStepper
+                    steps={stepTitles}
+                    currentStep={currentStep}
+                    lang={lang}
+                    ariaLabel={lang === 'th' ? 'ขั้นตอนการตั้งค่าร้าน' : 'Setup stages'}
+                    onStepClick={(n) => {
+                      setError(null)
+                      goToStep(n as 1 | 2 | 3)
+                    }}
+                  />
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
