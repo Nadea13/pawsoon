@@ -444,7 +444,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                   className="space-y-5"
                 >
                   <div className="text-center">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight">
+                    <h2 className="text-lg sm:text-xl font-semibold font-heading text-stone-900 dark:text-stone-100 tracking-tight">
                       {t('bookingSuccessTitle')}
                     </h2>
                     <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
@@ -455,7 +455,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                   {/* High-End Boarding Pass / Queue Ticket */}
                   <div ref={ticketRef} className="shadow-xs select-none">
                     {/* 1. Top Section: Ticket Header & Main Body (No Bottom Border) */}
-                    <div className="bg-stone-50/70 dark:bg-stone-950/60 border-t border-x border-stone-200 dark:border-stone-800 rounded-t-3xl overflow-hidden">
+                    <div className="bg-[#FAF7F2] dark:bg-[#161412] border-t border-x border-stone-900/10 dark:border-stone-100/10 rounded-t-3xl overflow-hidden">
                       {/* Header (Sleek Modern orange-Navy Gradient) */}
                       <div className="bg-linear-to-br from-stone-900 via-orange-950 to-stone-900 text-white p-5 pb-4 border-b border-orange-900/40">
                         <div className="flex items-center justify-between mb-3">
@@ -477,7 +477,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                           </div>
 
                           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-extrabold tracking-wider text-emerald-300">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                             {isConfirmed ? 'CONFIRMED' : 'PENDING'}
                           </div>
                         </div>
@@ -554,22 +554,18 @@ export default function BookingDetailPage({ params }: PageProps) {
                         </div>
 
                         {isBoarding && boardingPets.length > 0 && (
-                          <div className="pb-3.5 border-b border-stone-200/80 dark:border-stone-800 space-y-1.5">
+                          <div className="pb-3.5 border-b border-stone-200/80 dark:border-stone-800 space-y-1">
                             <span className="text-[10px] font-bold tracking-wider text-stone-400 dark:text-stone-500 uppercase block">
                               {lang === 'th' ? `น้องที่เข้าพัก (${boardingPets.length} ตัว)` : `Pets (${boardingPets.length})`}
                             </span>
-                            <div className="flex flex-wrap gap-1.5">
-                              {boardingPets.map((p, i) => (
-                                <span
-                                  key={i}
-                                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-[11px] font-semibold text-stone-800 dark:text-stone-200"
-                                >
-                                  {p.name ? `น้อง${p.name}` : `#${i + 1}`}
-                                  {petTypeLabel(p.type, lang) ? ` · ${petTypeLabel(p.type, lang)}` : ''}
-                                  {petSizeLabel(p.size, lang) ? ` (${petSizeLabel(p.size, lang)})` : ''}
-                                </span>
-                              ))}
-                            </div>
+                            <p className="text-xs font-medium text-stone-800 dark:text-stone-200 leading-relaxed">
+                              {boardingPets
+                                .map(
+                                  (p, i) =>
+                                    `${p.name ? `น้อง${p.name}` : `#${i + 1}`}${petTypeLabel(p.type, lang) ? ` · ${petTypeLabel(p.type, lang)}` : ''}${petSizeLabel(p.size, lang) ? ` (${petSizeLabel(p.size, lang)})` : ''}`
+                                )
+                                .join(' · ')}
+                            </p>
                           </div>
                         )}
 
@@ -628,23 +624,36 @@ export default function BookingDetailPage({ params }: PageProps) {
                     {/* 2. Middle Section: Truly Inward Curved Cutout Notches with Perforated Tear Line (No Straight Border Line) */}
                     <div className="flex items-center h-6 -my-[1px] relative select-none">
                       {/* Left Notch SVG (Curves border inward with zero vertical straight line) */}
-                      <svg width="14" height="24" viewBox="0 0 14 24" fill="none" className="shrink-0 text-stone-200 dark:text-stone-800">
-                        <path d="M0 0 A12 12 0 0 1 0 24 H14 V0 Z" className="fill-stone-50/70 dark:fill-stone-950/60" />
-                        <path d="M0 0 A12 12 0 0 1 0 24" stroke="currentColor" strokeWidth="1" fill="none" />
+                      <svg width="14" height="24" viewBox="0 0 14 24" fill="none" className="shrink-0 text-stone-900/10 dark:text-stone-100/10">
+                        <path d="M0.5 0 A12 12 0 0 1 0.5 24 H14 V0 Z" className="fill-[#FAF7F2] dark:fill-[#161412]" />
+                        <path d="M0.5 0 A12 12 0 0 1 0.5 24" stroke="currentColor" strokeWidth="1" fill="none" />
                       </svg>
 
                       {/* Dashed Tear Line */}
-                      <div className="grow border-b border-dashed border-stone-300 dark:border-stone-700 mx-1" />
+                      <div className="grow h-full bg-[#FAF7F2] dark:bg-[#161412] flex items-center px-1.5">
+                        <svg className="w-full h-6 text-stone-900/18 dark:text-stone-100/18" preserveAspectRatio="none">
+                          <line
+                            x1="0"
+                            y1="12"
+                            x2="100%"
+                            y2="12"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeDasharray="6 6"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </div>
 
                       {/* Right Notch SVG (Curves border inward with zero vertical straight line) */}
-                      <svg width="14" height="24" viewBox="0 0 14 24" fill="none" className="shrink-0 text-stone-200 dark:text-stone-800">
-                        <path d="M14 0 A12 12 0 0 0 14 24 H0 V0 Z" className="fill-stone-50/70 dark:fill-stone-950/60" />
-                        <path d="M14 0 A12 12 0 0 0 14 24" stroke="currentColor" strokeWidth="1" fill="none" />
+                      <svg width="14" height="24" viewBox="0 0 14 24" fill="none" className="shrink-0 text-stone-900/10 dark:text-stone-100/10">
+                        <path d="M13.5 0 A12 12 0 0 0 13.5 24 H0 V0 Z" className="fill-[#FAF7F2] dark:fill-[#161412]" />
+                        <path d="M13.5 0 A12 12 0 0 0 13.5 24" stroke="currentColor" strokeWidth="1" fill="none" />
                       </svg>
                     </div>
 
                     {/* 3. Bottom Section: Ticket Stub & Barcode (No Top Border) */}
-                    <div className="bg-stone-50/70 dark:bg-stone-950/60 border-b border-x border-stone-200 dark:border-stone-800 rounded-b-3xl overflow-hidden p-4 sm:p-5 pt-3 text-center space-y-2.5">
+                    <div className="bg-[#FAF7F2] dark:bg-[#161412] border-b border-x border-stone-900/10 dark:border-stone-100/10 rounded-b-3xl overflow-hidden p-4 sm:p-5 pt-3 text-center space-y-2.5">
                       {/* Realistic Slim Barcode */}
                       <div className="flex items-center justify-center gap-[2.5px] h-9 select-none opacity-85 max-w-[240px] mx-auto py-0.5">
                         <div className="w-1.5 h-full bg-stone-900 dark:bg-stone-100 rounded-2xs" />
@@ -735,7 +744,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                   </div>
 
                   <div className="space-y-1.5">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-white tracking-tight">
+                    <h2 className="text-lg sm:text-xl font-semibold font-heading text-stone-900 dark:text-stone-100 tracking-tight">
                       {t('bookingExpiredTitle')}
                     </h2>
                     <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto leading-relaxed">
@@ -743,20 +752,20 @@ export default function BookingDetailPage({ params }: PageProps) {
                     </p>
                   </div>
 
-                  <div className="bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl p-4 text-xs space-y-2 text-left">
-                    <div className="flex justify-between">
-                      <span className="text-stone-500 dark:text-stone-400">{t('service')}:</span>
-                      <span className="font-bold text-stone-900 dark:text-white">{service.title}</span>
+                  <div className="rounded-xl border border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2]/60 dark:bg-[#161412]/70 divide-y divide-stone-900/8 dark:divide-stone-100/8 overflow-hidden text-xs text-left">
+                    <div className="px-3.5 py-2.5 flex justify-between gap-3">
+                      <span className="text-stone-500 dark:text-stone-400">{t('service')}</span>
+                      <span className="font-semibold text-stone-900 dark:text-stone-100 text-right">{service.title}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-stone-500 dark:text-stone-400">{t('dateTime')}:</span>
-                      <span className="font-semibold text-stone-700 dark:text-stone-300">
+                    <div className="px-3.5 py-2.5 flex justify-between gap-3">
+                      <span className="text-stone-500 dark:text-stone-400">{t('dateTime')}</span>
+                      <span className="font-mono font-medium text-stone-800 dark:text-stone-200 tabular-nums text-right">
                         {formatBangkokDateTime(startTime)} น.
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-stone-500 dark:text-stone-400">{t('customer')}:</span>
-                      <span className="font-semibold text-stone-900 dark:text-white">{booking.customer_name}</span>
+                    <div className="px-3.5 py-2.5 flex justify-between gap-3">
+                      <span className="text-stone-500 dark:text-stone-400">{t('customer')}</span>
+                      <span className="font-medium text-stone-900 dark:text-stone-100 text-right">{booking.customer_name}</span>
                     </div>
                   </div>
 
@@ -772,62 +781,95 @@ export default function BookingDetailPage({ params }: PageProps) {
                 /* 3. PENDING PAYMENT & SLIP UPLOAD WITH 10-MIN COUNTDOWN */
                 <div className="space-y-4">
                   {/* 10-MINUTE COUNTDOWN URGENCY BANNER */}
-                  <div className={`p-4 rounded-2xl border transition-colors flex items-center justify-between gap-3 shadow-2xs ${isUrgent
+                  <div className={`p-3.5 rounded-xl border transition-colors flex items-center justify-between gap-3 ${isUrgent
                     ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-900/60 text-rose-900 dark:text-rose-200'
                     : 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-200/80 dark:border-amber-900/60 text-amber-900 dark:text-amber-200'
                     }`}>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isUrgent
-                        ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 animate-pulse'
+                        ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400'
                         : 'bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-400'
                         }`}>
-                        <Clock className="w-5 h-5" />
+                        <Clock className="w-4 h-4" strokeWidth={1.75} />
                       </div>
-                      <div>
-                        <p className="text-xs font-bold">{t('payWithin10Min')}</p>
-                        <p className="text-[11px] opacity-80 mt-0.5">{t('expiredWarning')}</p>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold">{t('payWithin10Min')}</p>
+                        <p className="text-[11px] opacity-80 mt-0.5 truncate">{t('expiredWarning')}</p>
                       </div>
                     </div>
 
-                    <div className={`px-3 py-1.5 rounded-xl font-mono text-sm font-extrabold tracking-wider shrink-0 border ${isUrgent
-                      ? 'bg-rose-600 text-white border-rose-700 animate-pulse'
-                      : 'bg-white dark:bg-[#1E1B18] text-[#C2410C] dark:text-[#FB923C] border-amber-200 dark:border-amber-800 shadow-2xs'
+                    <div className={`px-3 py-1.5 rounded-lg font-mono text-sm font-semibold tabular-nums tracking-wider shrink-0 border ${isUrgent
+                      ? 'bg-rose-600 text-white border-rose-700'
+                      : 'bg-white dark:bg-[#1E1B18] text-[#C2410C] dark:text-[#FB923C] border-amber-200 dark:border-amber-800/80'
                       }`}>
                       {formattedTimer}
                     </div>
                   </div>
 
                   {/* Ticket Reservation Slip */}
-                  <div className="bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl overflow-hidden">
-                    <div className="p-4 sm:p-5 pb-3">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-black tracking-widest text-[#C2410C] dark:text-[#FB923C] uppercase flex items-center gap-1.5">
-                          <Ticket className="w-3.5 h-3.5" />
-                          {t('bookingSummary')}
+                  <div className="select-none">
+                    {/* Top Section */}
+                    <div className="bg-[#FAF7F2] dark:bg-[#161412] border-t border-x border-stone-900/10 dark:border-stone-100/10 rounded-t-xl p-4 pb-3">
+                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                        <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                          <Ticket className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+                          <span>{t('bookingSummary')}</span>
                         </span>
-                        <span className="font-mono text-[11px] font-bold text-stone-500 dark:text-stone-400">
+                        <span className="font-mono text-xs text-stone-400 dark:text-stone-500 tabular-nums">
                           #{booking.id.slice(0, 8).toUpperCase()}
                         </span>
                       </div>
-                      <div className="flex justify-between items-baseline text-xs mb-1">
-                        <span className="font-bold text-stone-900 dark:text-white text-sm">{service.title}</span>
-                        <span className="text-stone-500 dark:text-stone-400">{stayDurationText}</span>
+                      <div className="flex justify-between items-baseline text-xs">
+                        <span className="font-semibold text-stone-900 dark:text-stone-100 text-sm">{service.title}</span>
+                        <span className="text-stone-500 dark:text-stone-400 font-mono tabular-nums">{stayDurationText}</span>
                       </div>
                     </div>
 
-                    {/* Notches & Perforated Line */}
-                    <div className="relative flex items-center">
-                      <div className="w-4 h-4 rounded-full bg-white dark:bg-[#1E1B18] border-r border-stone-900/10 dark:border-stone-100/10 -translate-x-1/2 shrink-0 z-10" />
-                      <div className="grow border-b-2 border-dashed border-stone-900/12 dark:border-stone-100/12 mx-1.5" />
-                      <div className="w-4 h-4 rounded-full bg-white dark:bg-[#1E1B18] border-l border-stone-900/10 dark:border-stone-100/10 translate-x-1/2 shrink-0 z-10" />
+                    {/* Seamless Inward Curved Cutout Notches & Perforated Line */}
+                    <div className="flex items-center h-6 -my-[1px] relative">
+                      <svg
+                        width="14"
+                        height="24"
+                        viewBox="0 0 14 24"
+                        fill="none"
+                        className="shrink-0 text-stone-900/10 dark:text-stone-100/10"
+                      >
+                        <path d="M0.5 0 A12 12 0 0 1 0.5 24 H14 V0 Z" className="fill-[#FAF7F2] dark:fill-[#161412]" />
+                        <path d="M0.5 0 A12 12 0 0 1 0.5 24" stroke="currentColor" strokeWidth="1" fill="none" />
+                      </svg>
+                      <div className="grow h-full bg-[#FAF7F2] dark:bg-[#161412] flex items-center px-1.5">
+                        <svg className="w-full h-6 text-stone-900/18 dark:text-stone-100/18" preserveAspectRatio="none">
+                          <line
+                            x1="0"
+                            y1="12"
+                            x2="100%"
+                            y2="12"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeDasharray="6 6"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </div>
+                      <svg
+                        width="14"
+                        height="24"
+                        viewBox="0 0 14 24"
+                        fill="none"
+                        className="shrink-0 text-stone-900/10 dark:text-stone-100/10"
+                      >
+                        <path d="M13.5 0 A12 12 0 0 0 13.5 24 H0 V0 Z" className="fill-[#FAF7F2] dark:fill-[#161412]" />
+                        <path d="M13.5 0 A12 12 0 0 0 13.5 24" stroke="currentColor" strokeWidth="1" fill="none" />
+                      </svg>
                     </div>
 
-                    <div className="p-4 sm:p-5 pt-3 space-y-2 text-xs">
+                    {/* Bottom Section */}
+                    <div className="bg-[#FAF7F2] dark:bg-[#161412] border-b border-x border-stone-900/10 dark:border-stone-100/10 rounded-b-xl p-4 pt-3 space-y-2 text-xs">
                       <div className="flex justify-between gap-3">
                         <span className="text-stone-500 dark:text-stone-400 shrink-0">
                           {isBoarding ? (lang === 'th' ? 'เข้าพัก:' : 'Stay:') : `${t('dateTime')}:`}
                         </span>
-                        <span className="font-bold text-orange-600 dark:text-orange-400 text-right">
+                        <span className="font-mono font-medium text-[#C2410C] dark:text-[#FB923C] tabular-nums text-right">
                           {isBoarding && stayCheckIn && stayCheckOut
                             ? `${stayCheckIn} → ${stayCheckOut}`
                             : `${formatBangkokDate(startTime)} (${formatBangkokTime(startTime)} - ${formatBangkokTime(endTime)} น.)`}
@@ -850,132 +892,143 @@ export default function BookingDetailPage({ params }: PageProps) {
                           <span className="text-stone-500 dark:text-stone-400 shrink-0">
                             {lang === 'th' ? 'ยอดรวมค่าห้อง:' : 'Room Total:'}
                           </span>
-                          <span className="font-mono font-semibold text-stone-900 dark:text-white">
+                          <span className="font-mono font-semibold text-stone-900 dark:text-stone-100 tabular-nums">
                             ฿{Number(booking.total_price || 0).toLocaleString()} {t('baht')}
                           </span>
                         </div>
                       )}
-                      <div className="flex justify-between">
+                      <div className="flex justify-between gap-3">
                         <span className="text-stone-500 dark:text-stone-400">{t('customer')}:</span>
-                        <span className="text-stone-800 dark:text-stone-200 font-medium">{booking.customer_name} ({booking.customer_phone})</span>
+                        <span className="text-stone-800 dark:text-stone-200 font-medium text-right">
+                          {booking.customer_name} ({booking.customer_phone})
+                        </span>
                       </div>
                       {booking.staff && (
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-stone-500 dark:text-stone-400">ช่าง / ผู้ให้บริการ:</span>
-                          <span className="text-stone-800 dark:text-stone-200 font-medium">{booking.staff.name}</span>
+                          <span className="text-stone-800 dark:text-stone-200 font-medium text-right">{booking.staff.name}</span>
                         </div>
                       )}
                       {booking.branch && (
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-stone-500 dark:text-stone-400">สาขา:</span>
-                          <span className="text-stone-800 dark:text-stone-200 font-medium">{booking.branch.name}</span>
+                          <span className="text-stone-800 dark:text-stone-200 font-medium text-right">{booking.branch.name}</span>
                         </div>
                       )}
-                      <div className="border-t border-stone-200 dark:border-stone-800 pt-2 flex justify-between text-sm font-bold">
-                        <span className="text-emerald-600 dark:text-emerald-400">{t('depositToPay')}:</span>
-                        <span className="text-emerald-600 dark:text-emerald-400">
+                      <div className="border-t border-stone-900/10 dark:border-stone-100/10 pt-2.5 flex justify-between text-sm font-semibold">
+                        <span className="text-[#0F766E] dark:text-[#2DD4BF]">{t('depositToPay')}:</span>
+                        <span className="font-mono text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
                           ฿{Number(booking.deposit_amount).toLocaleString()} {t('baht')}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* PromptPay QR Code Box */}
-                  <div className="bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl p-5 text-center space-y-4">
-                    <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[#C2410C] dark:text-[#FB923C] uppercase tracking-wider">
-                      <ShieldCheck className="w-4 h-4" />
-                      {t('scanPromptPay')}
+                  {/* PromptPay QR Code Section */}
+                  <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+                        <span>{t('scanPromptPay')}</span>
+                      </span>
+                      {qrDataUrl && (
+                        <a
+                          href={qrDataUrl}
+                          download={`promptpay-deposit-${booking.id.slice(0, 6)}.png`}
+                          className="inline-flex items-center gap-1 text-xs text-[#C2410C] dark:text-[#FB923C] hover:underline font-medium shrink-0"
+                        >
+                          <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>{t('saveQrImage')}</span>
+                        </a>
+                      )}
                     </div>
 
-                    {qrDataUrl ? (
-                      <div className="inline-block p-4 bg-white border border-stone-900/10 dark:border-stone-100/10 rounded-2xl shadow-sm">
-                        <img
-                          src={qrDataUrl}
-                          alt="PromptPay QR Code"
-                          className="w-52 h-52 mx-auto"
-                        />
-                        <div className="text-stone-800 font-bold text-xs mt-2">
-                          {t('depositPrice')}: ฿{Number(booking.deposit_amount).toLocaleString()}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="w-52 h-52 bg-stone-100 dark:bg-stone-800 rounded-2xl mx-auto flex items-center justify-center">
-                        <span className="text-xs text-stone-500">{t('loading')}</span>
-                      </div>
-                    )}
-
-                    {/* PromptPay Details */}
-                    {(() => {
-                      const activePromptPayId = booking.branch?.promptpay_id || merchant.promptpay_id
-                      const activePromptPayName = booking.branch?.promptpay_name || merchant.promptpay_name || merchant.name
-                      return (
-                        <div className="bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-3 text-xs max-w-sm mx-auto flex items-center justify-between">
-                          <div className="text-left">
-                            <div className="text-[10px] text-stone-500 dark:text-stone-400 font-medium">
-                              {t('promptpayNumber')} ({activePromptPayName})
-                            </div>
-                            <div className="font-mono font-bold text-stone-900 dark:text-white text-sm">{activePromptPayId}</div>
+                    <div className="rounded-xl border border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18] divide-y divide-stone-900/8 dark:divide-stone-100/8 overflow-hidden">
+                      <div className="p-5 flex flex-col items-center justify-center">
+                        {qrDataUrl ? (
+                          <div className="p-3 bg-white border border-stone-900/8 rounded-xl">
+                            <img
+                              src={qrDataUrl}
+                              alt="PromptPay QR Code"
+                              className="w-48 h-48 mx-auto"
+                            />
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (activePromptPayId) {
-                                navigator.clipboard.writeText(activePromptPayId)
-                                setCopiedPayId(true)
-                                setTimeout(() => setCopiedPayId(false), 2000)
-                              }
-                            }}
-                            className="px-2.5 py-1.5 bg-[#FAF7F2] dark:bg-[#161412] hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-lg border border-stone-900/12 dark:border-stone-100/12 text-[11px] font-medium flex items-center gap-1 transition-colors active:scale-95 cursor-pointer"
-                          >
-                            {copiedPayId ? (
-                              <>
-                                <Check className="w-3 h-3 text-[#0F766E] dark:text-[#2DD4BF]" />
-                                <span>{t('copied')}</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3 h-3 text-stone-500" />
-                                <span>{t('copy')}</span>
-                              </>
-                            )}
-                          </button>
+                        ) : (
+                          <div className="w-48 h-48 bg-[#FAF7F2] dark:bg-[#161412] rounded-xl flex items-center justify-center">
+                            <span className="text-xs text-stone-500">{t('loading')}</span>
+                          </div>
+                        )}
+                        <div className="text-xs font-medium text-stone-600 dark:text-stone-400 mt-3 tabular-nums">
+                          {t('depositPrice')}:{' '}
+                          <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
+                            ฿{Number(booking.deposit_amount).toLocaleString()}
+                          </span>
                         </div>
-                      )
-                    })()}
+                      </div>
 
-                    {qrDataUrl && (
-                      <a
-                        href={qrDataUrl}
-                        download={`promptpay-deposit-${booking.id.slice(0, 6)}.png`}
-                        className="inline-flex items-center gap-1.5 text-xs text-[#C2410C] dark:text-[#FB923C] hover:underline font-semibold"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        {t('saveQrImage')}
-                      </a>
-                    )}
+                      {(() => {
+                        const activePromptPayId = booking.branch?.promptpay_id || merchant.promptpay_id
+                        const activePromptPayName = booking.branch?.promptpay_name || merchant.promptpay_name || merchant.name
+                        return (
+                          <div className="px-4 py-3 flex items-center justify-between gap-3 text-xs">
+                            <div className="min-w-0">
+                              <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                                {t('promptpayNumber')} · {activePromptPayName}
+                              </div>
+                              <div className="font-mono font-semibold text-stone-900 dark:text-stone-100 text-sm tabular-nums mt-0.5">
+                                {activePromptPayId}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (activePromptPayId) {
+                                  navigator.clipboard.writeText(activePromptPayId)
+                                  setCopiedPayId(true)
+                                  setTimeout(() => setCopiedPayId(false), 2000)
+                                }
+                              }}
+                              className="h-8 px-3 bg-[#FAF7F2] dark:bg-[#161412] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-300 rounded-lg border border-stone-900/12 dark:border-stone-100/12 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                            >
+                              {copiedPayId ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-[#0F766E] dark:text-[#2DD4BF]" strokeWidth={2} />
+                                  <span>{t('copied')}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5 text-stone-500" strokeWidth={1.5} />
+                                  <span>{t('copy')}</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )
+                      })()}
+                    </div>
                   </div>
 
                   {/* Slip Upload & SlipOK Verification Section */}
-                  <div className="bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl p-5 space-y-4">
+                  <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
                     <div>
-                      <h3 className="text-sm font-bold font-heading text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-                        <UploadCloud className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" />
-                        {t('attachSlipTitle')}
-                      </h3>
-                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                      <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                        <UploadCloud className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+                        <span>{t('attachSlipTitle')}</span>
+                      </span>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
                         {t('attachSlipSubtitle')}
                       </p>
                     </div>
 
                     {verifyError && (
                       <div className="p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl text-xs text-rose-600 dark:text-rose-400 flex items-start gap-2">
-                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
                         <span>{verifyError}</span>
                       </div>
                     )}
 
                     {/* Upload Input Zone */}
-                    <label className="border border-dashed border-stone-900/20 dark:border-stone-100/20 hover:border-[#C2410C] dark:hover:border-[#FB923C] rounded-2xl p-5 flex flex-col items-center justify-center cursor-pointer bg-white dark:bg-[#1E1B18] transition-colors relative overflow-hidden">
+                    <label className="border border-dashed border-stone-900/20 dark:border-stone-100/20 hover:border-[#C2410C] dark:hover:border-[#FB923C] rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer bg-white dark:bg-[#1E1B18] transition-colors relative overflow-hidden">
                       <input
                         type="file"
                         accept="image/*"
@@ -988,46 +1041,46 @@ export default function BookingDetailPage({ params }: PageProps) {
                           <img
                             src={slipPreview}
                             alt="Slip Preview"
-                            className="max-h-44 rounded-lg mx-auto shadow-sm border border-stone-900/10 dark:border-stone-100/10"
+                            className="max-h-44 rounded-lg mx-auto border border-stone-900/10 dark:border-stone-100/10"
                           />
-                          <span className="text-xs text-[#C2410C] dark:text-[#FB923C] font-semibold block">
+                          <span className="text-xs text-[#C2410C] dark:text-[#FB923C] font-medium block">
                             {t('changeSlipImage')}
                           </span>
                         </div>
                       ) : (
                         <div className="text-center space-y-2">
                           <div className="w-9 h-9 bg-[#C2410C]/10 dark:bg-[#FB923C]/15 text-[#C2410C] dark:text-[#FB923C] rounded-full flex items-center justify-center mx-auto">
-                            <UploadCloud className="w-4 h-4" />
+                            <UploadCloud className="w-4 h-4" strokeWidth={1.5} />
                           </div>
-                          <div className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                          <div className="text-xs font-medium text-stone-800 dark:text-stone-200">
                             {t('chooseSlipImage')}
                           </div>
-                          <div className="text-[10px] text-stone-500 dark:text-stone-500">
+                          <div className="text-[11px] text-stone-500 dark:text-stone-400">
                             {t('supportedFiles')}
                           </div>
                         </div>
                       )}
                     </label>
-
-                    <button
-                      type="button"
-                      disabled={!slipFile || verifying}
-                      onClick={handleVerifySlip}
-                      className="w-full h-11 rounded-xl bg-[#0F766E] hover:bg-[#115E59] dark:bg-[#0D9488] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-40 active:scale-98 cursor-pointer"
-                    >
-                      {verifying ? (
-                        <span className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          {t('verifyingSlip')}
-                        </span>
-                      ) : (
-                        <>
-                          <ShieldCheck className="w-4 h-4" />
-                          <span>{t('verifySlipBtn')}</span>
-                        </>
-                      )}
-                    </button>
                   </div>
+
+                  <button
+                    type="button"
+                    disabled={!slipFile || verifying}
+                    onClick={handleVerifySlip}
+                    className="w-full h-11 rounded-xl bg-[#0F766E] hover:bg-[#115E59] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {verifying ? (
+                      <span className="flex items-center gap-2">
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        {t('verifyingSlip')}
+                      </span>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+                        <span>{t('verifySlipBtn')}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               )}
             </main>
