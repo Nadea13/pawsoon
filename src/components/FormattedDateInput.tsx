@@ -24,12 +24,20 @@ import {
 } from 'date-fns'
 import { th } from 'date-fns/locale'
 
+const NOTCH_BG: Record<'card' | 'tinted', string> = {
+  card: 'bg-white dark:bg-[#1E1B18]',
+  tinted:
+    'bg-[linear-gradient(to_bottom,#FAF7F2_50%,#FFFFFF_50%)] dark:bg-[linear-gradient(to_bottom,#161412_50%,#1E1B18_50%)]',
+}
+
 interface FormattedDateInputProps {
   value: string // 'YYYY-MM-DD'
   onChange: (dateStr: string) => void
   min?: string
   max?: string
   required?: boolean
+  label?: string
+  surface?: 'card' | 'tinted'
   className?: string
   align?: 'left' | 'right'
 }
@@ -37,6 +45,9 @@ interface FormattedDateInputProps {
 export function FormattedDateInput({
   value,
   onChange,
+  required,
+  label,
+  surface = 'card',
   className = '',
   align = 'left',
 }: FormattedDateInputProps) {
@@ -116,9 +127,12 @@ export function FormattedDateInput({
   }
 
   // Display text formatted: "25/08/2026"
-  const displayFormatted = value
+  const hasValue = Boolean(value)
+  const displayFormatted = hasValue
     ? format(selectedDateObj, 'dd/MM/yyyy')
-    : 'dd/mm/yyyy'
+    : label
+      ? ''
+      : 'dd/mm/yyyy'
 
   // Thai Buddhist Year representation in header: "สิงหาคม 2569 (2026)"
   const monthTitle = format(viewMonth, 'MMMM yyyy', { locale: th })
@@ -129,20 +143,43 @@ export function FormattedDateInput({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-11 flex items-center justify-between gap-2 px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 transition-colors cursor-pointer group ${
+        aria-label={label}
+        className={`w-full h-12 flex items-center justify-between gap-2 px-3 bg-white dark:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer ${
           isOpen
-            ? 'border-[#C2410C] dark:border-[#FB923C] ring-2 ring-[#C2410C]/15 bg-white dark:bg-[#1E1B18]'
-            : 'border-stone-900/12 dark:border-stone-100/12'
+            ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C]'
+            : 'border-stone-900/15 dark:border-stone-100/15 hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-visible:border-[#C2410C] dark:focus-visible:border-[#FB923C]'
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <CalendarIcon
-            className="w-4 h-4 text-stone-400 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors shrink-0"
+            className={`w-4 h-4 shrink-0 transition-colors duration-150 ${
+              isOpen
+                ? 'text-[#C2410C] dark:text-[#FB923C]'
+                : 'text-stone-400 dark:text-stone-500'
+            }`}
             strokeWidth={1.5}
           />
-          <span className="truncate">{displayFormatted}</span>
+          <span className="truncate">{displayFormatted || '\u00A0'}</span>
         </div>
       </button>
+
+      {label && (
+        <span
+          aria-hidden="true"
+          className={`absolute pointer-events-none select-none truncate max-w-[calc(100%-24px)] transition-[top,left,transform,font-size,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            hasValue || isOpen
+              ? `top-0 -translate-y-1/2 left-3 text-[11px] font-medium leading-[1.2] py-0.5 px-1.5 rounded-sm ${NOTCH_BG[surface]} ${
+                  isOpen
+                    ? 'text-[#C2410C] dark:text-[#FB923C]'
+                    : 'text-stone-500 dark:text-stone-400'
+                }`
+              : 'top-1/2 -translate-y-1/2 left-10 text-sm font-normal text-stone-400 dark:text-stone-500 bg-transparent px-0 py-0'
+          }`}
+        >
+          {label}
+          {required && <span className="text-rose-500 ml-0.5">*</span>}
+        </span>
+      )}
 
       {/* Modern Popover Calendar */}
       <AnimatePresence>
@@ -260,6 +297,9 @@ interface DateRangeInputProps {
   endValue: string // 'YYYY-MM-DD'
   onChange: (start: string, end: string) => void
   min?: string
+  required?: boolean
+  label?: string
+  surface?: 'card' | 'tinted'
   className?: string
   align?: 'left' | 'right'
 }
@@ -269,6 +309,9 @@ export function DateRangeInput({
   endValue,
   onChange,
   min,
+  required,
+  label,
+  surface = 'card',
   className = '',
   align = 'left',
 }: DateRangeInputProps) {
@@ -359,9 +402,11 @@ export function DateRangeInput({
     setIsOpen(false)
   }
 
-  const displayFormatted =
-    startValue && endValue
-      ? `${format(startDateObj, 'dd/MM/yyyy')} – ${format(endDateObj, 'dd/MM/yyyy')}`
+  const hasValue = Boolean(startValue && endValue)
+  const displayFormatted = hasValue
+    ? `${format(startDateObj, 'dd/MM/yyyy')} – ${format(endDateObj, 'dd/MM/yyyy')}`
+    : label
+      ? ''
       : 'dd/mm/yyyy – dd/mm/yyyy'
   const weekDays = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส']
   const monthTitle = format(viewMonth, 'MMMM yyyy', { locale: th })
@@ -371,20 +416,43 @@ export function DateRangeInput({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-11 flex items-center justify-between gap-2 px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 transition-colors cursor-pointer group ${
+        aria-label={label}
+        className={`w-full h-12 flex items-center justify-between gap-2 px-3 bg-white dark:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer ${
           isOpen
-            ? 'border-[#C2410C] dark:border-[#FB923C] ring-2 ring-[#C2410C]/15 bg-white dark:bg-[#1E1B18]'
-            : 'border-stone-900/12 dark:border-stone-100/12'
+            ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C]'
+            : 'border-stone-900/15 dark:border-stone-100/15 hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-visible:border-[#C2410C] dark:focus-visible:border-[#FB923C]'
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <CalendarIcon
-            className="w-4 h-4 text-stone-400 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors shrink-0"
+            className={`w-4 h-4 shrink-0 transition-colors duration-150 ${
+              isOpen
+                ? 'text-[#C2410C] dark:text-[#FB923C]'
+                : 'text-stone-400 dark:text-stone-500'
+            }`}
             strokeWidth={1.5}
           />
-          <span className="truncate">{displayFormatted}</span>
+          <span className="truncate">{displayFormatted || '\u00A0'}</span>
         </div>
       </button>
+
+      {label && (
+        <span
+          aria-hidden="true"
+          className={`absolute pointer-events-none select-none truncate max-w-[calc(100%-24px)] transition-[top,left,transform,font-size,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            hasValue || isOpen
+              ? `top-0 -translate-y-1/2 left-3 text-[11px] font-medium leading-[1.2] py-0.5 px-1.5 rounded-sm ${NOTCH_BG[surface]} ${
+                  isOpen
+                    ? 'text-[#C2410C] dark:text-[#FB923C]'
+                    : 'text-stone-500 dark:text-stone-400'
+                }`
+              : 'top-1/2 -translate-y-1/2 left-10 text-sm font-normal text-stone-400 dark:text-stone-500 bg-transparent px-0 py-0'
+          }`}
+        >
+          {label}
+          {required && <span className="text-rose-500 ml-0.5">*</span>}
+        </span>
+      )}
 
       <AnimatePresence>
         {isOpen && (

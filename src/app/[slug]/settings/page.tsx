@@ -60,10 +60,8 @@ import { CustomDropdown } from '@/components/CustomDropdown'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { TimeRangePicker24h } from '@/components/TimePicker24h'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
+import { FloatingInput } from '@/components/FloatingInput'
 import type { Merchant, Branch, Staff } from '@/types/database'
-
-const INPUT_BASE =
-  'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 px-3.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors'
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -1276,48 +1274,38 @@ export default function SettingsPage({ params }: PageProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('shopName')}</label>
-                    <input
-                      type="text"
-                      required
-                      value={settingsForm.name}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })}
-                      className={INPUT_BASE}
-                    />
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <FloatingInput
+                    type="text"
+                    required
+                    label={t('shopName')}
+                    value={settingsForm.name}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })}
+                  />
 
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('shopPhone')}</label>
-                    <input
-                      type="text"
-                      value={settingsForm.phone}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, phone: e.target.value })}
-                      className={`${INPUT_BASE} font-mono tabular-nums`}
-                    />
-                  </div>
+                  <FloatingInput
+                    type="text"
+                    label={t('shopPhone')}
+                    value={settingsForm.phone}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, phone: e.target.value })}
+                    inputClassName="font-mono tabular-nums"
+                  />
 
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('promptpayNumber')}</label>
-                    <input
-                      type="text"
-                      required
-                      value={settingsForm.promptpay_id}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_id: e.target.value })}
-                      className={`${INPUT_BASE} font-mono tabular-nums`}
-                    />
-                  </div>
+                  <FloatingInput
+                    type="text"
+                    required
+                    label={t('promptpayNumber')}
+                    value={settingsForm.promptpay_id}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_id: e.target.value })}
+                    inputClassName="font-mono tabular-nums"
+                  />
 
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('promptpayAccountName')}</label>
-                    <input
-                      type="text"
-                      value={settingsForm.promptpay_name}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_name: e.target.value })}
-                      className={INPUT_BASE}
-                    />
-                  </div>
+                  <FloatingInput
+                    type="text"
+                    label={t('promptpayAccountName')}
+                    value={settingsForm.promptpay_name}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, promptpay_name: e.target.value })}
+                  />
                 </div>
 
                 {/* Enabled Services Toggle */}
@@ -1587,10 +1575,9 @@ export default function SettingsPage({ params }: PageProps) {
 
                   {settingsForm.has_break && (
                     <div className="pt-1 max-w-sm">
-                      <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">
-                        {t('breakStartTime')} – {t('breakEndTime')}
-                      </label>
                       <TimeRangePicker24h
+                        surface="tinted"
+                        label={`${t('breakStartTime')} – ${t('breakEndTime')}`}
                         startValue={settingsForm.break_start_time || '12:00'}
                         endValue={settingsForm.break_end_time || '13:00'}
                         startLabel={t('breakStartTime')}
@@ -1607,19 +1594,17 @@ export default function SettingsPage({ params }: PageProps) {
                 </div>
 
                 {/* Default Deposit & Slot Interval */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('defaultDepositAmount')}</label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      required
-                      value={settingsForm.default_deposit}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, default_deposit: e.target.value.replace(/\D/g, '') })}
-                      className={`${INPUT_BASE} font-mono tabular-nums`}
-                    />
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end pt-1">
+                  <FloatingInput
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    required
+                    label={t('defaultDepositAmount')}
+                    value={settingsForm.default_deposit}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, default_deposit: e.target.value.replace(/\D/g, '') })}
+                    inputClassName="font-mono tabular-nums"
+                  />
 
                   <div>
                     <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('slotInterval')}</label>
@@ -1753,33 +1738,22 @@ export default function SettingsPage({ params }: PageProps) {
               {/* Modal Scrollable Body */}
               <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
                 {/* Branch Name & Phone */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('branchName')} <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="เช่น สาขาสยามสแควร์, สาขา 2"
-                      value={editingBranch.name || ''}
-                      onChange={(e) => setEditingBranch({ ...editingBranch, name: e.target.value })}
-                      className={INPUT_BASE}
-                    />
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <FloatingInput
+                    type="text"
+                    required
+                    label={t('branchName')}
+                    value={editingBranch.name || ''}
+                    onChange={(e) => setEditingBranch({ ...editingBranch, name: e.target.value })}
+                  />
 
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('branchPhone')}
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="เช่น 02-123-4567, 081-234-5678"
-                      value={editingBranch.phone || ''}
-                      onChange={(e) => setEditingBranch({ ...editingBranch, phone: e.target.value })}
-                      className={`${INPUT_BASE} font-mono tabular-nums`}
-                    />
-                  </div>
+                  <FloatingInput
+                    type="text"
+                    label={t('branchPhone')}
+                    value={editingBranch.phone || ''}
+                    onChange={(e) => setEditingBranch({ ...editingBranch, phone: e.target.value })}
+                    inputClassName="font-mono tabular-nums"
+                  />
                 </div>
 
                 {/* PromptPay Info for Branch (Optional) */}
@@ -1791,31 +1765,22 @@ export default function SettingsPage({ params }: PageProps) {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">
-                        {lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="เว้นว่างไว้หากใช้บัญชีหลักร้าน"
-                        value={editingBranch.promptpay_id || ''}
-                        onChange={(e) => setEditingBranch({ ...editingBranch, promptpay_id: e.target.value })}
-                        className={`${INPUT_BASE} bg-white dark:bg-[#1E1B18] font-mono tabular-nums`}
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">
-                        {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch Account Name'}
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="เช่น ร้าน... สาขา 2"
-                        value={editingBranch.promptpay_name || ''}
-                        onChange={(e) => setEditingBranch({ ...editingBranch, promptpay_name: e.target.value })}
-                        className={`${INPUT_BASE} bg-white dark:bg-[#1E1B18]`}
-                      />
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <FloatingInput
+                      type="text"
+                      surface="tinted"
+                      label={lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
+                      value={editingBranch.promptpay_id || ''}
+                      onChange={(e) => setEditingBranch({ ...editingBranch, promptpay_id: e.target.value })}
+                      inputClassName="font-mono tabular-nums"
+                    />
+                    <FloatingInput
+                      type="text"
+                      surface="tinted"
+                      label={lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch Account Name'}
+                      value={editingBranch.promptpay_name || ''}
+                      onChange={(e) => setEditingBranch({ ...editingBranch, promptpay_name: e.target.value })}
+                    />
                   </div>
                 </div>
 
@@ -1832,12 +1797,10 @@ export default function SettingsPage({ params }: PageProps) {
                 </div>
 
                 {/* Operating Hours */}
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                    {t('openTime')} – {t('closeTime')}
-                  </label>
+                <div className="pt-1">
                   <TimeRangePicker24h
                     placement="top"
+                    label={`${t('openTime')} – ${t('closeTime')}`}
                     startValue={editingBranch.open_time || '10:00'}
                     endValue={editingBranch.close_time || '20:00'}
                     startLabel={t('openTime')}
@@ -1918,60 +1881,38 @@ export default function SettingsPage({ params }: PageProps) {
 
               {/* Scrollable Body */}
               <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                    {lang === 'th' ? 'ชื่อร้านค้าใหม่' : 'New Shop Name'} <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="เช่น Paws & Bubbles Pet Studio"
-                    value={newShopForm.name}
-                    onChange={(e) => setNewShopForm({ ...newShopForm, name: e.target.value })}
-                    className={INPUT_BASE}
-                  />
-                </div>
+                <FloatingInput
+                  type="text"
+                  required
+                  label={lang === 'th' ? 'ชื่อร้านค้าใหม่' : 'New Shop Name'}
+                  value={newShopForm.name}
+                  onChange={(e) => setNewShopForm({ ...newShopForm, name: e.target.value })}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('promptpayNumber')} <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="0812345678"
-                      value={newShopForm.promptpay_id}
-                      onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_id: e.target.value })}
-                      className={`${INPUT_BASE} font-mono tabular-nums`}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('promptpayAccountName')}
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="นาย..."
-                      value={newShopForm.promptpay_name}
-                      onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_name: e.target.value })}
-                      className={INPUT_BASE}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                    {lang === 'th' ? 'ลิงก์ร้าน (URL Slug - ถ้าไม่ใส่จะสุ่มให้อัตโนมัติ)' : 'Custom URL Slug (Optional)'}
-                  </label>
-                  <input
+                  <FloatingInput
                     type="text"
-                    placeholder="เช่น my-awesome-shop"
-                    value={newShopForm.slug}
-                    onChange={(e) => setNewShopForm({ ...newShopForm, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
-                    className={`${INPUT_BASE} font-mono`}
+                    required
+                    label={t('promptpayNumber')}
+                    value={newShopForm.promptpay_id}
+                    onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_id: e.target.value })}
+                    inputClassName="font-mono tabular-nums"
+                  />
+                  <FloatingInput
+                    type="text"
+                    label={t('promptpayAccountName')}
+                    value={newShopForm.promptpay_name}
+                    onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_name: e.target.value })}
                   />
                 </div>
+
+                <FloatingInput
+                  type="text"
+                  label={lang === 'th' ? 'ลิงก์ร้าน (URL Slug - ไม่บังคับ)' : 'Custom URL Slug (Optional)'}
+                  value={newShopForm.slug}
+                  onChange={(e) => setNewShopForm({ ...newShopForm, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
+                  inputClassName="font-mono"
+                />
               </div>
 
               {/* Footer */}

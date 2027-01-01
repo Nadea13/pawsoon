@@ -70,6 +70,7 @@ import { CustomDropdown } from '@/components/CustomDropdown'
 import { ConfirmModal } from '@/components/ConfirmModal'
 import { Tabs, type TabItem } from '@/components/Tabs'
 import { BoardingDashboardPanel } from '@/components/BoardingDashboardPanel'
+import { FloatingInput, FloatingTextarea } from '@/components/FloatingInput'
 import type { Booking, Merchant, Service, ServiceMode, Slot, BookingStatus, TimeSlotOption, Branch, Staff } from '@/types/database'
 
 function cellCorners(i: number, n: number, cols: number) {
@@ -2315,41 +2316,34 @@ export default function DashboardPage({ params }: PageProps) {
                 <span>{t('blockSlotTitle')}</span>
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('date')}</label>
-                  <FormattedDateInput
-                    value={selectedDate}
-                    onChange={(val) => setSelectedDate(val)}
-                  />
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <FormattedDateInput
+                  surface="tinted"
+                  label={t('date')}
+                  value={selectedDate}
+                  onChange={(val) => setSelectedDate(val)}
+                />
 
-                <div>
-                  <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">
-                    {t('startTime')} – {t('endTime')}
-                  </label>
-                  <TimeRangePicker24h
-                    startValue={blockStartTime}
-                    endValue={blockEndTime}
-                    startLabel={t('startTime')}
-                    endLabel={t('endTime')}
-                    onChange={(start, end) => {
-                      setBlockStartTime(start)
-                      setBlockEndTime(end)
-                    }}
-                  />
-                </div>
+                <TimeRangePicker24h
+                  surface="tinted"
+                  label={`${t('startTime')} – ${t('endTime')}`}
+                  startValue={blockStartTime}
+                  endValue={blockEndTime}
+                  startLabel={t('startTime')}
+                  endLabel={t('endTime')}
+                  onChange={(start, end) => {
+                    setBlockStartTime(start)
+                    setBlockEndTime(end)
+                  }}
+                />
 
-                <div>
-                  <label className="text-xs font-medium text-stone-600 dark:text-stone-400 block mb-1.5">{t('reason')}</label>
-                  <input
-                    type="text"
-                    placeholder={t('reasonPlaceholder')}
-                    value={blockReason}
-                    onChange={(e) => setBlockReason(e.target.value)}
-                    className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
-                  />
-                </div>
+                <FloatingInput
+                  type="text"
+                  surface="tinted"
+                  label={t('reason')}
+                  value={blockReason}
+                  onChange={(e) => setBlockReason(e.target.value)}
+                />
               </div>
 
               <button
@@ -3040,43 +3034,29 @@ export default function DashboardPage({ params }: PageProps) {
 
               {/* Scrollable Body */}
               <div className="p-5 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('staffName')} <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="เช่น สมศักดิ์ แซ่ตั้ง"
-                      value={editingStaff.name || ''}
-                      onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })}
-                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('staffNickname')}</label>
-                    <input
-                      type="text"
-                      placeholder="เช่น ช่างเอก, น้องฟ้า"
-                      value={editingStaff.nickname || ''}
-                      onChange={(e) => setEditingStaff({ ...editingStaff, nickname: e.target.value })}
-                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
-                    />
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <FloatingInput
+                    type="text"
+                    required
+                    label={t('staffName')}
+                    value={editingStaff.name || ''}
+                    onChange={(e) => setEditingStaff({ ...editingStaff, name: e.target.value })}
+                  />
+                  <FloatingInput
+                    type="text"
+                    label={t('staffNickname')}
+                    value={editingStaff.nickname || ''}
+                    onChange={(e) => setEditingStaff({ ...editingStaff, nickname: e.target.value })}
+                  />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('staffRoleTitle')}</label>
-                    <input
-                      type="text"
-                      placeholder="เช่น ช่างอาบน้ำ-ตัดขน, พี่เลี้ยงดูแลน้อง"
-                      value={editingStaff.role_title || ''}
-                      onChange={(e) => setEditingStaff({ ...editingStaff, role_title: e.target.value })}
-                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
-                    />
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                  <FloatingInput
+                    type="text"
+                    label={t('staffRoleTitle')}
+                    value={editingStaff.role_title || ''}
+                    onChange={(e) => setEditingStaff({ ...editingStaff, role_title: e.target.value })}
+                  />
 
                   <div>
                     <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
@@ -3232,84 +3212,63 @@ export default function DashboardPage({ params }: PageProps) {
 
               {/* Scrollable Body */}
               <div className="p-5 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                    {t('serviceName')} <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="เช่น อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก"
-                    value={editingService.title || ''}
-                    onChange={(e) => setEditingService({ ...editingService, title: e.target.value })}
-                    className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
-                  />
-                </div>
+                <FloatingInput
+                  type="text"
+                  required
+                  label={t('serviceName')}
+                  value={editingService.title || ''}
+                  onChange={(e) => setEditingService({ ...editingService, title: e.target.value })}
+                />
 
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('serviceDesc')}</label>
-                  <textarea
-                    rows={2}
-                    placeholder="รายละเอียดเพิ่มเติมของบริการ"
-                    value={editingService.description || ''}
-                    onChange={(e) => setEditingService({ ...editingService, description: e.target.value })}
-                    className="w-full bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
-                  />
-                </div>
+                <FloatingTextarea
+                  rows={2}
+                  label={t('serviceDesc')}
+                  value={editingService.description || ''}
+                  onChange={(e) => setEditingService({ ...editingService, description: e.target.value })}
+                />
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('durationMin')} <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      required
-                      value={editingService.duration_min !== undefined ? editingService.duration_min : 60}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '')
-                        setEditingService({ ...editingService, duration_min: val ? Number(val) : 0 })
-                      }}
-                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('servicePrice')} <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      required
-                      value={editingService.price !== undefined ? editingService.price : 0}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '')
-                        setEditingService({ ...editingService, price: val ? Number(val) : 0 })
-                      }}
-                      className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('serviceDeposit')}</label>
-                  <input
+                  <FloatingInput
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    placeholder={`฿${merchant.default_deposit}`}
-                    value={editingService.deposit_amount !== undefined && editingService.deposit_amount !== null ? editingService.deposit_amount : ''}
+                    required
+                    label={t('durationMin')}
+                    value={editingService.duration_min !== undefined ? editingService.duration_min : 60}
                     onChange={(e) => {
                       const val = e.target.value.replace(/\D/g, '')
-                      setEditingService({ ...editingService, deposit_amount: val ? Number(val) : undefined })
+                      setEditingService({ ...editingService, duration_min: val ? Number(val) : 0 })
                     }}
-                    className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors font-mono tabular-nums"
+                    inputClassName="font-mono tabular-nums"
+                  />
+
+                  <FloatingInput
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    required
+                    label={t('servicePrice')}
+                    value={editingService.price !== undefined ? editingService.price : 0}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '')
+                      setEditingService({ ...editingService, price: val ? Number(val) : 0 })
+                    }}
+                    inputClassName="font-mono tabular-nums"
                   />
                 </div>
+
+                <FloatingInput
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  label={`${t('serviceDeposit')} (ค่าเริ่มต้น ฿${merchant.default_deposit})`}
+                  value={editingService.deposit_amount !== undefined && editingService.deposit_amount !== null ? editingService.deposit_amount : ''}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '')
+                    setEditingService({ ...editingService, deposit_amount: val ? Number(val) : undefined })
+                  }}
+                  inputClassName="font-mono tabular-nums"
+                />
               </div>
 
               {/* Footer */}
@@ -3486,11 +3445,10 @@ export default function DashboardPage({ params }: PageProps) {
                 </div>
 
                 {/* Date Selection */}
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                    {t('bookingDate')} <span className="text-rose-500">*</span>
-                  </label>
+                <div className="pt-1">
                   <FormattedDateInput
+                    required
+                    label={t('bookingDate')}
                     value={manualBookingForm.date}
                     onChange={(val) => setManualBookingForm({ ...manualBookingForm, date: val, selectedSlot: null })}
                   />
@@ -3535,33 +3493,21 @@ export default function DashboardPage({ params }: PageProps) {
                 </div>
 
                 {/* Customer Name */}
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                    {t('customer')} (ชื่อลูกค้า) <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="เช่น คุณสมศรี (โทรจอง)"
-                    value={manualBookingForm.customer_name}
-                    onChange={(e) => setManualBookingForm({ ...manualBookingForm, customer_name: e.target.value })}
-                    className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
-                  />
-                </div>
+                <FloatingInput
+                  type="text"
+                  required
+                  label={`${t('customer')} (ชื่อลูกค้า)`}
+                  value={manualBookingForm.customer_name}
+                  onChange={(e) => setManualBookingForm({ ...manualBookingForm, customer_name: e.target.value })}
+                />
 
                 {/* Notes */}
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                    {t('notes')} / บันทึกเพิ่มเติม (ถ้ามี)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="เช่น โทรจอง, น้องแพ้แชมพูสูตรเย็น, ชำระเงินสดหน้าร้าน"
-                    value={manualBookingForm.notes}
-                    onChange={(e) => setManualBookingForm({ ...manualBookingForm, notes: e.target.value })}
-                    className="w-full h-11 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl px-3.5 text-sm text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:ring-2 focus:ring-[#C2410C]/15 focus:border-[#C2410C] focus:outline-none transition-colors"
-                  />
-                </div>
+                <FloatingInput
+                  type="text"
+                  label={`${t('notes')} / บันทึกเพิ่มเติม (ถ้ามี)`}
+                  value={manualBookingForm.notes}
+                  onChange={(e) => setManualBookingForm({ ...manualBookingForm, notes: e.target.value })}
+                />
               </div>
 
               {/* Action Buttons */}

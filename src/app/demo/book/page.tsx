@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { BookingCalendar } from '@/components/BookingCalendar'
+import { FloatingInput, FloatingTextarea } from '@/components/FloatingInput'
 import { toast } from 'sonner'
 import type { TimeSlotOption } from '@/types/database'
 
@@ -532,80 +533,41 @@ export default function DemoBookPage() {
                 </div>
 
                 {/* Form Fields */}
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                      {t('customerName')} <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <User className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        placeholder={t('customerNamePlaceholder')}
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                      />
-                    </div>
-                  </div>
+                <div className="space-y-4 pt-1">
+                  <FloatingInput
+                    type="text"
+                    required
+                    label={t('customerName')}
+                    icon={<User className="w-4 h-4" strokeWidth={1.5} />}
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                  />
 
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                      {t('customerPhone')} <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <Phone className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="tel"
-                        required
-                        placeholder={t('customerPhonePlaceholder')}
-                        value={customerPhone}
-                        onChange={(e) => setCustomerPhone(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                      />
-                    </div>
-                  </div>
+                  <FloatingInput
+                    type="tel"
+                    required
+                    label={t('customerPhone')}
+                    icon={<Phone className="w-4 h-4" strokeWidth={1.5} />}
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    inputClassName="font-mono tabular-nums"
+                  />
 
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                      {t('customerLineId')}
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <MessageSquare className="w-4 h-4" />
-                      </div>
-                      <input
-                        type="text"
-                        placeholder={t('customerLineIdPlaceholder')}
-                        value={customerLineId}
-                        onChange={(e) => setCustomerLineId(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                      />
-                    </div>
-                  </div>
+                  <FloatingInput
+                    type="text"
+                    label={t('customerLineId')}
+                    icon={<MessageSquare className="w-4 h-4" strokeWidth={1.5} />}
+                    value={customerLineId}
+                    onChange={(e) => setCustomerLineId(e.target.value)}
+                  />
 
-                  <div>
-                    <label className="block text-xs font-semibold text-stone-800 dark:text-stone-200 mb-1">
-                      {t('customerNotes')}
-                    </label>
-                    <div className="relative">
-                      <div className="absolute top-2.5 left-0 pl-3 pointer-events-none text-stone-400 dark:text-stone-500">
-                        <FileText className="w-4 h-4" />
-                      </div>
-                      <textarea
-                        rows={2}
-                        placeholder={t('customerNotesPlaceholder')}
-                        value={customerNotes}
-                        onChange={(e) => setCustomerNotes(e.target.value)}
-                        className="resize-none w-full pl-9 pr-3 py-2 bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl text-sm text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition"
-                      />
-                    </div>
-                  </div>
+                  <FloatingTextarea
+                    rows={2}
+                    label={t('customerNotes')}
+                    icon={<FileText className="w-4 h-4" strokeWidth={1.5} />}
+                    value={customerNotes}
+                    onChange={(e) => setCustomerNotes(e.target.value)}
+                  />
                 </div>
 
                 <button

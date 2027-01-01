@@ -269,11 +269,9 @@ export function BoardingBookingFlow({
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-4"
           >
-            <div>
-              <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                {lang === 'th' ? 'วันเช็คอิน – วันเช็คเอาท์' : 'Check-in – Check-out'}
-              </label>
+            <div className="pt-1">
               <DateRangeInput
+                label={lang === 'th' ? 'วันเช็คอิน – วันเช็คเอาท์' : 'Check-in – Check-out'}
                 startValue={checkInDate}
                 endValue={checkOutDate}
                 min={todayStr}

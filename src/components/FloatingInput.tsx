@@ -8,6 +8,7 @@ interface FloatingInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'placeholder'> {
   label: string
   icon?: React.ReactNode
+  suffix?: React.ReactNode
   inputClassName?: string
   surface?: FloatingSurface
 }
@@ -32,6 +33,7 @@ const FIELD_INTERACTION =
 export function FloatingInput({
   label,
   icon,
+  suffix,
   inputClassName,
   className,
   id,
@@ -55,9 +57,14 @@ export function FloatingInput({
         required={required}
         {...props}
         className={`peer w-full h-12 rounded-xl bg-white dark:bg-[#1E1B18] text-sm text-stone-900 dark:text-stone-100 ${FIELD_INTERACTION} ${
-          icon ? 'pl-10 pr-3' : 'px-3'
-        } ${inputClassName || ''}`}
+          icon ? 'pl-10' : 'pl-3'
+        } ${suffix ? 'pr-12' : 'pr-3'} ${inputClassName || ''}`}
       />
+      {suffix && (
+        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-xs text-stone-400 dark:text-stone-500">
+          {suffix}
+        </div>
+      )}
       <label
         htmlFor={inputId}
         className={`absolute top-0 -translate-y-1/2 left-3 text-[11px] font-medium leading-[1.2] py-0.5 px-1.5 rounded-sm text-stone-500 dark:text-stone-400 ${NOTCH_BG[surface]} peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 ${

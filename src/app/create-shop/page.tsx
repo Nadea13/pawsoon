@@ -33,9 +33,7 @@ import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { StageStepper } from '@/components/StageStepper'
 import { ThaiAddressSelector } from '@/components/ThaiAddressSelector'
 import { TimeRangePicker24h } from '@/components/TimePicker24h'
-
-const INPUT_BASE =
-  'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors duration-150'
+import { FloatingInput } from '@/components/FloatingInput'
 
 const DEPOSIT_PRESETS = ['100', '200', '300', '500'] as const
 const HOURS_PRESETS = [
@@ -727,25 +725,15 @@ function CreateShopContent() {
                       </div>
 
                       {/* Shop Name */}
-                      <div>
-                        <label htmlFor="shop-name" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
-                          {t('shopNameLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
-                        </label>
-                        <div className="relative">
-                          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                            <Store className="w-4 h-4" strokeWidth={1.5} />
-                          </div>
-                          <input
-                            id="shop-name"
-                            type="text"
-                            required
-                            placeholder={lang === 'th' ? 'เช่น Paws & Bubbles Pet Hotel, บ้านอาบน้ำน้องหมา' : 'e.g. Paws & Bubbles Pet Studio'}
-                            value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            className={`${INPUT_BASE} pl-10 pr-3.5`}
-                          />
-                        </div>
-                      </div>
+                      <FloatingInput
+                        id="shop-name"
+                        type="text"
+                        required
+                        label={t('shopNameLabel')}
+                        icon={<Store className="w-4 h-4" strokeWidth={1.5} />}
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      />
 
                       {/* Enabled Services Selection */}
                       <div>
@@ -814,26 +802,31 @@ function CreateShopContent() {
 
                       {/* Custom Slug / URL */}
                       <div>
-                        <label htmlFor="shop-slug" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
-                          {lang === 'th' ? 'ลิงก์หน้าร้าน (URL Slug)' : 'Booking URL Slug'}
-                        </label>
-                        <div className="flex items-center h-11 rounded-xl border border-stone-900/12 dark:border-stone-100/12 bg-[#FAF7F2]/70 dark:bg-[#161412] focus-within:bg-white dark:focus-within:bg-[#1E1B18] focus-within:border-[#C2410C] dark:focus-within:border-[#FB923C] focus-within:ring-2 focus-within:ring-[#C2410C]/15 transition-colors duration-150 overflow-hidden">
-                          <span className="h-full px-3.5 inline-flex items-center bg-stone-900/[0.04] dark:bg-stone-100/[0.04] border-r border-stone-900/10 dark:border-stone-100/10 text-sm text-stone-500 dark:text-stone-400 font-mono select-none shrink-0">
+                        <div className="group flex items-center h-12 rounded-xl border border-stone-900/15 dark:border-stone-100/15 bg-white dark:bg-[#1E1B18] hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-within:border-[#C2410C] dark:focus-within:border-[#FB923C] focus-within:shadow-[inset_0_0_0_0.5px_#C2410C] dark:focus-within:shadow-[inset_0_0_0_0.5px_#FB923C] transition-[border-color,box-shadow] duration-150">
+                          <span className="h-full px-3 inline-flex items-center bg-stone-900/[0.04] dark:bg-stone-100/[0.04] border-r border-stone-900/10 dark:border-stone-100/10 rounded-l-[11px] text-sm text-stone-500 dark:text-stone-400 font-mono select-none shrink-0">
                             pawsoon.app/
                           </span>
-                          <input
-                            id="shop-slug"
-                            type="text"
-                            placeholder="paws-and-bubbles"
-                            value={formData.slug}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
-                              })
-                            }
-                            className="w-full h-full px-3.5 bg-transparent text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none font-mono"
-                          />
+                          <div className="relative flex-1 h-full min-w-0">
+                            <input
+                              id="shop-slug"
+                              type="text"
+                              placeholder=" "
+                              value={formData.slug}
+                              onChange={(e) =>
+                                setFormData({
+                                  ...formData,
+                                  slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
+                                })
+                              }
+                              className="peer w-full h-full px-3 bg-transparent text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none font-mono caret-[#C2410C] dark:caret-[#FB923C]"
+                            />
+                            <label
+                              htmlFor="shop-slug"
+                              className="absolute top-0 -translate-y-1/2 left-3 text-[11px] font-medium leading-[1.2] py-0.5 px-1.5 rounded-sm bg-white dark:bg-[#1E1B18] text-stone-500 dark:text-stone-400 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-stone-400 dark:peer-placeholder-shown:text-stone-500 peer-placeholder-shown:bg-transparent peer-placeholder-shown:px-0 peer-placeholder-shown:py-0 peer-focus:top-0 peer-focus:-translate-y-1/2 peer-focus:text-[11px] peer-focus:font-medium peer-focus:px-1.5 peer-focus:py-0.5 peer-focus:bg-white dark:peer-focus:bg-[#1E1B18] peer-focus:text-[#C2410C] dark:peer-focus:text-[#FB923C] transition-[top,transform,font-size,color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none select-none truncate max-w-[calc(100%-24px)]"
+                            >
+                              {lang === 'th' ? 'ลิงก์หน้าร้าน (URL Slug)' : 'Booking URL Slug'}
+                            </label>
+                          </div>
                         </div>
                         <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
                           {lang === 'th'
@@ -845,47 +838,32 @@ function CreateShopContent() {
                       {/* PromptPay ID & Account Name */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <label htmlFor="promptpay-id" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
-                            {t('promptpayLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
-                          </label>
-                          <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                              <QrCode className="w-4 h-4" strokeWidth={1.5} />
-                            </div>
-                            <input
-                              id="promptpay-id"
-                              type="text"
-                              inputMode="numeric"
-                              required
-                              placeholder={t('promptpayPlaceholder')}
-                              value={formData.promptpay_id}
-                              onChange={(e) => setFormData({ ...formData, promptpay_id: e.target.value })}
-                              className={`${INPUT_BASE} pl-10 pr-3.5 font-mono tabular-nums`}
-                            />
-                          </div>
+                          <FloatingInput
+                            id="promptpay-id"
+                            type="text"
+                            inputMode="numeric"
+                            required
+                            label={t('promptpayLabel')}
+                            icon={<QrCode className="w-4 h-4" strokeWidth={1.5} />}
+                            value={formData.promptpay_id}
+                            onChange={(e) => setFormData({ ...formData, promptpay_id: e.target.value })}
+                            inputClassName="font-mono tabular-nums"
+                          />
                           <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
                             {t('promptpayHint')}
                           </p>
                         </div>
 
                         <div>
-                          <label htmlFor="promptpay-name" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
-                            {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์รับเงิน' : 'PromptPay Account Name'} <span className="text-rose-600 dark:text-rose-400">*</span>
-                          </label>
-                          <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                              <User className="w-4 h-4" strokeWidth={1.5} />
-                            </div>
-                            <input
-                              id="promptpay-name"
-                              type="text"
-                              required
-                              placeholder={lang === 'th' ? 'เช่น บจก. พอว์ส แอนด์ บับเบิลส์' : 'e.g. Paws & Bubbles Co., Ltd.'}
-                              value={formData.promptpay_name}
-                              onChange={(e) => setFormData({ ...formData, promptpay_name: e.target.value })}
-                              className={`${INPUT_BASE} pl-10 pr-3.5`}
-                            />
-                          </div>
+                          <FloatingInput
+                            id="promptpay-name"
+                            type="text"
+                            required
+                            label={lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์รับเงิน' : 'PromptPay Account Name'}
+                            icon={<User className="w-4 h-4" strokeWidth={1.5} />}
+                            value={formData.promptpay_name}
+                            onChange={(e) => setFormData({ ...formData, promptpay_name: e.target.value })}
+                          />
                           <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5">
                             {lang === 'th'
                               ? 'แสดงให้ลูกค้าตรวจสอบชื่อบัญชีก่อนสแกนโอน'
@@ -896,31 +874,23 @@ function CreateShopContent() {
 
                       {/* Deposit Amount with Inline 1-Click Presets */}
                       <div>
-                        <label htmlFor="default-deposit" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
-                          {t('depositLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
-                        </label>
                         <div className="flex flex-col sm:flex-row gap-2.5">
-                          <div className="relative flex-1 min-w-0">
-                            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
-                              ฿
-                            </span>
-                            <input
-                              id="default-deposit"
-                              type="text"
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              required
-                              placeholder={t('depositPlaceholder')}
-                              value={formData.default_deposit}
-                              onChange={(e) =>
-                                setFormData({ ...formData, default_deposit: e.target.value.replace(/\D/g, '') })
-                              }
-                              className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums`}
-                            />
-                            <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                              {lang === 'th' ? 'บาท' : 'THB'}
-                            </span>
-                          </div>
+                          <FloatingInput
+                            id="default-deposit"
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            required
+                            className="flex-1 min-w-0"
+                            label={t('depositLabel')}
+                            icon={<span className="text-sm font-medium">฿</span>}
+                            suffix={lang === 'th' ? 'บาท' : 'THB'}
+                            value={formData.default_deposit}
+                            onChange={(e) =>
+                              setFormData({ ...formData, default_deposit: e.target.value.replace(/\D/g, '') })
+                            }
+                            inputClassName="font-mono tabular-nums"
+                          />
 
                           <div className="grid grid-cols-4 sm:flex items-center gap-1.5 shrink-0">
                             {DEPOSIT_PRESETS.map((amount) => {
@@ -930,7 +900,7 @@ function CreateShopContent() {
                                   key={amount}
                                   type="button"
                                   onClick={() => setFormData({ ...formData, default_deposit: amount })}
-                                  className={`h-11 px-3 rounded-xl text-sm font-medium tabular-nums transition-colors cursor-pointer ${
+                                  className={`h-12 px-3 rounded-xl text-sm font-medium tabular-nums transition-colors cursor-pointer ${
                                     active
                                       ? 'bg-[#C2410C] text-white'
                                       : 'bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/12 dark:border-stone-100/12'
@@ -970,46 +940,27 @@ function CreateShopContent() {
                       transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                       className="space-y-5"
                     >
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label htmlFor="branch-name" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
-                            {lang === 'th' ? 'ชื่อสาขา' : 'Branch Name'} <span className="text-rose-600 dark:text-rose-400">*</span>
-                          </label>
-                          <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                              <Building2 className="w-4 h-4" strokeWidth={1.5} />
-                            </div>
-                            <input
-                              id="branch-name"
-                              type="text"
-                              required
-                              placeholder={lang === 'th' ? 'เช่น สาขาหลัก, สาขาทองหล่อ' : 'e.g. Main Branch, Thonglor'}
-                              value={formData.branch_name}
-                              onChange={(e) => setFormData({ ...formData, branch_name: e.target.value })}
-                              className={`${INPUT_BASE} pl-10 pr-3.5`}
-                            />
-                          </div>
-                        </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                        <FloatingInput
+                          id="branch-name"
+                          type="text"
+                          required
+                          label={lang === 'th' ? 'ชื่อสาขา' : 'Branch Name'}
+                          icon={<Building2 className="w-4 h-4" strokeWidth={1.5} />}
+                          value={formData.branch_name}
+                          onChange={(e) => setFormData({ ...formData, branch_name: e.target.value })}
+                        />
 
-                        <div>
-                          <label htmlFor="branch-phone" className="block text-sm font-medium text-stone-800 dark:text-stone-200 mb-1.5">
-                            {lang === 'th' ? 'เบอร์โทรติดต่อสาขา' : 'Branch Phone'}
-                          </label>
-                          <div className="relative">
-                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                              <Phone className="w-4 h-4" strokeWidth={1.5} />
-                            </div>
-                            <input
-                              id="branch-phone"
-                              type="tel"
-                              inputMode="tel"
-                              placeholder="02-123-4567"
-                              value={formData.branch_phone}
-                              onChange={(e) => setFormData({ ...formData, branch_phone: e.target.value })}
-                              className={`${INPUT_BASE} pl-10 pr-3.5 font-mono tabular-nums`}
-                            />
-                          </div>
-                        </div>
+                        <FloatingInput
+                          id="branch-phone"
+                          type="tel"
+                          inputMode="tel"
+                          label={lang === 'th' ? 'เบอร์โทรติดต่อสาขา' : 'Branch Phone'}
+                          icon={<Phone className="w-4 h-4" strokeWidth={1.5} />}
+                          value={formData.branch_phone}
+                          onChange={(e) => setFormData({ ...formData, branch_phone: e.target.value })}
+                          inputClassName="font-mono tabular-nums"
+                        />
                       </div>
 
                       {/* Operating Hours with Quick Presets */}
@@ -1041,11 +992,9 @@ function CreateShopContent() {
                           </div>
                         </div>
 
-                        <div>
-                          <span className="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1.5">
-                            {lang === 'th' ? 'เวลาเปิด – ปิดร้าน' : 'Opening – Closing Time'}
-                          </span>
+                        <div className="pt-1">
                           <TimeRangePicker24h
+                            label={lang === 'th' ? 'เวลาเปิด – ปิดร้าน' : 'Opening – Closing Time'}
                             startValue={formData.open_time}
                             endValue={formData.close_time}
                             startLabel={lang === 'th' ? 'เวลาเปิดร้าน' : 'Open'}
@@ -1100,44 +1049,27 @@ function CreateShopContent() {
                         </div>
 
                         {showBranchPromptPay && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-stone-900/8 dark:border-stone-100/8">
-                            <div>
-                              <label htmlFor="branch-promptpay-id" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                                {lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
-                              </label>
-                              <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                                  <QrCode className="w-4 h-4" strokeWidth={1.5} />
-                                </div>
-                                <input
-                                  id="branch-promptpay-id"
-                                  type="text"
-                                  inputMode="numeric"
-                                  placeholder={lang === 'th' ? 'เบอร์โทร / เลขผู้เสียภาษี' : 'Phone or Tax ID'}
-                                  value={formData.branch_promptpay_id}
-                                  onChange={(e) => setFormData({ ...formData, branch_promptpay_id: e.target.value })}
-                                  className={`${INPUT_BASE} pl-10 pr-3.5 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
-                                />
-                              </div>
-                            </div>
-                            <div>
-                              <label htmlFor="branch-promptpay-name" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                                {lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch Account Name'}
-                              </label>
-                              <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                                  <User className="w-4 h-4" strokeWidth={1.5} />
-                                </div>
-                                <input
-                                  id="branch-promptpay-name"
-                                  type="text"
-                                  placeholder={lang === 'th' ? 'เช่น พอว์ส แอนด์ บับเบิลส์ สาขา 2' : 'e.g. Studio Branch 2'}
-                                  value={formData.branch_promptpay_name}
-                                  onChange={(e) => setFormData({ ...formData, branch_promptpay_name: e.target.value })}
-                                  className={`${INPUT_BASE} pl-10 pr-3.5 bg-white dark:bg-[#1E1B18]`}
-                                />
-                              </div>
-                            </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-stone-900/8 dark:border-stone-100/8">
+                            <FloatingInput
+                              id="branch-promptpay-id"
+                              type="text"
+                              inputMode="numeric"
+                              surface="tinted"
+                              label={lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
+                              icon={<QrCode className="w-4 h-4" strokeWidth={1.5} />}
+                              value={formData.branch_promptpay_id}
+                              onChange={(e) => setFormData({ ...formData, branch_promptpay_id: e.target.value })}
+                              inputClassName="font-mono tabular-nums"
+                            />
+                            <FloatingInput
+                              id="branch-promptpay-name"
+                              type="text"
+                              surface="tinted"
+                              label={lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch Account Name'}
+                              icon={<User className="w-4 h-4" strokeWidth={1.5} />}
+                              value={formData.branch_promptpay_name}
+                              onChange={(e) => setFormData({ ...formData, branch_promptpay_name: e.target.value })}
+                            />
                           </div>
                         )}
                       </div>
@@ -1184,33 +1116,23 @@ function CreateShopContent() {
                               </h2>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <div>
-                                <label htmlFor="staff-name" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                                  {lang === 'th' ? 'ชื่อช่าง / พี่เลี้ยง' : 'Staff Name'}
-                                </label>
-                                <input
-                                  id="staff-name"
-                                  type="text"
-                                  placeholder={lang === 'th' ? 'เช่น ช่างมิ้นท์, พี่เลี้ยงบีม' : 'e.g. Groomer Mint'}
-                                  value={formData.staff_name}
-                                  onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
-                                  className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
-                                />
-                              </div>
-                              <div>
-                                <label htmlFor="staff-role" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                                  {lang === 'th' ? 'ตำแหน่ง / ความเชี่ยวชาญ' : 'Role / Specialty'}
-                                </label>
-                                <input
-                                  id="staff-role"
-                                  type="text"
-                                  placeholder={lang === 'th' ? 'เช่น ช่างอาบน้ำ-ตัดขน, พี่เลี้ยงแมว' : 'e.g. Senior Pet Groomer'}
-                                  value={formData.staff_role}
-                                  onChange={(e) => setFormData({ ...formData, staff_role: e.target.value })}
-                                  className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
-                                />
-                              </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                              <FloatingInput
+                                id="staff-name"
+                                type="text"
+                                surface="tinted"
+                                label={lang === 'th' ? 'ชื่อช่าง / พี่เลี้ยง' : 'Staff Name'}
+                                value={formData.staff_name}
+                                onChange={(e) => setFormData({ ...formData, staff_name: e.target.value })}
+                              />
+                              <FloatingInput
+                                id="staff-role"
+                                type="text"
+                                surface="tinted"
+                                label={lang === 'th' ? 'ตำแหน่ง / ความเชี่ยวชาญ' : 'Role / Specialty'}
+                                value={formData.staff_role}
+                                onChange={(e) => setFormData({ ...formData, staff_role: e.target.value })}
+                              />
                             </div>
                           </div>
 
@@ -1223,48 +1145,34 @@ function CreateShopContent() {
                               </h2>
                             </div>
 
-                            <div>
-                              <label htmlFor="service-title" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-                                {lang === 'th' ? 'ชื่อบริการ' : 'Service Title'}
-                              </label>
-                              <input
-                                id="service-title"
-                                type="text"
-                                placeholder={lang === 'th' ? 'เช่น อาบน้ำ + ตัดขนสุนัขพันธุ์เล็ก' : 'e.g. Small Dog Bath & Groom'}
-                                value={formData.service_title}
-                                onChange={(e) => setFormData({ ...formData, service_title: e.target.value })}
-                                className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
-                              />
-                            </div>
+                            <FloatingInput
+                              id="service-title"
+                              type="text"
+                              surface="tinted"
+                              label={lang === 'th' ? 'ชื่อบริการ' : 'Service Title'}
+                              value={formData.service_title}
+                              onChange={(e) => setFormData({ ...formData, service_title: e.target.value })}
+                            />
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                               <div>
-                                <label
-                                  htmlFor="service-duration"
-                                  className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5 whitespace-nowrap"
-                                >
-                                  {lang === 'th' ? 'ระยะเวลาต่อรอบ' : 'Duration'}
-                                </label>
-                                <div className="relative">
-                                  <input
-                                    id="service-duration"
-                                    type="text"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    placeholder="60"
-                                    value={formData.service_duration}
-                                    onChange={(e) =>
-                                      setFormData({
-                                        ...formData,
-                                        service_duration: e.target.value.replace(/\D/g, ''),
-                                      })
-                                    }
-                                    className={`${INPUT_BASE} pl-3.5 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
-                                  />
-                                  <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                                    {lang === 'th' ? 'นาที' : 'mins'}
-                                  </span>
-                                </div>
+                                <FloatingInput
+                                  id="service-duration"
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  surface="tinted"
+                                  label={lang === 'th' ? 'ระยะเวลาต่อรอบ' : 'Duration'}
+                                  suffix={lang === 'th' ? 'นาที' : 'mins'}
+                                  value={formData.service_duration}
+                                  onChange={(e) =>
+                                    setFormData({
+                                      ...formData,
+                                      service_duration: e.target.value.replace(/\D/g, ''),
+                                    })
+                                  }
+                                  inputClassName="font-mono tabular-nums"
+                                />
                                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                   {DURATION_PRESETS.map((mins) => {
                                     const active = formData.service_duration === mins
@@ -1286,37 +1194,24 @@ function CreateShopContent() {
                                 </div>
                               </div>
 
-                              <div>
-                                <label
-                                  htmlFor="service-price"
-                                  className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5 whitespace-nowrap"
-                                >
-                                  {lang === 'th' ? 'ราคาบริการ' : 'Service Price'}
-                                </label>
-                                <div className="relative">
-                                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
-                                    ฿
-                                  </span>
-                                  <input
-                                    id="service-price"
-                                    type="text"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    placeholder="650"
-                                    value={formData.service_price}
-                                    onChange={(e) =>
-                                      setFormData({
-                                        ...formData,
-                                        service_price: e.target.value.replace(/\D/g, ''),
-                                      })
-                                    }
-                                    className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
-                                  />
-                                  <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                                    {lang === 'th' ? 'บาท' : 'THB'}
-                                  </span>
-                                </div>
-                              </div>
+                              <FloatingInput
+                                id="service-price"
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                surface="tinted"
+                                label={lang === 'th' ? 'ราคาบริการ' : 'Service Price'}
+                                icon={<span className="text-sm font-medium">฿</span>}
+                                suffix={lang === 'th' ? 'บาท' : 'THB'}
+                                value={formData.service_price}
+                                onChange={(e) =>
+                                  setFormData({
+                                    ...formData,
+                                    service_price: e.target.value.replace(/\D/g, ''),
+                                  })
+                                }
+                                inputClassName="font-mono tabular-nums"
+                              />
                             </div>
                           </div>
                         </>
@@ -1356,29 +1251,22 @@ function CreateShopContent() {
                                     : ''
                                 }`}
                               >
-                                <div className="flex items-end gap-2">
-                                  <div className="flex-1 min-w-0">
-                                    <label
-                                      htmlFor={`boarding-room-title-${idx}`}
-                                      className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
-                                    >
-                                      {lang === 'th' ? `ชื่อประเภทห้อง${boardingRooms.length > 1 ? ` #${idx + 1}` : ''}` : `Room Type Name${boardingRooms.length > 1 ? ` #${idx + 1}` : ''}`}
-                                    </label>
-                                    <input
-                                      id={`boarding-room-title-${idx}`}
-                                      type="text"
-                                      placeholder={lang === 'th' ? 'เช่น ห้องพักมาตรฐาน (Standard), VIP Cat Condo' : 'e.g. Standard Suite, VIP Cat Condo'}
-                                      value={room.title}
-                                      onChange={(e) =>
-                                        setBoardingRooms((prev) =>
-                                          prev.map((item, i) =>
-                                            i === idx ? { ...item, title: e.target.value } : item
-                                          )
+                                <div className="flex items-center gap-2">
+                                  <FloatingInput
+                                    id={`boarding-room-title-${idx}`}
+                                    type="text"
+                                    surface="tinted"
+                                    className="flex-1 min-w-0"
+                                    label={lang === 'th' ? `ชื่อประเภทห้อง${boardingRooms.length > 1 ? ` #${idx + 1}` : ''}` : `Room Type Name${boardingRooms.length > 1 ? ` #${idx + 1}` : ''}`}
+                                    value={room.title}
+                                    onChange={(e) =>
+                                      setBoardingRooms((prev) =>
+                                        prev.map((item, i) =>
+                                          i === idx ? { ...item, title: e.target.value } : item
                                         )
-                                      }
-                                      className={`${INPUT_BASE} px-3.5 bg-white dark:bg-[#1E1B18]`}
-                                    />
-                                  </div>
+                                      )
+                                    }
+                                  />
                                   {boardingRooms.length > 1 && (
                                     <button
                                       type="button"
@@ -1386,7 +1274,7 @@ function CreateShopContent() {
                                       onClick={() =>
                                         setBoardingRooms((prev) => prev.filter((_, i) => i !== idx))
                                       }
-                                      className="w-11 h-11 rounded-xl border border-stone-900/12 dark:border-stone-100/12 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-200 dark:hover:border-rose-800/60 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                      className="w-12 h-12 rounded-xl border border-stone-900/12 dark:border-stone-100/12 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-200 dark:hover:border-rose-800/60 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                                     >
                                       <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                                     </button>
@@ -1394,154 +1282,108 @@ function CreateShopContent() {
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
-                                  <div>
-                                    <label
-                                      htmlFor={`boarding-room-count-${idx}`}
-                                      className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
-                                    >
-                                      {lang === 'th' ? 'จำนวนห้อง' : 'Room Count'}
-                                    </label>
-                                    <div className="relative">
-                                      <input
-                                        id={`boarding-room-count-${idx}`}
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="[0-9]*"
-                                        placeholder="5"
-                                        value={room.room_count}
-                                        onChange={(e) => {
-                                          const val = e.target.value.replace(/\D/g, '')
-                                          setBoardingRooms((prev) =>
-                                            prev.map((item, i) =>
-                                              i === idx ? { ...item, room_count: val } : item
-                                            )
-                                          )
-                                        }}
-                                        className={`${INPUT_BASE} pl-3.5 pr-12 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
-                                      />
-                                      <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                                        {lang === 'th' ? 'ห้อง' : 'rooms'}
-                                      </span>
-                                    </div>
-                                  </div>
+                                  <FloatingInput
+                                    id={`boarding-room-count-${idx}`}
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    surface="tinted"
+                                    label={lang === 'th' ? 'จำนวนห้อง' : 'Room Count'}
+                                    suffix={lang === 'th' ? 'ห้อง' : 'rooms'}
+                                    value={room.room_count}
+                                    onChange={(e) => {
+                                      const val = e.target.value.replace(/\D/g, '')
+                                      setBoardingRooms((prev) =>
+                                        prev.map((item, i) =>
+                                          i === idx ? { ...item, room_count: val } : item
+                                        )
+                                      )
+                                    }}
+                                    inputClassName="font-mono tabular-nums"
+                                  />
 
-                                  <div>
-                                    <label
-                                      htmlFor={`boarding-room-max-pets-${idx}`}
-                                      className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
-                                    >
-                                      {lang === 'th' ? 'รับสูงสุดต่อห้อง' : 'Max Pets / Room'}
-                                    </label>
-                                    <div className="relative">
-                                      <input
-                                        id={`boarding-room-max-pets-${idx}`}
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="[0-9]*"
-                                        placeholder="1"
-                                        value={room.max_pets}
-                                        onChange={(e) => {
-                                          const digits = e.target.value.replace(/\D/g, '')
-                                          const clamped = digits === '' ? '' : String(Math.min(20, Math.max(1, Number(digits))))
-                                          setBoardingRooms((prev) =>
-                                            prev.map((item, i) =>
-                                              i === idx ? { ...item, max_pets: clamped } : item
-                                            )
-                                          )
-                                        }}
-                                        className={`${INPUT_BASE} pl-3.5 pr-10 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
-                                      />
-                                      <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                                        {lang === 'th' ? 'ตัว' : 'pets'}
-                                      </span>
-                                    </div>
-                                  </div>
+                                  <FloatingInput
+                                    id={`boarding-room-max-pets-${idx}`}
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    surface="tinted"
+                                    label={lang === 'th' ? 'รับสูงสุดต่อห้อง' : 'Max Pets / Room'}
+                                    suffix={lang === 'th' ? 'ตัว' : 'pets'}
+                                    value={room.max_pets}
+                                    onChange={(e) => {
+                                      const digits = e.target.value.replace(/\D/g, '')
+                                      const clamped = digits === '' ? '' : String(Math.min(20, Math.max(1, Number(digits))))
+                                      setBoardingRooms((prev) =>
+                                        prev.map((item, i) =>
+                                          i === idx ? { ...item, max_pets: clamped } : item
+                                        )
+                                      )
+                                    }}
+                                    inputClassName="font-mono tabular-nums"
+                                  />
 
-                                  <div>
-                                    <label
-                                      htmlFor={`boarding-room-price-${idx}`}
-                                      className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5"
-                                    >
-                                      {lang === 'th' ? 'ราคา/คืน (1 ตัว)' : 'Price/Night (1 pet)'}
-                                    </label>
-                                    <div className="relative">
-                                      <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-medium text-stone-500 dark:text-stone-400">
-                                        ฿
-                                      </span>
-                                      <input
-                                        id={`boarding-room-price-${idx}`}
-                                        type="text"
-                                        inputMode="numeric"
-                                        pattern="[0-9]*"
-                                        placeholder="350"
-                                        value={room.price}
-                                        onChange={(e) => {
-                                          const val = e.target.value.replace(/\D/g, '')
-                                          setBoardingRooms((prev) =>
-                                            prev.map((item, i) =>
-                                              i === idx ? { ...item, price: val } : item
-                                            )
-                                          )
-                                        }}
-                                        className={`${INPUT_BASE} pl-9 pr-14 font-mono tabular-nums bg-white dark:bg-[#1E1B18]`}
-                                      />
-                                      <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs text-stone-500 dark:text-stone-400">
-                                        {lang === 'th' ? 'บาท' : 'THB'}
-                                      </span>
-                                    </div>
-                                  </div>
+                                  <FloatingInput
+                                    id={`boarding-room-price-${idx}`}
+                                    type="text"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    surface="tinted"
+                                    label={lang === 'th' ? 'ราคา/คืน (1 ตัว)' : 'Price/Night (1 pet)'}
+                                    icon={<span className="text-sm font-medium">฿</span>}
+                                    suffix={lang === 'th' ? 'บาท' : 'THB'}
+                                    value={room.price}
+                                    onChange={(e) => {
+                                      const val = e.target.value.replace(/\D/g, '')
+                                      setBoardingRooms((prev) =>
+                                        prev.map((item, i) =>
+                                          i === idx ? { ...item, price: val } : item
+                                        )
+                                      )
+                                    }}
+                                    inputClassName="font-mono tabular-nums"
+                                  />
                                 </div>
 
                                 {(Number(room.max_pets) || 1) > 1 && (
-                                  <div className="rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/8 dark:border-stone-100/8 p-3.5 space-y-2.5">
+                                  <div className="rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/8 dark:border-stone-100/8 p-3.5 space-y-3">
                                     <p className="text-xs font-medium text-stone-700 dark:text-stone-300">
                                       {lang === 'th'
                                         ? 'ราคาต่อคืนตามจำนวนน้อง (เว้นว่างจะใช้ราคา 1 ตัว)'
                                         : 'Nightly price by pet count (blank falls back to 1-pet price)'}
                                     </p>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
                                       {Array.from(
                                         { length: Math.min(20, Math.max(1, Number(room.max_pets) || 1)) - 1 },
                                         (_, k) => k + 2
                                       ).map((count) => (
-                                        <div key={count}>
-                                          <label
-                                            htmlFor={`boarding-room-${idx}-tier-${count}`}
-                                            className="block text-[11px] font-medium text-stone-500 dark:text-stone-400 mb-1"
-                                          >
-                                            {lang === 'th' ? `${count} ตัว` : `${count} pets`}
-                                          </label>
-                                          <div className="relative">
-                                            <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-xs text-stone-400">
-                                              ฿
-                                            </span>
-                                            <input
-                                              id={`boarding-room-${idx}-tier-${count}`}
-                                              type="text"
-                                              inputMode="numeric"
-                                              pattern="[0-9]*"
-                                              placeholder={room.price || '0'}
-                                              value={room.pet_count_prices[String(count)] || ''}
-                                              onChange={(e) => {
-                                                const val = e.target.value.replace(/\D/g, '')
-                                                setBoardingRooms((prev) =>
-                                                  prev.map((item, i) =>
-                                                    i === idx
-                                                      ? {
-                                                          ...item,
-                                                          pet_count_prices: {
-                                                            ...item.pet_count_prices,
-                                                            [String(count)]: val,
-                                                          },
-                                                        }
-                                                      : item
-                                                  )
-                                                )
-                                              }}
-                                              className="w-full h-9 rounded-lg bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 pl-7 pr-2.5 text-xs font-mono tabular-nums text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] focus:outline-none"
-                                            />
-                                          </div>
-                                        </div>
+                                        <FloatingInput
+                                          key={count}
+                                          id={`boarding-room-${idx}-tier-${count}`}
+                                          type="text"
+                                          inputMode="numeric"
+                                          pattern="[0-9]*"
+                                          label={lang === 'th' ? `${count} ตัว` : `${count} pets`}
+                                          icon={<span className="text-xs font-medium">฿</span>}
+                                          value={room.pet_count_prices[String(count)] || ''}
+                                          inputClassName="font-mono tabular-nums"
+                                          onChange={(e) => {
+                                            const val = e.target.value.replace(/\D/g, '')
+                                            setBoardingRooms((prev) =>
+                                              prev.map((item, i) =>
+                                                i === idx
+                                                  ? {
+                                                      ...item,
+                                                      pet_count_prices: {
+                                                        ...item.pet_count_prices,
+                                                        [String(count)]: val,
+                                                      },
+                                                    }
+                                                  : item
+                                              )
+                                            )
+                                          }}
+                                        />
                                       ))}
                                     </div>
                                   </div>

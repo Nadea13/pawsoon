@@ -29,6 +29,7 @@ import { toast } from 'sonner'
 import { Tabs } from '@/components/Tabs'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { DateRangeInput } from '@/components/FormattedDateInput'
+import { FloatingInput } from '@/components/FloatingInput'
 import {
   createBlockedSlotAction,
   createManualBookingAction,
@@ -45,9 +46,6 @@ import {
   resolveBoardingNightlyPrice,
 } from '@/lib/boarding'
 import type { Booking, BookingPet, BookingStatus, Merchant, PetSize, PetType, Service, Slot } from '@/types/database'
-
-const INPUT_BASE =
-  'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:outline-none transition-colors px-3.5'
 
 function bookingOccupiesDay(b: Booking, dayStr: string): boolean {
   const cIn = b.check_in_date?.slice(0, 10) || b.start_time.slice(0, 10)
@@ -868,31 +866,21 @@ export function BoardingDashboardPanel({
                 }))}
               />
             </div>
-            <div>
-              <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                {lang === 'th' ? 'ช่วงวันที่ปิดรับฝาก' : 'Date Range'}
-              </label>
-              <DateRangeInput
-                startValue={blockStartDate}
-                endValue={blockEndDate}
-                onChange={(start, end) => {
-                  setBlockStartDate(start)
-                  setBlockEndDate(end)
-                }}
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                {lang === 'th' ? 'เหตุผล' : 'Reason'}
-              </label>
-              <input
-                type="text"
-                value={blockReason}
-                onChange={(e) => setBlockReason(e.target.value)}
-                placeholder={lang === 'th' ? 'เช่น ซ่อมแอร์, ทำความสะอาดใหญ่' : 'e.g. Deep cleaning'}
-                className={INPUT_BASE}
-              />
-            </div>
+            <DateRangeInput
+              label={lang === 'th' ? 'ช่วงวันที่ปิดรับฝาก' : 'Date Range'}
+              startValue={blockStartDate}
+              endValue={blockEndDate}
+              onChange={(start, end) => {
+                setBlockStartDate(start)
+                setBlockEndDate(end)
+              }}
+            />
+            <FloatingInput
+              type="text"
+              label={lang === 'th' ? 'เหตุผล' : 'Reason'}
+              value={blockReason}
+              onChange={(e) => setBlockReason(e.target.value)}
+            />
             <button
               type="submit"
               disabled={savingBlock}
@@ -1055,100 +1043,83 @@ export function BoardingDashboardPanel({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div>
-              <label className="text-xs font-medium block mb-1">ชื่อประเภทห้อง</label>
-              <input
+            <FloatingInput
+              type="text"
+              required
+              label="ชื่อประเภทห้อง"
+              value={roomForm.title}
+              onChange={(e) => setRoomForm({ ...roomForm, title: e.target.value })}
+            />
+            <FloatingInput
+              type="text"
+              label="รายละเอียด (ไม่บังคับ)"
+              value={roomForm.description}
+              onChange={(e) => setRoomForm({ ...roomForm, description: e.target.value })}
+            />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+              <FloatingInput
                 type="text"
-                required
-                value={roomForm.title}
-                onChange={(e) => setRoomForm({ ...roomForm, title: e.target.value })}
-                placeholder="เช่น VIP Cat Condo"
-                className={INPUT_BASE}
+                inputMode="numeric"
+                label="จำนวนห้อง"
+                value={roomForm.room_count}
+                onChange={(e) => setRoomForm({ ...roomForm, room_count: e.target.value.replace(/\D/g, '') })}
+                inputClassName="font-mono tabular-nums"
               />
-            </div>
-            <div>
-              <label className="text-xs font-medium block mb-1">รายละเอียด (ไม่บังคับ)</label>
-              <input
+              <FloatingInput
                 type="text"
-                value={roomForm.description}
-                onChange={(e) => setRoomForm({ ...roomForm, description: e.target.value })}
-                placeholder="เช่น ห้องแอร์แยก กล้องวงจรปิด 24 ชม."
-                className={INPUT_BASE}
+                inputMode="numeric"
+                label="รับสูงสุด (ตัว)"
+                value={roomForm.max_pets}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, '')
+                  const clamped = digits === '' ? '' : String(clampMaxPets(Number(digits)))
+                  setRoomForm({ ...roomForm, max_pets: clamped })
+                }}
+                inputClassName="font-mono tabular-nums"
               />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <label className="text-xs font-medium block mb-1">จำนวนห้อง</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={roomForm.room_count}
-                  onChange={(e) => setRoomForm({ ...roomForm, room_count: e.target.value.replace(/\D/g, '') })}
-                  className={INPUT_BASE}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium block mb-1">รับสูงสุด (ตัว)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={roomForm.max_pets}
-                  onChange={(e) => {
-                    const digits = e.target.value.replace(/\D/g, '')
-                    const clamped = digits === '' ? '' : String(clampMaxPets(Number(digits)))
-                    setRoomForm({ ...roomForm, max_pets: clamped })
-                  }}
-                  className={INPUT_BASE}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium block mb-1">ราคา/คืน (1 ตัว)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={roomForm.price}
-                  onChange={(e) => setRoomForm({ ...roomForm, price: e.target.value.replace(/\D/g, '') })}
-                  className={INPUT_BASE}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium block mb-1">มัดจำ</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={roomForm.deposit_amount}
-                  onChange={(e) => setRoomForm({ ...roomForm, deposit_amount: e.target.value.replace(/\D/g, '') })}
-                  className={INPUT_BASE}
-                />
-              </div>
+              <FloatingInput
+                type="text"
+                inputMode="numeric"
+                label="ราคา/คืน (1 ตัว)"
+                value={roomForm.price}
+                onChange={(e) => setRoomForm({ ...roomForm, price: e.target.value.replace(/\D/g, '') })}
+                inputClassName="font-mono tabular-nums"
+              />
+              <FloatingInput
+                type="text"
+                inputMode="numeric"
+                label="มัดจำ"
+                value={roomForm.deposit_amount}
+                onChange={(e) => setRoomForm({ ...roomForm, deposit_amount: e.target.value.replace(/\D/g, '') })}
+                inputClassName="font-mono tabular-nums"
+              />
             </div>
             {clampMaxPets(Number(roomForm.max_pets) || 1) > 1 && (
-              <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 p-3.5 space-y-2">
+              <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 p-3.5 space-y-3">
                 <div className="text-xs font-medium text-stone-700 dark:text-stone-300">
                   ราคาต่อคืนตามจำนวนน้อง (เว้นว่างจะใช้ราคา 1 ตัว)
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
                   {Array.from(
                     { length: clampMaxPets(Number(roomForm.max_pets) || 1) - 1 },
                     (_, idx) => idx + 2
                   ).map((cnt) => (
-                    <div key={cnt}>
-                      <label className="text-[11px] text-stone-500 block mb-1">{cnt} ตัว (บาท/คืน)</label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        placeholder={roomForm.price || '0'}
-                        value={roomForm.pet_count_prices[String(cnt)] || ''}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, '')
-                          setRoomForm((prev) => ({
-                            ...prev,
-                            pet_count_prices: { ...prev.pet_count_prices, [String(cnt)]: val },
-                          }))
-                        }}
-                        className="w-full h-9 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 px-3 text-xs font-mono tabular-nums focus:border-[#C2410C] focus:outline-none"
-                      />
-                    </div>
+                    <FloatingInput
+                      key={cnt}
+                      type="text"
+                      inputMode="numeric"
+                      surface="tinted"
+                      label={`${cnt} ตัว (บาท/คืน)`}
+                      value={roomForm.pet_count_prices[String(cnt)] || ''}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '')
+                        setRoomForm((prev) => ({
+                          ...prev,
+                          pet_count_prices: { ...prev.pet_count_prices, [String(cnt)]: val },
+                        }))
+                      }}
+                      inputClassName="font-mono tabular-nums"
+                    />
                   ))}
                 </div>
               </div>
@@ -1218,22 +1189,18 @@ export function BoardingDashboardPanel({
               />
             </div>
 
-            <div>
-              <label className="text-xs font-medium block mb-1">
-                {lang === 'th' ? 'วันเช็คอิน – วันเช็คเอาท์' : 'Check-in – Check-out'}
-              </label>
-              <DateRangeInput
-                startValue={manualForm.checkInDate}
-                endValue={manualForm.checkOutDate}
-                onChange={(start, end) =>
-                  setManualForm((prev) => ({
-                    ...prev,
-                    checkInDate: start,
-                    checkOutDate: end,
-                  }))
-                }
-              />
-            </div>
+            <DateRangeInput
+              label={lang === 'th' ? 'วันเช็คอิน – วันเช็คเอาท์' : 'Check-in – Check-out'}
+              startValue={manualForm.checkInDate}
+              endValue={manualForm.checkOutDate}
+              onChange={(start, end) =>
+                setManualForm((prev) => ({
+                  ...prev,
+                  checkInDate: start,
+                  checkOutDate: end,
+                }))
+              }
+            />
 
             <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] px-3.5 py-2.5 flex items-center justify-between text-xs gap-2">
               <span>
@@ -1244,26 +1211,21 @@ export function BoardingDashboardPanel({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-medium block mb-1">ชื่อเจ้าของ</label>
-                <input
-                  type="text"
-                  required
-                  value={manualForm.customerName}
-                  onChange={(e) => setManualForm({ ...manualForm, customerName: e.target.value })}
-                  className={INPUT_BASE}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium block mb-1">เบอร์โทร</label>
-                <input
-                  type="tel"
-                  value={manualForm.customerPhone}
-                  onChange={(e) => setManualForm({ ...manualForm, customerPhone: e.target.value })}
-                  className={INPUT_BASE}
-                />
-              </div>
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <FloatingInput
+                type="text"
+                required
+                label="ชื่อเจ้าของ"
+                value={manualForm.customerName}
+                onChange={(e) => setManualForm({ ...manualForm, customerName: e.target.value })}
+              />
+              <FloatingInput
+                type="tel"
+                label="เบอร์โทร"
+                value={manualForm.customerPhone}
+                onChange={(e) => setManualForm({ ...manualForm, customerPhone: e.target.value })}
+                inputClassName="font-mono tabular-nums"
+              />
             </div>
 
             <div className="space-y-2.5">
@@ -1311,24 +1273,21 @@ export function BoardingDashboardPanel({
                       </button>
                     </div>
                   )}
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div>
-                      <label className="text-[11px] font-medium block mb-1">ชื่อน้อง</label>
-                      <input
-                        type="text"
-                        value={pet.name}
-                        onChange={(e) =>
-                          setManualForm((prev) => ({
-                            ...prev,
-                            pets: prev.pets.map((item, i) =>
-                              i === idx ? { ...item, name: e.target.value } : item
-                            ),
-                          }))
-                        }
-                        placeholder="เช่น โมจิ"
-                        className={`${INPUT_BASE} bg-white dark:bg-[#1E1B18]`}
-                      />
-                    </div>
+                  <div className="grid grid-cols-3 gap-2.5 items-end">
+                    <FloatingInput
+                      type="text"
+                      surface="tinted"
+                      label="ชื่อน้อง"
+                      value={pet.name}
+                      onChange={(e) =>
+                        setManualForm((prev) => ({
+                          ...prev,
+                          pets: prev.pets.map((item, i) =>
+                            i === idx ? { ...item, name: e.target.value } : item
+                          ),
+                        }))
+                      }
+                    />
                     <div>
                       <label className="text-[11px] font-medium block mb-1">ชนิดสัตว์</label>
                       <CustomDropdown
@@ -1376,17 +1335,15 @@ export function BoardingDashboardPanel({
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-medium block mb-1">มัดจำ (บาท)</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={manualForm.depositAmount}
-                  onChange={(e) => setManualForm({ ...manualForm, depositAmount: e.target.value.replace(/\D/g, '') })}
-                  className={INPUT_BASE}
-                />
-              </div>
+            <div className="grid grid-cols-2 gap-3 items-end pt-1">
+              <FloatingInput
+                type="text"
+                inputMode="numeric"
+                label="มัดจำ (บาท)"
+                value={manualForm.depositAmount}
+                onChange={(e) => setManualForm({ ...manualForm, depositAmount: e.target.value.replace(/\D/g, '') })}
+                inputClassName="font-mono tabular-nums"
+              />
               <div>
                 <label className="text-xs font-medium block mb-1">สถานะ</label>
                 <CustomDropdown

@@ -14,6 +14,7 @@ import {
   type ZipcodeLocation
 } from '@/lib/thai-geo'
 import { CustomDropdown } from '@/components/CustomDropdown'
+import { FloatingInput, FloatingTextarea } from '@/components/FloatingInput'
 
 interface ThaiAddressSelectorProps {
   initialAddress?: string
@@ -227,38 +228,31 @@ export function ThaiAddressSelector({
       {mode === 'structured' ? (
         <div className="space-y-4">
           {/* Detail: House number, Street, Building */}
-          <div>
-            <label htmlFor="branch-address-detail" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
-              {lang === 'th' ? 'บ้านเลขที่ / อาคาร / ซอย / ถนน' : 'House No., Building, Street, Soi'}
-            </label>
-            <input
-              id="branch-address-detail"
-              type="text"
-              placeholder={lang === 'th' ? 'เช่น 123/45 ทองหล่อ ซอย 13' : 'e.g. 123/45 Thonglor Soi 13'}
-              value={addressState.addressDetail}
-              onChange={(e) => handleDetailChange(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
-            />
-          </div>
+          <FloatingInput
+            id="branch-address-detail"
+            type="text"
+            surface="tinted"
+            label={lang === 'th' ? 'บ้านเลขที่ / อาคาร / ซอย / ถนน' : 'House No., Building, Street, Soi'}
+            value={addressState.addressDetail}
+            onChange={(e) => handleDetailChange(e.target.value)}
+          />
 
           {/* Quick Zipcode Search */}
           <div className="space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label htmlFor="branch-zipcode" className="text-xs font-medium text-stone-700 dark:text-stone-300">
-                {lang === 'th' ? 'ค้นหาด่วนด้วยรหัสไปรษณีย์ (5 หลัก)' : 'Quick-fill by 5-digit Zipcode'}
-              </label>
-
-              <div className="w-full sm:w-44 relative flex items-center">
-                <input
+              <div className="w-full sm:w-56 relative flex items-center">
+                <FloatingInput
                   id="branch-zipcode"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   maxLength={5}
-                  placeholder="10110"
+                  surface="tinted"
+                  className="w-full"
+                  label={lang === 'th' ? 'รหัสไปรษณีย์ (5 หลัก)' : '5-digit Zipcode'}
                   value={addressState.zipcode || ''}
                   onChange={(e) => handleZipcodeChange(e.target.value)}
-                  className="w-full h-10 pl-3.5 pr-9 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 font-mono tabular-nums tracking-wider placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
+                  inputClassName="pr-9 font-mono tabular-nums tracking-wider"
                 />
                 {addressState.zipcode && (
                   <button
@@ -381,19 +375,14 @@ export function ThaiAddressSelector({
           </div>
         </div>
       ) : (
-        <div>
-          <label htmlFor="branch-address-freeform" className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-            {lang === 'th' ? 'พิมพ์ที่อยู่สาขาแบบเต็ม' : 'Full Address Text'}
-          </label>
-          <textarea
-            id="branch-address-freeform"
-            rows={3}
-            placeholder={lang === 'th' ? 'เช่น 123/45 ทองหล่อ ซอย 13 แขวงคลองตันเหนือ เขตวัฒนา กรุงเทพมหานคร 10110' : 'Full address...'}
-            value={freeformText}
-            onChange={(e) => handleFreeformChange(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
-          />
-        </div>
+        <FloatingTextarea
+          id="branch-address-freeform"
+          rows={3}
+          surface="tinted"
+          label={lang === 'th' ? 'ที่อยู่สาขาแบบเต็ม' : 'Full Address Text'}
+          value={freeformText}
+          onChange={(e) => handleFreeformChange(e.target.value)}
+        />
       )}
 
       {/* Formatted Address Preview */}

@@ -27,6 +27,7 @@ import { format, addDays, subDays } from 'date-fns'
 import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { FormattedDateInput } from '@/components/FormattedDateInput'
+import { FloatingInput } from '@/components/FloatingInput'
 import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -770,11 +771,10 @@ export default function DemoDashboardPage() {
                 </div>
 
                 {/* 4. วันที่ */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
-                    วันที่นัดหมาย *
-                  </label>
+                <div className="pt-1">
                   <FormattedDateInput
+                    required
+                    label="วันที่นัดหมาย"
                     value={manualDate}
                     onChange={(val) => {
                       setManualDate(val)
@@ -835,33 +835,21 @@ export default function DemoDashboardPage() {
                 </div>
 
                 {/* 6. ข้อมูลลูกค้า */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
-                    ชื่อลูกค้า *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="เช่น คุณสมศรี (โทรจอง)"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                  />
-                </div>
+                <FloatingInput
+                  type="text"
+                  required
+                  label="ชื่อลูกค้า"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
 
                 {/* 7. หมายเหตุ / บันทึกเพิ่มเติม */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-stone-800 dark:text-stone-200 block">
-                    หมายเหตุ / บันทึกเพิ่มเติม (ถ้ามี)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="เช่น ลูกค้าโทรจอง / หน้าร้าน"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    className="w-full bg-stone-50 dark:bg-stone-950 border border-stone-300 dark:border-stone-800 rounded-xl px-3 py-2 text-xs text-stone-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                  />
-                </div>
+                <FloatingInput
+                  type="text"
+                  label="หมายเหตุ / บันทึกเพิ่มเติม (ถ้ามี)"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
               </div>
 
               {/* Action Buttons */}

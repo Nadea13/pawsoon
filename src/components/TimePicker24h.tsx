@@ -172,9 +172,18 @@ function TimeWheel({ value, isOpen, onChange, compact = false }: TimeWheelProps)
   )
 }
 
+const NOTCH_BG: Record<'card' | 'tinted', string> = {
+  card: 'bg-white dark:bg-[#1E1B18]',
+  tinted:
+    'bg-[linear-gradient(to_bottom,#FAF7F2_50%,#FFFFFF_50%)] dark:bg-[linear-gradient(to_bottom,#161412_50%,#1E1B18_50%)]',
+}
+
 interface TimePicker24hProps {
   value: string // 'HH:mm' e.g. '10:00', '13:30'
   onChange: (timeStr: string) => void
+  label?: string
+  required?: boolean
+  surface?: 'card' | 'tinted'
   className?: string
   disabled?: boolean
   align?: 'left' | 'right'
@@ -183,6 +192,9 @@ interface TimePicker24hProps {
 export function TimePicker24h({
   value,
   onChange,
+  label,
+  required,
+  surface = 'card',
   className = '',
   disabled = false,
   align = 'left',
@@ -214,21 +226,40 @@ export function TimePicker24h({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-11 flex items-center justify-between px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group ${
+        aria-label={label}
+        className={`w-full h-12 flex items-center justify-between px-3 bg-white dark:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isOpen
-            ? 'border-[#C2410C] dark:border-[#FB923C] ring-2 ring-[#C2410C]/15 bg-white dark:bg-[#1E1B18]'
-            : 'border-stone-900/12 dark:border-stone-100/12'
+            ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C]'
+            : 'border-stone-900/15 dark:border-stone-100/15 hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-visible:border-[#C2410C] dark:focus-visible:border-[#FB923C]'
         }`}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <Clock
-            className="w-4 h-4 text-stone-400 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors"
+            className={`w-4 h-4 transition-colors duration-150 ${
+              isOpen
+                ? 'text-[#C2410C] dark:text-[#FB923C]'
+                : 'text-stone-400 dark:text-stone-500'
+            }`}
             strokeWidth={1.5}
           />
           <span>{normalizedValue}</span>
         </div>
         <span className="text-xs font-sans text-stone-500 dark:text-stone-400 font-medium">น.</span>
       </button>
+
+      {label && (
+        <span
+          aria-hidden="true"
+          className={`absolute top-0 -translate-y-1/2 left-3 text-[11px] font-medium leading-[1.2] py-0.5 px-1.5 rounded-sm ${NOTCH_BG[surface]} pointer-events-none select-none truncate max-w-[calc(100%-24px)] transition-colors duration-150 ${
+            isOpen
+              ? 'text-[#C2410C] dark:text-[#FB923C]'
+              : 'text-stone-500 dark:text-stone-400'
+          }`}
+        >
+          {label}
+          {required && <span className="text-rose-500 ml-0.5">*</span>}
+        </span>
+      )}
 
       <AnimatePresence>
         {isOpen && (
@@ -279,6 +310,9 @@ interface TimeRangePicker24hProps {
   onChange: (start: string, end: string) => void
   startLabel?: string
   endLabel?: string
+  label?: string
+  required?: boolean
+  surface?: 'card' | 'tinted'
   className?: string
   disabled?: boolean
   align?: 'left' | 'right'
@@ -291,6 +325,9 @@ export function TimeRangePicker24h({
   onChange,
   startLabel = 'เริ่ม',
   endLabel = 'สิ้นสุด',
+  label,
+  required,
+  surface = 'card',
   className = '',
   disabled = false,
   align = 'left',
@@ -324,15 +361,20 @@ export function TimeRangePicker24h({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-11 flex items-center justify-between px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group ${
+        aria-label={label}
+        className={`w-full h-12 flex items-center justify-between px-3 bg-white dark:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isOpen
-            ? 'border-[#C2410C] dark:border-[#FB923C] ring-2 ring-[#C2410C]/15 bg-white dark:bg-[#1E1B18]'
-            : 'border-stone-900/12 dark:border-stone-100/12'
+            ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C]'
+            : 'border-stone-900/15 dark:border-stone-100/15 hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-visible:border-[#C2410C] dark:focus-visible:border-[#FB923C]'
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <Clock
-            className="w-4 h-4 shrink-0 text-stone-400 group-hover:text-[#C2410C] dark:group-hover:text-[#FB923C] transition-colors"
+            className={`w-4 h-4 shrink-0 transition-colors duration-150 ${
+              isOpen
+                ? 'text-[#C2410C] dark:text-[#FB923C]'
+                : 'text-stone-400 dark:text-stone-500'
+            }`}
             strokeWidth={1.5}
           />
           <span className="truncate">
@@ -343,6 +385,20 @@ export function TimeRangePicker24h({
           น.
         </span>
       </button>
+
+      {label && (
+        <span
+          aria-hidden="true"
+          className={`absolute top-0 -translate-y-1/2 left-3 text-[11px] font-medium leading-[1.2] py-0.5 px-1.5 rounded-sm ${NOTCH_BG[surface]} pointer-events-none select-none truncate max-w-[calc(100%-24px)] transition-colors duration-150 ${
+            isOpen
+              ? 'text-[#C2410C] dark:text-[#FB923C]'
+              : 'text-stone-500 dark:text-stone-400'
+          }`}
+        >
+          {label}
+          {required && <span className="text-rose-500 ml-0.5">*</span>}
+        </span>
+      )}
 
       <AnimatePresence>
         {isOpen && (
