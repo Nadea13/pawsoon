@@ -23,6 +23,7 @@ declare global {
           'expired-callback'?: () => void
           theme?: 'light' | 'dark' | 'auto'
           size?: 'normal' | 'flexible' | 'compact'
+          appearance?: 'always' | 'execute' | 'interaction-only'
         }
       ) => string
       reset: (widgetId: string) => void
@@ -82,6 +83,7 @@ export function TurnstileWidget({
             },
             theme: currentTheme,
             size: 'flexible',
+            appearance: 'interaction-only',
           })
           widgetIdRef.current = id
         } catch (err) {
@@ -123,8 +125,8 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className={`w-full my-2.5 overflow-hidden ${className}`}>
-      <div ref={containerRef} className="w-full min-h-[65px]" />
+    <div className={`w-full overflow-hidden ${className}`}>
+      <div ref={containerRef} className="w-full" />
     </div>
   )
 }

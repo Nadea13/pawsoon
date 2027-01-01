@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { differenceInCalendarDays, format, parseISO, startOfToday } from 'date-fns'
-import { Home, AlertCircle, Check, ArrowRight, Plus, Trash2, Calendar } from 'lucide-react'
+import { Home, AlertCircle, ArrowRight, Plus, Trash2, Calendar, User, ClipboardList } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { DateRangeInput } from '@/components/FormattedDateInput'
@@ -269,51 +269,65 @@ export function BoardingBookingFlow({
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-4"
           >
-            <div className="pt-1">
-              <DateRangeInput
-                label={lang === 'th' ? 'วันเช็คอิน – วันเช็คเอาท์' : 'Check-in – Check-out'}
-                startValue={checkInDate}
-                endValue={checkOutDate}
-                min={todayStr}
-                onChange={(start, end) => {
-                  setCheckInDate(start)
-                  setCheckOutDate(end)
-                }}
-              />
-              <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-2">
+            <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+                  <span>{lang === 'th' ? 'เลือกวันเข้าพัก' : 'Stay Dates'}</span>
+                </span>
+                <span className="text-xs font-semibold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
+                  {isDaycare
+                    ? lang === 'th' ? 'ฝากรายวัน (Daycare)' : 'Daycare'
+                    : lang === 'th' ? `${rooms[0]?.nights ?? stayNights} คืน` : `${rooms[0]?.nights ?? stayNights} night(s)`}
+                </span>
+              </div>
+              <div className="pt-1">
+                <DateRangeInput
+                  surface="tinted"
+                  label={lang === 'th' ? 'วันเช็คอิน – วันเช็คเอาท์' : 'Check-in – Check-out'}
+                  startValue={checkInDate}
+                  endValue={checkOutDate}
+                  min={todayStr}
+                  onChange={(start, end) => {
+                    setCheckInDate(start)
+                    setCheckOutDate(end)
+                  }}
+                />
+              </div>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
                 {lang === 'th'
                   ? 'เลือกวันเดียวกันได้สำหรับฝากรายวัน (Daycare) หรือค้างคืนหลายวัน'
                   : 'Pick the same day for Daycare or multiple nights for overnight stay'}
               </p>
             </div>
 
-            <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 px-4 py-3 flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-2 text-stone-600 dark:text-stone-400 font-mono tabular-nums">
-                <Calendar className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" strokeWidth={1.5} />
-                {checkInDate} → {checkOutDate}
-              </span>
-              <span className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
-                {isDaycare
-                  ? lang === 'th' ? 'ฝากรายวัน (Daycare)' : 'Daycare'
-                  : lang === 'th' ? `${rooms[0]?.nights ?? stayNights} คืน` : `${rooms[0]?.nights ?? stayNights} night(s)`}
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              <span className="block text-xs font-medium text-stone-700 dark:text-stone-300">
-                {lang === 'th' ? 'เลือกประเภทห้องพัก' : 'Choose Room Type'}
-              </span>
+            <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                  <Home className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+                  <span>{lang === 'th' ? 'เลือกประเภทห้องพัก' : 'Choose Room Type'}</span>
+                </span>
+                {!loadingRooms && (
+                  <span className="text-xs font-mono text-stone-400 dark:text-stone-500 tabular-nums">
+                    {rooms.length}
+                  </span>
+                )}
+              </div>
 
               {loadingRooms ? (
-                <div className="py-8 text-center text-sm text-stone-400">
+                <div className="py-8 text-center text-sm text-stone-400 rounded-xl border border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18]">
                   {lang === 'th' ? 'กำลังตรวจสอบห้องว่าง...' : 'Checking availability...'}
                 </div>
               ) : rooms.length === 0 ? (
-                <div className="py-8 text-center text-sm text-stone-500">
+                <div className="py-8 text-center text-sm text-stone-500 rounded-xl border border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18]">
                   {lang === 'th' ? 'ยังไม่มีห้องรับฝากที่เปิดให้จองในขณะนี้' : 'No boarding rooms available'}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-3">
+                <div
+                  role="radiogroup"
+                  aria-label={lang === 'th' ? 'เลือกประเภทห้องพัก' : 'Choose Room Type'}
+                  className="rounded-xl border border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18] divide-y divide-stone-900/8 dark:divide-stone-100/8 overflow-hidden"
+                >
                   {rooms.map((room) => {
                     const isSelected = selectedRoomId === room.service_id
                     const isFull = room.available_rooms <= 0
@@ -325,51 +339,65 @@ export function BoardingBookingFlow({
                       <button
                         key={room.service_id}
                         type="button"
+                        role="radio"
+                        aria-checked={isSelected}
                         disabled={isFull}
                         onClick={() => handleSelectRoom(room)}
-                        className={`text-left p-4 rounded-xl border transition-colors ${
+                        className={`w-full text-left px-4 py-3.5 transition-colors flex items-center gap-3 focus:outline-none focus-visible:outline-none ${
                           isFull
-                            ? 'opacity-50 cursor-not-allowed bg-stone-50 dark:bg-stone-900/40 border-stone-200 dark:border-stone-800'
+                            ? 'opacity-50 cursor-not-allowed'
                             : isSelected
-                              ? 'bg-[#C2410C]/8 dark:bg-[#FB923C]/10 border-[#C2410C] dark:border-[#FB923C] cursor-pointer'
-                              : 'bg-[#FAF7F2]/70 dark:bg-[#161412] border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 cursor-pointer'
+                              ? 'bg-[#C2410C]/6 dark:bg-[#FB923C]/10 cursor-pointer'
+                              : 'hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] cursor-pointer'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <span
+                          aria-hidden="true"
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected
+                              ? 'border-[#C2410C] dark:border-[#FB923C] bg-[#C2410C] dark:bg-[#FB923C]'
+                              : 'border-stone-900/25 dark:border-stone-100/25 bg-transparent'
+                          }`}
+                        >
+                          {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+                        </span>
+                        <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 min-w-0">
                             <Home className="w-4 h-4 text-stone-500 dark:text-stone-400 shrink-0" strokeWidth={1.5} />
                             <span className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">
                               {room.title}
                             </span>
                           </div>
-                          {isSelected && <Check className="w-4 h-4 text-[#C2410C] dark:text-[#FB923C] shrink-0" strokeWidth={1.75} />}
+                          {room.description && (
+                            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 line-clamp-2">
+                              {room.description}
+                            </p>
+                          )}
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500 dark:text-stone-400 tabular-nums">
+                            <span>
+                              {lang === 'th' ? `รับได้สูงสุด ${roomMax} ตัว / ห้อง` : `Up to ${roomMax} pet(s) / room`}
+                            </span>
+                            <span className="text-stone-300 dark:text-stone-600">·</span>
+                            <span
+                              className={`inline-flex items-center gap-1.5 font-medium ${
+                                isFull
+                                  ? 'text-rose-700 dark:text-rose-400'
+                                  : 'text-[#0F766E] dark:text-[#2DD4BF]'
+                              }`}
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
+                              {isFull
+                                ? lang === 'th' ? 'เต็มแล้ว' : 'Full'
+                                : lang === 'th' ? `ว่าง ${room.available_rooms}/${room.total_rooms} ห้อง` : `${room.available_rooms}/${room.total_rooms} left`}
+                            </span>
+                          </div>
                         </div>
-                        {room.description && (
-                          <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">{room.description}</p>
-                        )}
-                        <div className="mt-2 text-[11px] text-stone-500 dark:text-stone-400">
-                          {lang === 'th' ? `รับได้สูงสุด ${roomMax} ตัว / ห้อง` : `Up to ${roomMax} pet(s) / room`}
-                        </div>
-                        <div className="mt-2 flex items-center justify-between gap-2">
-                          <span
-                            className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                              isFull
-                                ? 'text-rose-700 dark:text-rose-400'
-                                : 'text-[#0F766E] dark:text-[#2DD4BF]'
-                            }`}
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
-                            {isFull
-                              ? lang === 'th' ? 'เต็มแล้ว' : 'Full'
-                              : lang === 'th' ? `ว่าง ${room.available_rooms} / ${room.total_rooms} ห้อง` : `${room.available_rooms}/${room.total_rooms} left`}
-                          </span>
-                          <div className="text-right font-mono tabular-nums">
-                            <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                              ฿{Number(roomTotal).toLocaleString()}
-                            </div>
-                            <div className="text-[11px] text-stone-400">
-                              ฿{Number(roomNightly).toLocaleString()}/{isDaycare ? 'วัน' : 'คืน'} ({roomPetCount} {lang === 'th' ? 'ตัว' : 'pet'})
-                            </div>
+                        <div className="text-right font-mono tabular-nums shrink-0">
+                          <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                            ฿{Number(roomTotal).toLocaleString()}
+                          </div>
+                          <div className="text-[11px] text-stone-400">
+                            ฿{Number(roomNightly).toLocaleString()}/{isDaycare ? 'วัน' : 'คืน'}
                           </div>
                         </div>
                       </button>
@@ -402,52 +430,107 @@ export function BoardingBookingFlow({
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-4"
           >
-            {/* Compact Selected Room Summary */}
+            {/* Summary Section */}
             {selectedRoom && (
-              <div className="rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 p-4 flex items-center justify-between gap-3 text-xs">
-                <div className="min-w-0">
-                  <div className="font-semibold text-stone-900 dark:text-stone-100 truncate">
-                    {selectedRoom.title}
-                  </div>
-                  <div className="font-mono tabular-nums text-stone-500 dark:text-stone-400 mt-1">
-                    {checkInDate} → {checkOutDate} · {isDaycare ? 'Daycare' : `${selectedRoom.nights} คืน`}
-                  </div>
+              <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                    <ClipboardList className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+                    <span>{lang === 'th' ? 'สรุปการจอง' : 'Booking Summary'}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStep(selectStep)}
+                    className="text-xs text-[#C2410C] dark:text-[#FB923C] hover:underline font-medium shrink-0 cursor-pointer"
+                  >
+                    {lang === 'th' ? 'เปลี่ยน' : 'Change'}
+                  </button>
                 </div>
-                <div className="text-right shrink-0 font-mono tabular-nums">
-                  <div className="font-semibold text-stone-900 dark:text-stone-100">
-                    ฿{Number(selectedTotalPrice).toLocaleString()}
+
+                <div className="rounded-xl border border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18] divide-y divide-stone-900/8 dark:divide-stone-100/8 overflow-hidden">
+                  <div className="px-3.5 py-2.5 flex justify-between gap-3 text-xs">
+                    <span className="text-stone-500 dark:text-stone-400">{lang === 'th' ? 'ห้องพัก' : 'Room'}</span>
+                    <span className="font-semibold text-stone-900 dark:text-stone-100 inline-flex items-center gap-1.5 min-w-0">
+                      <Home className="w-3.5 h-3.5 text-stone-400 shrink-0" strokeWidth={1.5} />
+                      <span className="truncate">{selectedRoom.title}</span>
+                    </span>
                   </div>
-                  <div className="text-[#0F766E] dark:text-[#2DD4BF]">
-                    {lang === 'th' ? `มัดจำ ฿${Number(depositAmount).toLocaleString()}` : `Deposit ฿${Number(depositAmount).toLocaleString()}`}
+                  <div className="px-3.5 py-2.5 flex justify-between gap-3 text-xs">
+                    <span className="text-stone-500 dark:text-stone-400">{lang === 'th' ? 'วันเข้าพัก' : 'Dates'}</span>
+                    <span className="font-mono font-medium text-stone-900 dark:text-stone-100 tabular-nums text-right">
+                      {checkInDate} → {checkOutDate} ({isDaycare ? 'Daycare' : `${selectedRoom.nights} ${lang === 'th' ? 'คืน' : 'n'}`})
+                    </span>
+                  </div>
+                  <div className="px-3.5 py-2.5 flex justify-between gap-3 text-xs">
+                    <span className="text-stone-500 dark:text-stone-400">
+                      {lang === 'th' ? `ยอดรวม (${effectivePetCount} ตัว)` : `Total (${effectivePetCount} pet(s))`}
+                    </span>
+                    <span className="font-mono font-semibold text-stone-900 dark:text-stone-100 tabular-nums">
+                      ฿{Number(selectedTotalPrice).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="px-3.5 py-3 flex justify-between gap-3 text-sm font-semibold bg-[#FAF7F2]/40 dark:bg-[#161412]/40">
+                    <span className="text-[#0F766E] dark:text-[#2DD4BF]">
+                      {lang === 'th' ? 'ยอดมัดจำที่ต้องชำระ' : 'Deposit Due'}
+                    </span>
+                    <span className="font-mono text-[#0F766E] dark:text-[#2DD4BF] tabular-nums">
+                      {depositAmount > 0
+                        ? `฿${Number(depositAmount).toLocaleString()}`
+                        : lang === 'th'
+                          ? '฿0 (ไม่มีมัดจำ)'
+                          : '฿0 (No deposit)'}
+                    </span>
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <FloatingInput
-                type="text"
-                required
-                label={lang === 'th' ? 'ชื่อผู้จอง / เจ้าของ' : 'Owner Name'}
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-              />
-              <FloatingInput
-                type="tel"
-                required
-                label={lang === 'th' ? 'เบอร์โทรศัพท์' : 'Phone Number'}
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                inputClassName="font-mono tabular-nums"
+            {/* Owner Info Section */}
+            <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-4">
+              <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                <User className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+                <span>{lang === 'th' ? 'ข้อมูลเจ้าของ' : 'Owner Details'}</span>
+              </span>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FloatingInput
+                  type="text"
+                  required
+                  surface="tinted"
+                  label={lang === 'th' ? 'ชื่อผู้จอง / เจ้าของ' : 'Owner Name'}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
+                <FloatingInput
+                  type="tel"
+                  required
+                  surface="tinted"
+                  label={lang === 'th' ? 'เบอร์โทรศัพท์' : 'Phone Number'}
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  inputClassName="font-mono tabular-nums"
+                />
+              </div>
+
+              <FloatingTextarea
+                rows={2}
+                surface="tinted"
+                label={lang === 'th' ? 'หมายเหตุเพิ่มเติม (อาหาร / ยา / นิสัยน้อง)' : 'Notes (diet, meds, behavior)'}
+                value={customerNotes}
+                onChange={(e) => setCustomerNotes(e.target.value)}
               />
             </div>
 
-            <div className="space-y-3">
+            {/* Pets Section */}
+            <div className="bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-stone-700 dark:text-stone-300">
-                  {lang === 'th'
-                    ? `รายชื่อน้องที่จะเข้าพัก (${pets.length}/${maxPetsForSelected})`
-                    : `Pets (${pets.length}/${maxPetsForSelected})`}
+                <span className="text-xs font-medium text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                  <Home className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
+                  <span>
+                    {lang === 'th'
+                      ? `รายชื่อน้องที่จะเข้าพัก (${pets.length}/${maxPetsForSelected})`
+                      : `Pets (${pets.length}/${maxPetsForSelected})`}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -459,9 +542,9 @@ export function BoardingBookingFlow({
                         : [...prev, { name: '', type: 'dog', size: 'small' }]
                     )
                   }
-                  className="h-8 px-3 rounded-lg bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 hover:border-[#C2410C] text-xs font-medium text-stone-700 dark:text-stone-200 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="h-8 px-3 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 hover:border-[#C2410C] text-xs font-medium text-stone-700 dark:text-stone-200 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>{lang === 'th' ? 'เพิ่มน้อง' : 'Add Pet'}</span>
                 </button>
               </div>
@@ -469,7 +552,7 @@ export function BoardingBookingFlow({
               {pets.map((pet, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl bg-[#FAF7F2]/60 dark:bg-[#161412]/70 border border-stone-900/8 dark:border-stone-100/8 p-4 space-y-3"
+                  className="rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 p-3.5 space-y-3"
                 >
                   {pets.length > 1 && (
                     <div className="flex items-center justify-between">
@@ -487,10 +570,9 @@ export function BoardingBookingFlow({
                       </button>
                     </div>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-1">
                     <FloatingInput
                       type="text"
-                      surface="tinted"
                       label={lang === 'th' ? 'ชื่อน้อง' : 'Pet Name'}
                       value={pet.name}
                       onChange={(e) =>
@@ -499,89 +581,62 @@ export function BoardingBookingFlow({
                         )
                       }
                     />
-                    <div>
-                      <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                        {lang === 'th' ? 'ชนิดสัตว์' : 'Pet Type'}
-                      </label>
-                      <CustomDropdown
-                        size="md"
-                        value={pet.type}
-                        onChange={(v) =>
-                          setPets((prev) =>
-                            prev.map((item, i) => (i === idx ? { ...item, type: v as PetType } : item))
-                          )
-                        }
-                        className="w-full"
-                        options={[
-                          { value: 'dog', label: lang === 'th' ? 'สุนัข' : 'Dog' },
-                          { value: 'cat', label: lang === 'th' ? 'แมว' : 'Cat' },
-                          { value: 'other', label: lang === 'th' ? 'อื่นๆ' : 'Other' },
-                        ]}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                        {lang === 'th' ? 'ขนาดตัว' : 'Pet Size'}
-                      </label>
-                      <CustomDropdown
-                        size="md"
-                        value={pet.size}
-                        onChange={(v) =>
-                          setPets((prev) =>
-                            prev.map((item, i) => (i === idx ? { ...item, size: v as PetSize } : item))
-                          )
-                        }
-                        className="w-full"
-                        options={[
-                          { value: 'small', label: lang === 'th' ? 'เล็ก (S)' : 'Small (S)' },
-                          { value: 'medium', label: lang === 'th' ? 'กลาง (M)' : 'Medium (M)' },
-                          { value: 'large', label: lang === 'th' ? 'ใหญ่ (L)' : 'Large (L)' },
-                        ]}
-                      />
-                    </div>
+                    <CustomDropdown
+                      label={lang === 'th' ? 'ชนิดสัตว์' : 'Pet Type'}
+                      value={pet.type}
+                      onChange={(v) =>
+                        setPets((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, type: v as PetType } : item))
+                        )
+                      }
+                      dropdownWidth="w-full"
+                      className="w-full"
+                      options={[
+                        { value: 'dog', label: lang === 'th' ? 'สุนัข' : 'Dog' },
+                        { value: 'cat', label: lang === 'th' ? 'แมว' : 'Cat' },
+                        { value: 'other', label: lang === 'th' ? 'อื่นๆ' : 'Other' },
+                      ]}
+                    />
+                    <CustomDropdown
+                      label={lang === 'th' ? 'ขนาดตัว' : 'Pet Size'}
+                      value={pet.size}
+                      onChange={(v) =>
+                        setPets((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, size: v as PetSize } : item))
+                        )
+                      }
+                      dropdownWidth="w-full"
+                      className="w-full"
+                      options={[
+                        { value: 'small', label: lang === 'th' ? 'เล็ก (S)' : 'Small (S)' },
+                        { value: 'medium', label: lang === 'th' ? 'กลาง (M)' : 'Medium (M)' },
+                        { value: 'large', label: lang === 'th' ? 'ใหญ่ (L)' : 'Large (L)' },
+                      ]}
+                    />
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="pt-1">
-              <FloatingTextarea
-                rows={2}
-                label={lang === 'th' ? 'หมายเหตุเพิ่มเติม (อาหาร / ยา / นิสัยน้อง)' : 'Notes (diet, meds, behavior)'}
-                value={customerNotes}
-                onChange={(e) => setCustomerNotes(e.target.value)}
-              />
-            </div>
-
             <TurnstileWidget onVerify={setTurnstileToken} />
 
-            {/* Summary & Submit */}
-            <div className="pt-3 border-t border-stone-900/8 dark:border-stone-100/8 space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-stone-600 dark:text-stone-400">
-                  {lang === 'th' ? `ยอดรวมค่าห้อง (${effectivePetCount} ตัว)` : `Total (${effectivePetCount} pet(s))`}
-                </span>
-                <span className="font-semibold font-mono text-stone-900 dark:text-stone-100 tabular-nums">
-                  ฿{Number(selectedTotalPrice).toLocaleString()}
-                </span>
-              </div>
-              <button
-                type="submit"
-                disabled={submitting || !selectedRoom || selectedRoom.available_rooms <= 0}
-                className="w-full h-11 px-6 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <span>
-                  {submitting
-                    ? '...'
-                    : depositAmount <= 0
-                      ? lang === 'th' ? 'ยืนยันการจอง' : 'Confirm Booking'
-                      : lang === 'th'
-                        ? `ยืนยันและชำระมัดจำ ฿${Number(depositAmount).toLocaleString()}`
-                        : `Continue to Deposit ฿${Number(depositAmount).toLocaleString()}`}
-                </span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-            </div>
+            {/* Submit */}
+            <button
+              type="submit"
+              disabled={submitting || !selectedRoom || selectedRoom.available_rooms <= 0}
+              className="w-full h-11 px-6 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <span>
+                {submitting
+                  ? '...'
+                  : depositAmount <= 0
+                    ? lang === 'th' ? 'ยืนยันการจอง' : 'Confirm Booking'
+                    : lang === 'th'
+                      ? `ยืนยันและชำระมัดจำ ฿${Number(depositAmount).toLocaleString()}`
+                      : `Continue to Deposit ฿${Number(depositAmount).toLocaleString()}`}
+              </span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+            </button>
           </motion.form>
         )}
       </AnimatePresence>
