@@ -35,11 +35,9 @@ import { BookingCalendar } from '@/components/BookingCalendar'
 import { SegmentedTimeSlotPicker } from '@/components/SegmentedTimeSlotPicker'
 import { TurnstileWidget } from '@/components/TurnstileWidget'
 import { BoardingBookingFlow } from '@/components/BoardingBookingFlow'
+import { FloatingInput, FloatingTextarea } from '@/components/FloatingInput'
 import { formatBangkokDate, formatBangkokDateTime } from '@/lib/date-utils'
 import type { Merchant, Service, ServiceMode, TimeSlotOption, Branch, Staff, Booking } from '@/types/database'
-
-const INPUT_BASE =
-  'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors'
 
 function parseStep(raw: string | null | undefined): 1 | 2 | 3 | null {
   if (raw === '1' || raw === '2' || raw === '3') return Number(raw) as 1 | 2 | 3
@@ -1300,80 +1298,41 @@ function BookingPageContent({ params }: PageProps) {
                 )}
 
                 {/* Input Fields */}
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                      {t('customerName')} <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <User className="w-4 h-4" strokeWidth={1.5} />
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        placeholder={t('customerNamePlaceholder')}
-                        value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
-                        className={`${INPUT_BASE} pl-10 pr-3`}
-                      />
-                    </div>
-                  </div>
+                <div className="space-y-4 pt-1">
+                  <FloatingInput
+                    type="text"
+                    required
+                    label={t('customerName')}
+                    icon={<User className="w-4 h-4" strokeWidth={1.5} />}
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                  />
 
-                  <div>
-                    <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                      {t('customerPhone')} <span className="text-rose-500">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <Phone className="w-4 h-4" strokeWidth={1.5} />
-                      </div>
-                      <input
-                        type="tel"
-                        required
-                        placeholder={t('customerPhonePlaceholder')}
-                        value={customerPhone}
-                        onChange={(e) => setCustomerPhone(e.target.value)}
-                        className={`${INPUT_BASE} pl-10 pr-3 font-mono tabular-nums`}
-                      />
-                    </div>
-                  </div>
+                  <FloatingInput
+                    type="tel"
+                    required
+                    label={t('customerPhone')}
+                    icon={<Phone className="w-4 h-4" strokeWidth={1.5} />}
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    inputClassName="font-mono tabular-nums"
+                  />
 
-                  <div>
-                    <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                      {t('customerLineId')}
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400 dark:text-stone-500">
-                        <MessageSquare className="w-4 h-4" strokeWidth={1.5} />
-                      </div>
-                      <input
-                        type="text"
-                        placeholder={t('customerLineIdPlaceholder')}
-                        value={customerLineId}
-                        onChange={(e) => setCustomerLineId(e.target.value)}
-                        className={`${INPUT_BASE} pl-10 pr-3`}
-                      />
-                    </div>
-                  </div>
+                  <FloatingInput
+                    type="text"
+                    label={t('customerLineId')}
+                    icon={<MessageSquare className="w-4 h-4" strokeWidth={1.5} />}
+                    value={customerLineId}
+                    onChange={(e) => setCustomerLineId(e.target.value)}
+                  />
 
-                  <div>
-                    <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                      {t('customerNotes')}
-                    </label>
-                    <div className="relative">
-                      <div className="absolute top-3 left-0 pl-3 pointer-events-none text-stone-400 dark:text-stone-500">
-                        <FileText className="w-4 h-4" strokeWidth={1.5} />
-                      </div>
-                      <textarea
-                        rows={2}
-                        placeholder={t('customerNotesPlaceholder')}
-                        value={customerNotes}
-                        onChange={(e) => setCustomerNotes(e.target.value)}
-                        className="resize-none w-full pl-10 pr-3 py-3 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
-                      />
-                    </div>
-                  </div>
+                  <FloatingTextarea
+                    rows={2}
+                    label={t('customerNotes')}
+                    icon={<FileText className="w-4 h-4" strokeWidth={1.5} />}
+                    value={customerNotes}
+                    onChange={(e) => setCustomerNotes(e.target.value)}
+                  />
                 </div>
 
                 {/* Cloudflare Turnstile Bot Protection Widget */}

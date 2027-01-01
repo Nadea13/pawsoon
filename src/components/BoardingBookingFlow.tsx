@@ -9,12 +9,10 @@ import { toast } from 'sonner'
 import { DateRangeInput } from '@/components/FormattedDateInput'
 import { CustomDropdown } from '@/components/CustomDropdown'
 import { TurnstileWidget } from '@/components/TurnstileWidget'
+import { FloatingInput, FloatingTextarea } from '@/components/FloatingInput'
 import { createBookingAction, getBoardingAvailabilityAction } from '@/app/actions/booking'
 import { resolveBoardingNightlyPrice } from '@/lib/boarding'
 import type { BoardingRoomAvailability, BookingPet, Merchant, PetSize, PetType } from '@/types/database'
-
-const INPUT_BASE =
-  'w-full h-11 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors px-3'
 
 interface BoardingBookingFlowProps {
   slug: string
@@ -428,33 +426,22 @@ export function BoardingBookingFlow({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                  {lang === 'th' ? 'ชื่อผู้จอง / เจ้าของ' : 'Owner Name'} <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder={lang === 'th' ? 'เช่น คุณมิ้นท์' : 'Your name'}
-                  className={INPUT_BASE}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                  {lang === 'th' ? 'เบอร์โทรศัพท์' : 'Phone Number'} <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder="08x-xxx-xxxx"
-                  className={`${INPUT_BASE} font-mono tabular-nums`}
-                />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <FloatingInput
+                type="text"
+                required
+                label={lang === 'th' ? 'ชื่อผู้จอง / เจ้าของ' : 'Owner Name'}
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+              />
+              <FloatingInput
+                type="tel"
+                required
+                label={lang === 'th' ? 'เบอร์โทรศัพท์' : 'Phone Number'}
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                inputClassName="font-mono tabular-nums"
+              />
             </div>
 
             <div className="space-y-3">
@@ -502,23 +489,18 @@ export function BoardingBookingFlow({
                       </button>
                     </div>
                   )}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                        {lang === 'th' ? 'ชื่อน้อง' : 'Pet Name'}
-                      </label>
-                      <input
-                        type="text"
-                        value={pet.name}
-                        onChange={(e) =>
-                          setPets((prev) =>
-                            prev.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item))
-                          )
-                        }
-                        placeholder={lang === 'th' ? 'เช่น โมจิ' : 'e.g. Mochi'}
-                        className={`${INPUT_BASE} bg-white dark:bg-[#1E1B18]`}
-                      />
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <FloatingInput
+                      type="text"
+                      surface="tinted"
+                      label={lang === 'th' ? 'ชื่อน้อง' : 'Pet Name'}
+                      value={pet.name}
+                      onChange={(e) =>
+                        setPets((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item))
+                        )
+                      }
+                    />
                     <div>
                       <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
                         {lang === 'th' ? 'ชนิดสัตว์' : 'Pet Type'}
@@ -564,16 +546,12 @@ export function BoardingBookingFlow({
               ))}
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-2">
-                {lang === 'th' ? 'หมายเหตุเพิ่มเติม (อาหาร / ยา / นิสัยน้อง)' : 'Notes (diet, meds, behavior)'}
-              </label>
-              <textarea
+            <div className="pt-1">
+              <FloatingTextarea
                 rows={2}
+                label={lang === 'th' ? 'หมายเหตุเพิ่มเติม (อาหาร / ยา / นิสัยน้อง)' : 'Notes (diet, meds, behavior)'}
                 value={customerNotes}
                 onChange={(e) => setCustomerNotes(e.target.value)}
-                placeholder={lang === 'th' ? 'เช่น แพ้ไก่ ต้องป้อนยาเช้า-เย็น' : 'Any special care instructions'}
-                className="resize-none w-full rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 p-3 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
               />
             </div>
 
