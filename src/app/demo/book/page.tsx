@@ -18,7 +18,7 @@ import {
   UploadCloud,
   Hourglass
 } from 'lucide-react'
-import { format, startOfToday } from 'date-fns'
+import { format } from 'date-fns'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
@@ -131,33 +131,57 @@ export default function DemoBookPage() {
   // Step state (1: Selection, 2: Slot, 3: Customer Info, 4: Demo Confirmation / Payment)
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
 
-  // Date & Slot state
-  const today = startOfToday()
-  const [selectedDate, setSelectedDate] = useState<string>(format(today, 'yyyy-MM-dd'))
+  // Date & Slot state (timezone-stable Bangkok date to prevent SSR hydration mismatch)
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date())
+  )
   const [selectedSlot, setSelectedSlot] = useState<TimeSlotOption | null>(null)
 
   // Customer form state
   const [customerName, setCustomerName] = useState('คุณสมชาย (ลูกค้าทดลอง)')
   const [customerPhone, setCustomerPhone] = useState('089-123-4567')
   const [customerLineId, setCustomerLineId] = useState('somchai_demo')
-  const [customerNotes, setCustomerNotes] = useState('ขอช่างที่เชี่ยวชาญทรงผมสั้น')
+  const [customerNotes, setCustomerNotes] = useState('น้องขี้อายเล็กน้อย รบกวนอาบน้ำอุ่นครับ')
 
   // Confirmation / Payment step states
   const [isVerifying, setIsVerifying] = useState(false)
   const [isPaidSuccess, setIsPaidSuccess] = useState(false)
 
-  // Compute Demo Time Slots based on chosen Date & Service
+  // Compute Demo Time Slots based on chosen Service duration
+  const slotDurationMin = selectedService?.duration_min || 60
+  const makeSlot = (startHour: number, isAvailable = true, reason?: string): TimeSlotOption => {
+    const startStr = `${String(startHour).padStart(2, '0')}:00`
+    const endTotalMin = startHour * 60 + (reason === 'break' ? 60 : slotDurationMin)
+    const endStr = `${String(Math.floor(endTotalMin / 60)).padStart(2, '0')}:${String(endTotalMin % 60).padStart(2, '0')}`
+    const localizedReason =
+      reason === 'break'
+        ? lang === 'th'
+          ? 'พักเที่ยง (Break)'
+          : 'Lunch Break'
+        : reason === 'booked'
+          ? lang === 'th'
+            ? 'มีลูกค้าจองแล้ว'
+            : 'Booked'
+          : undefined
+    return {
+      startTime: `${startStr}:00`,
+      endTime: `${endStr}:00`,
+      displayTime: `${startStr} - ${endStr}`,
+      isAvailable,
+      reason: localizedReason,
+    }
+  }
   const demoSlots: TimeSlotOption[] = [
-    { startTime: '10:00:00', endTime: '10:45:00', displayTime: '10:00 - 10:45', isAvailable: true },
-    { startTime: '11:00:00', endTime: '11:45:00', displayTime: '11:00 - 11:45', isAvailable: true },
-    { startTime: '12:00:00', endTime: '13:00:00', displayTime: '12:00 - 13:00', isAvailable: false, reason: 'พักเที่ยง (Break)' },
-    { startTime: '13:00:00', endTime: '13:45:00', displayTime: '13:00 - 13:45', isAvailable: true },
-    { startTime: '14:00:00', endTime: '14:45:00', displayTime: '14:00 - 14:45', isAvailable: false, reason: 'มีลูกค้าจองแล้ว' },
-    { startTime: '15:00:00', endTime: '15:45:00', displayTime: '15:00 - 15:45', isAvailable: true },
-    { startTime: '16:00:00', endTime: '16:45:00', displayTime: '16:00 - 16:45', isAvailable: true },
-    { startTime: '17:00:00', endTime: '17:45:00', displayTime: '17:00 - 17:45', isAvailable: true },
-    { startTime: '18:00:00', endTime: '18:45:00', displayTime: '18:00 - 18:45', isAvailable: false, reason: 'มีลูกค้าจองแล้ว' },
-    { startTime: '19:00:00', endTime: '19:45:00', displayTime: '19:00 - 19:45', isAvailable: true },
+    makeSlot(10, true),
+    makeSlot(11, true),
+    makeSlot(12, false, 'break'),
+    makeSlot(13, true),
+    makeSlot(14, false, 'booked'),
+    makeSlot(15, true),
+    makeSlot(16, true),
+    makeSlot(17, true),
+    makeSlot(18, false, 'booked'),
+    makeSlot(19, true),
   ]
 
   // Handle Demo Submission (Purely Client-side, NO database write)
@@ -202,9 +226,9 @@ export default function DemoBookPage() {
                 {DEMO_MERCHANT.name}
               </h1>
               <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
-                10:00 - 20:00 น.
+                {lang === 'th' ? '10:00 - 20:00 น.' : '10:00 - 20:00'}
                 <span className="text-amber-600 dark:text-amber-400 ml-1">
-                  (พัก 12:00-13:00)
+                  {lang === 'th' ? '(พัก 12:00-13:00)' : '(Break 12:00-13:00)'}
                 </span>
               </p>
             </div>
@@ -409,8 +433,14 @@ export default function DemoBookPage() {
                     </span>
                     <p className="text-sm font-bold text-stone-900 dark:text-white">{selectedService.title}</p>
                     <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                      สาขา: {selectedBranch.name.split(':')[0]}
-                      {selectedStaff ? ` • ช่าง: ${selectedStaff.nickname || selectedStaff.name}` : ' • ช่าง: อัตโนมัติ'}
+                      {lang === 'th' ? 'สาขา' : 'Branch'}: {selectedBranch.name.split(':')[0]}
+                      {' · '}
+                      {lang === 'th' ? 'ช่าง' : 'Staff'}:{' '}
+                      {selectedStaff
+                        ? selectedStaff.nickname || selectedStaff.name
+                        : lang === 'th'
+                          ? 'อัตโนมัติ'
+                          : 'Auto'}
                     </p>
                   </div>
                   <button
@@ -519,7 +549,7 @@ export default function DemoBookPage() {
                   <div className="flex justify-between text-xs">
                     <span className="text-stone-600 dark:text-stone-400">{t('dateTime')}:</span>
                     <span className="font-semibold text-orange-600 dark:text-orange-400">
-                      {format(new Date(selectedDate), 'dd/MM/yyyy')} ({selectedSlot.displayTime} น.)
+                      {format(new Date(selectedDate), 'dd/MM/yyyy')} ({selectedSlot.displayTime}{lang === 'th' ? ' น.' : ''})
                     </span>
                   </div>
                   <div className="flex justify-between text-xs">

@@ -673,7 +673,9 @@ export default function LandingPage() {
               </span>
             </div>
             <div className="flex items-baseline justify-between sm:justify-start sm:gap-4 sm:px-6">
-              <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100 tabular-nums font-heading">10 นาที</span>
+              <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100 tabular-nums font-heading">
+                {lang === 'th' ? '10 นาที' : '10 min'}
+              </span>
               <span className="text-sm text-stone-600 dark:text-stone-400 leading-snug">
                 {lang === 'th' ? 'เวลาถือคิวรอโอนมัดจำก่อนคืนรอบว่าง' : 'Reservation hold before auto-release'}
               </span>
@@ -688,7 +690,7 @@ export default function LandingPage() {
         </section>
 
         {/* Pain Points -> Solutions (Editorial Split List instead of 3 uniform boxes) */}
-        <section id="features" className="ps-section ps-container">
+        <section id="features" className="ps-section ps-container scroll-mt-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-4 space-y-3">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
@@ -794,7 +796,7 @@ export default function LandingPage() {
         </section>
 
         {/* Pricing */}
-        <section id="pricing" className="ps-section ps-pet-bg-section bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10">
+        <section id="pricing" className="ps-section ps-pet-bg-section bg-[#F4EFE6] dark:bg-[#1E1B18] border-y border-stone-900/10 dark:border-stone-100/10 scroll-mt-20">
           <div className="ps-container space-y-10">
             <div className="max-w-2xl space-y-2">
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
@@ -811,7 +813,7 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="ps-section ps-container-narrow space-y-8">
+        <section id="faq" className="ps-section ps-container-narrow space-y-8 scroll-mt-20">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
             {lang === 'th' ? 'คำถามที่พบบ่อย' : 'Frequently asked questions'}
           </h2>

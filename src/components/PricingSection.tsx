@@ -98,7 +98,9 @@ export function PricingSection() {
                 {CREDIT_PACKS.map((pack) => (
                   <div key={pack.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <span className="font-medium text-stone-800 dark:text-stone-200 tabular-nums">
-                      ฿{pack.amountTHB} ได้ {pack.credits} {lang === 'th' ? 'คิว' : 'slips'}
+                      {lang === 'th'
+                        ? `฿${pack.amountTHB} ได้ ${pack.credits} คิว`
+                        : `฿${pack.amountTHB} for ${pack.credits} slips`}
                     </span>
                     <span className="text-xs font-mono tabular-nums text-stone-500 dark:text-stone-400">
                       {pack.pricePerQueue}/{lang === 'th' ? 'คิว' : 'slip'}

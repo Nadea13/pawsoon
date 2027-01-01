@@ -32,7 +32,9 @@ import { toast } from 'sonner'
 import { motion, AnimatePresence } from 'framer-motion'
 
 export default function DemoDashboardPage() {
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'))
+  const [selectedDate, setSelectedDate] = useState(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date())
+  )
   const [statusFilter, setStatusFilter] = useState('all')
   const [selectedBranchFilter, setSelectedBranchFilter] = useState('all')
   const [selectedStaffFilter, setSelectedStaffFilter] = useState('all')

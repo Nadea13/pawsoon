@@ -303,17 +303,17 @@ function ShopsPortalContent() {
                 <ul className="space-y-2 text-xs">
                   <li>
                     <Link href="/#audiences" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
-                      {lang === 'th' ? 'ร้านตัดผม & ซาลอน' : 'Hair Salons'}
+                      {lang === 'th' ? 'ร้านอาบน้ำ & ตัดขน' : 'Pet Grooming'}
                     </Link>
                   </li>
                   <li>
                     <Link href="/#audiences" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
-                      {lang === 'th' ? 'คลินิกความงาม' : 'Beauty Clinics'}
+                      {lang === 'th' ? 'โรงแรม & รับฝากสัตว์เลี้ยง' : 'Pet Boarding & Hotel'}
                     </Link>
                   </li>
                   <li>
                     <Link href="/#audiences" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
-                      {lang === 'th' ? 'สปา & นวดเพื่อสุขภาพ' : 'Spa & Wellness'}
+                      {lang === 'th' ? 'สปา & ดูแลสัตว์เลี้ยง' : 'Pet Spa & Daycare'}
                     </Link>
                   </li>
                 </ul>

@@ -92,14 +92,14 @@ export function BookingCalendar({
             disabled={!canGoPrevious}
             onClick={handlePrevMonth}
             aria-label={lang === 'th' ? 'เดือนก่อนหน้า' : 'Previous month'}
-            className="w-8 h-8 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            className="w-8 h-8 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={handleToday}
-            className="h-8 px-2.5 rounded-lg text-xs font-medium bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 hover:border-stone-900/25 dark:hover:border-stone-100/25 transition-colors cursor-pointer"
+            className="h-8 px-2.5 rounded-lg text-xs font-medium text-stone-700 dark:text-stone-200 bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 hover:border-stone-900/25 dark:hover:border-stone-100/25 transition-colors cursor-pointer"
           >
             {lang === 'th' ? 'วันนี้' : 'Today'}
           </button>
@@ -107,7 +107,7 @@ export function BookingCalendar({
             type="button"
             onClick={handleNextMonth}
             aria-label={lang === 'th' ? 'เดือนถัดไป' : 'Next month'}
-            className="w-8 h-8 rounded-lg hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center justify-center cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
