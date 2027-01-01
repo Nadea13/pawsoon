@@ -11,15 +11,12 @@ import {
   LogOut,
   CreditCard,
   Building2,
-  MapPin,
-  Phone,
   CalendarDays,
   Globe,
   Store,
   ArrowLeft,
   Plus,
   Trash2,
-  Edit3,
   Sun,
   Moon,
   User,
@@ -45,8 +42,7 @@ import {
   saveBranchAction,
   deleteBranchAction
 } from '@/app/actions/dashboard'
-import { createMerchantAction, deleteMerchantAction } from '@/app/actions/merchant'
-import { listShopsByLineUserIdAction } from '@/app/actions/portal'
+import { deleteMerchantAction } from '@/app/actions/merchant'
 import {
   checkMerchantAuthAction,
   verifyMerchantPinAction,
@@ -95,8 +91,21 @@ export default function SettingsPage({ params }: PageProps) {
   const [staffList, setStaffList] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
 
-  // Multi-shop switcher state
-  const [userShops, setUserShops] = useState<{ id: string; name: string; slug: string; logo_url?: string | null }[]>([])
+  // Selected branch state (always points to a concrete branch when branches exist)
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('')
+  const [branchForm, setBranchForm] = useState({
+    id: '',
+    name: '',
+    phone: '',
+    address: '',
+    promptpay_id: '',
+    promptpay_name: '',
+    open_time: '10:00',
+    close_time: '20:00',
+  })
+  const [savingShop, setSavingShop] = useState(false)
+  const [savingBranchInline, setSavingBranchInline] = useState(false)
+  const [savingRules, setSavingRules] = useState(false)
 
   // Delete Shop Confirmation Modal state
   const [isDeleteShopModalOpen, setIsDeleteShopModalOpen] = useState(false)
@@ -172,20 +181,6 @@ export default function SettingsPage({ params }: PageProps) {
   const [editingBranch, setEditingBranch] = useState<Partial<Branch> | null>(null)
   const [isBranchModalOpen, setIsBranchModalOpen] = useState(false)
 
-  // New Merchant/Shop Modal state
-  const [isNewShopModalOpen, setIsNewShopModalOpen] = useState(false)
-  const [creatingShop, setCreatingShop] = useState(false)
-  const [newShopForm, setNewShopForm] = useState({
-    name: '',
-    promptpay_id: '',
-    promptpay_name: '',
-    default_deposit: '100',
-    slug: '',
-    branch_name: 'สาขาหลัก (Main Branch)',
-    branch_address: '',
-    branch_phone: '',
-  })
-
   // Scroll state for sticky navbar styling
   const [isScrolled, setIsScrolled] = useState(false)
   useEffect(() => {
@@ -197,7 +192,7 @@ export default function SettingsPage({ params }: PageProps) {
   }, [])
 
   // Lock background scroll when any modal is open
-  const isAnyModalOpen = Boolean(isBranchModalOpen || isNewShopModalOpen)
+  const isAnyModalOpen = Boolean(isBranchModalOpen)
   useEffect(() => {
     if (isAnyModalOpen) {
       const originalStyle = window.getComputedStyle(document.body).overflow
@@ -229,6 +224,7 @@ export default function SettingsPage({ params }: PageProps) {
     enabled_services: ['grooming'] as ('grooming' | 'boarding')[],
     line_notify_token: '',
   })
+  const [savedSettingsForm, setSavedSettingsForm] = useState<typeof settingsForm | null>(null)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const logoInputRef = useRef<HTMLInputElement>(null)
 
@@ -334,7 +330,7 @@ export default function SettingsPage({ params }: PageProps) {
 
     const mData = res.shop
     setMerchant(mData)
-    setSettingsForm({
+    const nextSettingsForm = {
       name: mData.name || '',
       logo_url: mData.logo_url || '',
       phone: mData.phone || '',
@@ -351,44 +347,40 @@ export default function SettingsPage({ params }: PageProps) {
       branch_address: mData.branch_address || '',
       branch_phone: mData.branch_phone || '',
       slot_interval_min: String(mData.slot_interval_min || 30),
-      enabled_services:
+      enabled_services: (
         Array.isArray(mData.enabled_services) && mData.enabled_services.length > 0
           ? mData.enabled_services
-          : ['grooming'],
+          : ['grooming']
+      ) as ('grooming' | 'boarding')[],
       line_notify_token: mData.line_notify_token || '',
-    })
+    }
+    setSettingsForm(nextSettingsForm)
+    setSavedSettingsForm(nextSettingsForm)
 
-    setBranches(res.branches || [])
+    const loadedBranches = res.branches || []
+    setBranches(loadedBranches)
+    setSelectedBranchId((prev) =>
+      prev && loadedBranches.some((b) => b.id === prev) ? prev : loadedBranches[0]?.id || ''
+    )
     setStaffList(res.staff || [])
-
-    // Fetch all shops for this LINE account or owner
-    let lineUid = mData.line_user_id
-    if (!lineUid && lineProfile?.userId) {
-      lineUid = lineProfile.userId
-    }
-    if (!lineUid) {
-      try {
-        const saved = localStorage.getItem('pawsoon_admin_line_profile')
-        if (saved) {
-          const parsed = JSON.parse(saved)
-          lineUid = parsed.userId || null
-        }
-      } catch { }
-    }
-
-    if (lineUid) {
-      const portalRes = await listShopsByLineUserIdAction(lineUid)
-      if (portalRes.success && portalRes.shops && portalRes.shops.length > 0) {
-        setUserShops(portalRes.shops)
-      } else {
-        setUserShops([{ id: mData.id, name: mData.name, slug: mData.slug, logo_url: mData.logo_url }])
-      }
-    } else {
-      setUserShops([{ id: mData.id, name: mData.name, slug: mData.slug, logo_url: mData.logo_url }])
-    }
-
     setLoading(false)
   }
+
+  // Keep inline branch form synced to selected branch
+  useEffect(() => {
+    const active = branches.find((b) => b.id === selectedBranchId) || branches[0]
+    if (!active) return
+    setBranchForm({
+      id: active.id,
+      name: active.name || '',
+      phone: active.phone || '',
+      address: active.address || '',
+      promptpay_id: active.promptpay_id || '',
+      promptpay_name: active.promptpay_name || '',
+      open_time: (active.open_time || merchant?.open_time || '10:00').slice(0, 5),
+      close_time: (active.close_time || merchant?.close_time || '20:00').slice(0, 5),
+    })
+  }, [selectedBranchId, branches, merchant?.open_time, merchant?.close_time])
 
   // Handle Delete Entire Shop
   async function handleDeleteShop() {
@@ -399,13 +391,7 @@ export default function SettingsPage({ params }: PageProps) {
       if (res.success) {
         toast.success(lang === 'th' ? `ลบร้านค้า "${merchant.name}" เรียบร้อยแล้ว` : `Shop "${merchant.name}" deleted successfully`)
         setIsDeleteShopModalOpen(false)
-        // Check if there are other shops remaining for this user
-        const otherShops = userShops.filter((s) => s.slug !== slug)
-        if (otherShops.length > 0) {
-          router.push(`/${otherShops[0].slug}/settings`)
-        } else {
-          router.push('/shops')
-        }
+        router.push('/shops')
       } else {
         toast.error(res.error || 'เกิดข้อผิดพลาดในการลบร้านค้า')
       }
@@ -453,36 +439,84 @@ export default function SettingsPage({ params }: PageProps) {
     setIsAuthenticated(false)
   }
 
-  // Handle Save Settings
-  async function handleSaveSettings(e: React.FormEvent) {
+  // Handle Save Settings (per-card dirty-tracked saves)
+  async function handleSaveSettings(e: React.FormEvent, section?: 'shop' | 'rules') {
     e.preventDefault()
     if (!merchant) return
 
-    const res = await updateMerchantSettingsAction({
-      merchantId: merchant.id,
-      merchantSlug: slug,
-      name: settingsForm.name,
-      logo_url: settingsForm.logo_url || null,
-      phone: settingsForm.phone,
-      promptpay_id: settingsForm.promptpay_id,
-      promptpay_name: settingsForm.promptpay_name,
-      default_deposit: Number(settingsForm.default_deposit),
-      open_time: `${settingsForm.open_time}:00`,
-      close_time: `${settingsForm.close_time}:00`,
-      has_break: settingsForm.has_break,
-      break_start_time: settingsForm.has_break ? `${settingsForm.break_start_time}:00` : null,
-      break_end_time: settingsForm.has_break ? `${settingsForm.break_end_time}:00` : null,
-      closed_days: settingsForm.closed_days,
-      slot_interval_min: Number(settingsForm.slot_interval_min),
-      enabled_services: settingsForm.enabled_services,
-      line_notify_token: settingsForm.line_notify_token,
-    })
+    if (section === 'shop') setSavingShop(true)
+    if (section === 'rules') setSavingRules(true)
+    try {
+      const res = await updateMerchantSettingsAction({
+        merchantId: merchant.id,
+        merchantSlug: slug,
+        name: settingsForm.name,
+        logo_url: settingsForm.logo_url || null,
+        phone: settingsForm.phone,
+        promptpay_id: settingsForm.promptpay_id,
+        promptpay_name: settingsForm.promptpay_name,
+        default_deposit: Number(settingsForm.default_deposit),
+        open_time: `${settingsForm.open_time}:00`,
+        close_time: `${settingsForm.close_time}:00`,
+        has_break: settingsForm.has_break,
+        break_start_time: settingsForm.has_break ? `${settingsForm.break_start_time}:00` : null,
+        break_end_time: settingsForm.has_break ? `${settingsForm.break_end_time}:00` : null,
+        closed_days: settingsForm.closed_days,
+        slot_interval_min: Number(settingsForm.slot_interval_min),
+        enabled_services: settingsForm.enabled_services,
+        line_notify_token: settingsForm.line_notify_token,
+      })
 
-    if (res.success) {
-      toast.success(t('settingsSaved'))
-      loadSettingsData()
-    } else {
-      toast.error(res.error || 'เกิดข้อผิดพลาดในการบันทึก')
+      if (res.success) {
+        toast.success(t('settingsSaved'))
+        await loadSettingsData()
+      } else {
+        toast.error(res.error || 'เกิดข้อผิดพลาดในการบันทึก')
+      }
+    } finally {
+      if (section === 'shop') setSavingShop(false)
+      if (section === 'rules') setSavingRules(false)
+    }
+  }
+
+  // Handle inline Save for currently selected branch
+  async function handleSaveInlineBranch(e: React.FormEvent) {
+    e.preventDefault()
+    const targetBranch = branches.find((b) => b.id === selectedBranchId) || branches[0]
+    if (!merchant || !targetBranch) return
+    if (!branchForm.name.trim()) {
+      toast.error('กรุณากรอกชื่อสาขา')
+      return
+    }
+
+    setSavingBranchInline(true)
+    try {
+      const res = await saveBranchAction({
+        id: targetBranch.id,
+        merchantId: merchant.id,
+        merchantSlug: slug,
+        name: branchForm.name,
+        address: branchForm.address || undefined,
+        phone: branchForm.phone || undefined,
+        promptpay_id: branchForm.promptpay_id || undefined,
+        promptpay_name: branchForm.promptpay_name || undefined,
+        open_time: branchForm.open_time || '10:00',
+        close_time: branchForm.close_time || '20:00',
+        has_break: targetBranch.has_break ?? true,
+        break_start_time: targetBranch.break_start_time || '12:00',
+        break_end_time: targetBranch.break_end_time || '13:00',
+        closed_days: targetBranch.closed_days || [],
+        is_active: targetBranch.is_active ?? true,
+      })
+
+      if (res.success) {
+        toast.success(t('settingsSaved'))
+        await loadSettingsData()
+      } else {
+        toast.error(res.error || 'เกิดข้อผิดพลาด')
+      }
+    } finally {
+      setSavingBranchInline(false)
     }
   }
 
@@ -536,72 +570,19 @@ export default function SettingsPage({ params }: PageProps) {
     }
   }
 
-  // Check Plan limit and open New Shop modal
-  function handleOpenNewShop() {
+  // Open Add New Branch modal with defaults from shop
+  function handleOpenNewBranch() {
     if (!merchant) return
-    if (merchant.plan !== 'pro') {
-      toast.error(
-        lang === 'th'
-          ? 'แพ็กเกจฟรีรองรับ 1 ร้านค้าเท่านั้น อัปเกรดเป็น PawSoon Pro เพื่อเพิ่มร้านค้าได้ไม่จำกัด'
-          : 'Free plan supports 1 shop. Upgrade to PawSoon Pro for unlimited shops.',
-        {
-          action: {
-            label: lang === 'th' ? 'ดูแพ็กเกจ' : 'Upgrade',
-            onClick: () => setActiveTab('billing'),
-          },
-          duration: 6000,
-        }
-      )
-      return
-    }
-
-    setNewShopForm({
-      name: '',
-      promptpay_id: merchant.promptpay_id || '',
-      promptpay_name: merchant.promptpay_name || '',
-      default_deposit: String(merchant.default_deposit !== undefined && merchant.default_deposit !== null ? merchant.default_deposit : 100),
-      slug: '',
-      branch_name: 'สาขาหลัก (Main Branch)',
-      branch_address: '',
-      branch_phone: '',
+    setEditingBranch({
+      open_time: merchant.open_time || '10:00',
+      close_time: merchant.close_time || '20:00',
+      has_break: merchant.has_break ?? true,
+      break_start_time: merchant.break_start_time || '12:00',
+      break_end_time: merchant.break_end_time || '13:00',
+      closed_days: merchant.closed_days || [],
+      is_active: true,
     })
-    setIsNewShopModalOpen(true)
-  }
-
-  // Handle Create New Shop
-  async function handleCreateNewShop(e: React.FormEvent) {
-    e.preventDefault()
-    if (!newShopForm.name.trim()) {
-      toast.error(lang === 'th' ? 'กรุณากรอกชื่อร้านค้า' : 'Please enter shop name')
-      return
-    }
-    if (!newShopForm.promptpay_id.trim()) {
-      toast.error(lang === 'th' ? 'กรุณากรอกเลขพร้อมเพย์' : 'Please enter PromptPay number')
-      return
-    }
-
-    setCreatingShop(true)
-    const res = await createMerchantAction({
-      name: newShopForm.name,
-      promptpay_id: newShopForm.promptpay_id,
-      promptpay_name: newShopForm.promptpay_name || undefined,
-      default_deposit: newShopForm.default_deposit !== '' && !isNaN(Number(newShopForm.default_deposit)) ? Number(newShopForm.default_deposit) : 100,
-      line_user_id: merchant?.line_user_id || undefined,
-      customSlug: newShopForm.slug || undefined,
-      branch_name: newShopForm.branch_name || undefined,
-      branch_address: newShopForm.branch_address || undefined,
-      branch_phone: newShopForm.branch_phone || undefined,
-      plan: merchant?.plan || 'business',
-    })
-    setCreatingShop(false)
-
-    if (res.success && res.merchant) {
-      toast.success(lang === 'th' ? `สร้างร้าน ${res.merchant.name} สำเร็จแล้ว!` : `Shop ${res.merchant.name} created!`)
-      setIsNewShopModalOpen(false)
-      router.push(`/${res.merchant.slug}/settings`)
-    } else {
-      toast.error(res.error || 'เกิดข้อผิดพลาดในการสร้างร้านค้า')
-    }
+    setIsBranchModalOpen(true)
   }
 
   if (loading || isAuthenticated === null) {
@@ -693,6 +674,95 @@ export default function SettingsPage({ params }: PageProps) {
   }
 
   if (!merchant) return null
+
+  const selectedBranch =
+    branches.find((b) => b.id === selectedBranchId) || branches[0] || null
+  const telemetryStaffCount = selectedBranch
+    ? staffList.filter((s) => s.branch_id === selectedBranch.id).length
+    : staffList.length
+  const telemetryOpenTime = (selectedBranch?.open_time || settingsForm.open_time || '10:00').slice(0, 5)
+  const telemetryCloseTime = (selectedBranch?.close_time || settingsForm.close_time || '20:00').slice(0, 5)
+
+  const isShopProfileDirty = Boolean(
+    savedSettingsForm && (
+      settingsForm.name !== savedSettingsForm.name ||
+      settingsForm.phone !== savedSettingsForm.phone ||
+      settingsForm.promptpay_id !== savedSettingsForm.promptpay_id ||
+      settingsForm.promptpay_name !== savedSettingsForm.promptpay_name ||
+      [...settingsForm.enabled_services].sort().join(',') !==
+        [...savedSettingsForm.enabled_services].sort().join(',')
+    )
+  )
+
+  const isBranchDirty = Boolean(
+    selectedBranch && (
+      branchForm.name !== (selectedBranch.name || '') ||
+      branchForm.phone !== (selectedBranch.phone || '') ||
+      branchForm.address.trim() !== (selectedBranch.address || '').trim() ||
+      branchForm.promptpay_id !== (selectedBranch.promptpay_id || '') ||
+      branchForm.promptpay_name !== (selectedBranch.promptpay_name || '') ||
+      branchForm.open_time !== (selectedBranch.open_time || merchant.open_time || '10:00').slice(0, 5) ||
+      branchForm.close_time !== (selectedBranch.close_time || merchant.close_time || '20:00').slice(0, 5)
+    )
+  )
+
+  const isRulesDirty = Boolean(
+    savedSettingsForm && (
+      [...settingsForm.closed_days].sort((a, b) => a - b).join(',') !==
+        [...savedSettingsForm.closed_days].sort((a, b) => a - b).join(',') ||
+      settingsForm.has_break !== savedSettingsForm.has_break ||
+      settingsForm.break_start_time !== savedSettingsForm.break_start_time ||
+      settingsForm.break_end_time !== savedSettingsForm.break_end_time ||
+      settingsForm.default_deposit !== savedSettingsForm.default_deposit ||
+      settingsForm.slot_interval_min !== savedSettingsForm.slot_interval_min
+    )
+  )
+
+  function resetShopProfile() {
+    if (!savedSettingsForm) return
+    setSettingsForm((prev) => ({
+      ...prev,
+      name: savedSettingsForm.name,
+      phone: savedSettingsForm.phone,
+      promptpay_id: savedSettingsForm.promptpay_id,
+      promptpay_name: savedSettingsForm.promptpay_name,
+      enabled_services: savedSettingsForm.enabled_services,
+    }))
+  }
+
+  function resetInlineBranch() {
+    if (!selectedBranch || !merchant) return
+    setBranchForm({
+      id: selectedBranch.id,
+      name: selectedBranch.name || '',
+      phone: selectedBranch.phone || '',
+      address: selectedBranch.address || '',
+      promptpay_id: selectedBranch.promptpay_id || '',
+      promptpay_name: selectedBranch.promptpay_name || '',
+      open_time: (selectedBranch.open_time || merchant.open_time || '10:00').slice(0, 5),
+      close_time: (selectedBranch.close_time || merchant.close_time || '20:00').slice(0, 5),
+    })
+  }
+
+  function resetRules() {
+    if (!savedSettingsForm) return
+    setSettingsForm((prev) => ({
+      ...prev,
+      closed_days: savedSettingsForm.closed_days,
+      has_break: savedSettingsForm.has_break,
+      break_start_time: savedSettingsForm.break_start_time,
+      break_end_time: savedSettingsForm.break_end_time,
+      default_deposit: savedSettingsForm.default_deposit,
+      slot_interval_min: savedSettingsForm.slot_interval_min,
+    }))
+  }
+
+  const branchDropdownOptions = branches.map((b) => ({
+    value: b.id,
+    label: b.name,
+    sublabel: b.phone || b.address || undefined,
+    icon: <Building2 className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
+  }))
 
   const copyBookingLink = () => {
     const bookUrl = `${window.location.origin}/${slug}/book`
@@ -1005,25 +1075,14 @@ export default function SettingsPage({ params }: PageProps) {
               ]}
             />
 
-            {userShops.length > 1 && (
+            {branches.length > 0 && (
               <CustomDropdown
                 size="md"
-                value={slug}
-                onChange={(targetSlug) => {
-                  if (targetSlug !== slug) {
-                    router.push(`/${targetSlug}/settings`)
-                  }
-                }}
-                prefixIcon={<Store className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
-                dropdownWidth="w-56"
-                options={userShops.map((s) => ({
-                  value: s.slug,
-                  label: s.name,
-                  sublabel: s.slug === slug ? (lang === 'th' ? 'ร้านปัจจุบัน' : 'Current Shop') : undefined,
-                  icon: <Store className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
-                  avatarUrl: resolveMediaUrl(s.logo_url) || null,
-                  avatarFallback: s.name.charAt(0),
-                }))}
+                value={selectedBranch?.id || ''}
+                onChange={(val) => setSelectedBranchId(val)}
+                prefixIcon={<Building2 className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
+                dropdownWidth="w-60"
+                options={branchDropdownOptions}
               />
             )}
 
@@ -1042,11 +1101,11 @@ export default function SettingsPage({ params }: PageProps) {
 
             <button
               type="button"
-              onClick={handleOpenNewShop}
+              onClick={handleOpenNewBranch}
               className="h-11 px-5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} />
-              <span>{lang === 'th' ? 'เพิ่มร้านค้าใหม่' : 'New Shop'}</span>
+              <span>{lang === 'th' ? 'เพิ่มสาขาใหม่' : 'New Branch'}</span>
             </button>
           </div>
         </div>
@@ -1075,17 +1134,17 @@ export default function SettingsPage({ params }: PageProps) {
             />
             <button
               type="button"
-              onClick={handleOpenNewShop}
+              onClick={handleOpenNewBranch}
               className="h-11 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} />
-              <span>{lang === 'th' ? 'เพิ่มร้านค้าใหม่' : 'New Shop'}</span>
+              <span>{lang === 'th' ? 'เพิ่มสาขาใหม่' : 'New Branch'}</span>
             </button>
           </div>
 
           {/* TAB 1: SHOP & BRANCH SETTINGS */}
           {activeTab === 'shop' && (
-            <form onSubmit={handleSaveSettings} className="ps-stack w-full">
+            <div className="ps-stack w-full">
               {/* Unified Telemetry Bar (matching Dashboard & Billing) */}
               <div className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 grid grid-cols-2 lg:grid-cols-4 overflow-hidden">
                 {/* 1. Enabled Services */}
@@ -1117,20 +1176,22 @@ export default function SettingsPage({ params }: PageProps) {
                 <div className="px-4 sm:px-5 py-3.5 border-b lg:border-b-0 lg:border-r border-stone-900/8 dark:border-stone-100/8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                   <div className="min-w-0">
                     <div className="text-stone-500 dark:text-stone-400 text-xs font-medium truncate">
-                      {lang === 'th' ? 'สาขา & ทีมงาน' : 'Branches & Staff'}
+                      {selectedBranch ? selectedBranch.name : (lang === 'th' ? 'สาขา & ทีมงาน' : 'Branches & Staff')}
                     </div>
                     <div className="flex items-baseline gap-1.5 mt-0.5">
                       <span className="text-2xl font-semibold text-[#0F766E] dark:text-[#2DD4BF] font-heading tabular-nums leading-tight">
-                        {branches.length}
+                        {selectedBranch ? telemetryStaffCount : branches.length}
                       </span>
                       <span className="text-xs text-stone-400 dark:text-stone-500">
-                        {lang === 'th' ? 'สาขา' : 'branches'}
+                        {selectedBranch ? (lang === 'th' ? 'ช่าง' : 'staff') : (lang === 'th' ? 'สาขา' : 'branches')}
                       </span>
                     </div>
                   </div>
                   <div className="flex flex-col sm:items-end gap-0.5 shrink-0 text-xs tabular-nums">
                     <span className="text-stone-500 dark:text-stone-400">
-                      {lang === 'th' ? `${staffList.length} ช่าง` : `${staffList.length} staff`}
+                      {selectedBranch
+                        ? (lang === 'th' ? `จาก ${branches.length} สาขา` : `of ${branches.length} branches`)
+                        : (lang === 'th' ? `${staffList.length} ช่าง` : `${staffList.length} staff`)}
                     </span>
                   </div>
                 </div>
@@ -1159,7 +1220,7 @@ export default function SettingsPage({ params }: PageProps) {
                       {lang === 'th' ? 'เวลาทำการ' : 'Operating Hours'}
                     </div>
                     <div className="text-lg font-semibold text-stone-900 dark:text-stone-100 font-mono tabular-nums leading-tight mt-1">
-                      {(settingsForm.open_time || '10:00').slice(0, 5)}–{(settingsForm.close_time || '20:00').slice(0, 5)}
+                      {telemetryOpenTime}–{telemetryCloseTime}
                     </div>
                   </div>
                   <div className="flex flex-col sm:items-end gap-0.5 shrink-0 text-xs tabular-nums">
@@ -1183,7 +1244,10 @@ export default function SettingsPage({ params }: PageProps) {
               </div>
 
               {/* Card 1: Shop Profile, PromptPay & Enabled Services */}
-              <div className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 ps-card space-y-5">
+              <form
+                onSubmit={(e) => handleSaveSettings(e, 'shop')}
+                className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 ps-card space-y-5"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-900/8 dark:border-stone-100/8">
                   <div>
                     <h3 className="text-base font-semibold font-heading text-stone-900 dark:text-stone-100 flex items-center gap-2">
@@ -1195,24 +1259,15 @@ export default function SettingsPage({ params }: PageProps) {
                     </p>
                   </div>
 
-                  {userShops.length > 1 && (
+                  {branches.length > 0 && (
                     <div className="lg:hidden">
                       <CustomDropdown
                         size="md"
-                        value={slug}
-                        onChange={(targetSlug) => {
-                          if (targetSlug !== slug) router.push(`/${targetSlug}/settings`)
-                        }}
-                        prefixIcon={<Store className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
-                        dropdownWidth="w-56"
-                        options={userShops.map((s) => ({
-                          value: s.slug,
-                          label: s.name,
-                          sublabel: s.slug === slug ? (lang === 'th' ? 'ร้านปัจจุบัน' : 'Current Shop') : undefined,
-                          icon: <Store className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
-                          avatarUrl: resolveMediaUrl(s.logo_url) || null,
-                          avatarFallback: s.name.charAt(0),
-                        }))}
+                        value={selectedBranch?.id || ''}
+                        onChange={(val) => setSelectedBranchId(val)}
+                        prefixIcon={<Building2 className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />}
+                        dropdownWidth="w-60"
+                        options={branchDropdownOptions}
                       />
                     </div>
                   )}
@@ -1367,7 +1422,7 @@ export default function SettingsPage({ params }: PageProps) {
                                   : 'bg-white dark:bg-[#1E1B18] text-stone-500 border border-stone-900/10 dark:border-stone-100/10'
                               }`}
                             >
-                              <Icon className="w-4 h-4" strokeWidth={1.75} />
+                              <Icon className="w-4 h-4" strokeWidth={1.5} />
                             </div>
                             <div className="min-w-0">
                               <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">{opt.title}</div>
@@ -1385,119 +1440,181 @@ export default function SettingsPage({ params }: PageProps) {
                       : 'When both are enabled, Dashboard and Booking pages show a switcher tab'}
                   </p>
                 </div>
-              </div>
 
-              {/* Card 2: Branches Management */}
-              <div className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 ps-card space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-900/8 dark:border-stone-100/8">
-                  <div>
-                    <h3 className="text-base font-semibold font-heading text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
-                      <span>{lang === 'th' ? 'สาขาของร้าน' : 'Branches'}</span>
-                      <span className="text-xs font-mono text-stone-400">({branches.length})</span>
-                    </h3>
-                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-                      {lang === 'th' ? 'เพิ่ม แก้ไขที่ตั้ง เบอร์โทร และเวลาเปิด-ปิดของแต่ละสาขา' : 'Manage addresses, contact, and hours for each branch'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingBranch({
-                        open_time: merchant.open_time || '10:00',
-                        close_time: merchant.close_time || '20:00',
-                        has_break: merchant.has_break ?? true,
-                        break_start_time: merchant.break_start_time || '12:00',
-                        break_end_time: merchant.break_end_time || '13:00',
-                        closed_days: merchant.closed_days || [],
-                        is_active: true,
-                      })
-                      setIsBranchModalOpen(true)
-                    }}
-                    className="h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" strokeWidth={1.5} />
-                    <span>{t('addNewBranchBtn')}</span>
-                  </button>
-                </div>
-
-                {branches.length === 0 ? (
-                  <div className="p-6 text-center bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl space-y-1">
-                    <Building2 className="w-6 h-6 text-stone-400 mx-auto" strokeWidth={1.5} />
-                    <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t('noBranchesYet')}</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {branches.map((b) => {
-                      const branchStaffCount = staffList.filter((s) => s.branch_id === b.id).length
-                      return (
-                        <div
-                          key={b.id}
-                          className="p-4 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 flex flex-col justify-between space-y-3"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#1E1B18] border border-stone-900/8 dark:border-stone-100/8 text-stone-500 flex items-center justify-center shrink-0">
-                                  <Building2 className="w-4 h-4" strokeWidth={1.5} />
-                                </div>
-                                <h5 className="font-semibold text-stone-900 dark:text-stone-100 text-sm truncate">{b.name}</h5>
-                              </div>
-                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60 shrink-0">
-                                {branchStaffCount} ช่าง
-                              </span>
-                            </div>
-
-                            {b.address && (
-                              <p className="text-xs text-stone-600 dark:text-stone-400 mt-2.5 flex items-start gap-1.5">
-                                <MapPin className="w-4 h-4 shrink-0 text-stone-400 mt-0.5" strokeWidth={1.5} />
-                                <span className="line-clamp-2">{b.address}</span>
-                              </p>
-                            )}
-
-                            {b.phone && (
-                              <p className="text-xs text-stone-600 dark:text-stone-400 mt-1.5 flex items-center gap-1.5 font-mono tabular-nums">
-                                <Phone className="w-4 h-4 text-stone-400" strokeWidth={1.5} />
-                                <span>{b.phone}</span>
-                              </p>
-                            )}
-
-                            <div className="flex items-center gap-1.5 mt-2 text-xs text-stone-500 font-mono tabular-nums">
-                              <Clock className="w-3.5 h-3.5 text-stone-400" strokeWidth={1.5} />
-                              <span>{b.open_time?.slice(0, 5) || '10:00'}–{b.close_time?.slice(0, 5) || '20:00'} น.</span>
-                            </div>
-                          </div>
-
-                          <div className="flex justify-end gap-2 border-t border-stone-900/8 dark:border-stone-100/8 pt-3">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingBranch(b)
-                                setIsBranchModalOpen(true)
-                              }}
-                              className="h-9 px-3 text-xs font-medium text-stone-700 dark:text-stone-200 bg-white dark:bg-[#1E1B18] hover:bg-stone-50 dark:hover:bg-[#24201C] border border-stone-900/10 dark:border-stone-100/10 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                              <span>{t('edit')}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteBranch(b.id)}
-                              className="w-9 h-9 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors flex items-center justify-center cursor-pointer"
-                              title={t('delete')}
-                            >
-                              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                            </button>
-                          </div>
-                        </div>
-                      )
-                    })}
+                {isShopProfileDirty && (
+                  <div className="flex items-center justify-end gap-2 pt-4 border-t border-stone-900/8 dark:border-stone-100/8">
+                    <button
+                      type="button"
+                      onClick={resetShopProfile}
+                      className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                    >
+                      {t('cancel')}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingShop}
+                      className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {savingShop ? (lang === 'th' ? 'กำลังบันทึก...' : 'Saving...') : (lang === 'th' ? 'บันทึกข้อมูลร้าน' : 'Save Shop Info')}
+                    </button>
                   </div>
                 )}
-              </div>
+              </form>
+
+              {/* Card 2: Inline Branch Editor */}
+              <form
+                onSubmit={handleSaveInlineBranch}
+                className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 ps-card space-y-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-900/8 dark:border-stone-100/8">
+                  <div className="min-w-0">
+                    <h3 className="text-base font-semibold font-heading text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-stone-500 shrink-0" strokeWidth={1.5} />
+                      <span className="truncate">
+                        {selectedBranch
+                          ? (lang === 'th' ? `ข้อมูลสาขา: ${selectedBranch.name}` : `Branch: ${selectedBranch.name}`)
+                          : (lang === 'th' ? 'สาขาของร้าน' : 'Branches')}
+                      </span>
+                      {selectedBranch && (
+                        <span className="text-xs font-mono text-[#0F766E] dark:text-[#2DD4BF] tabular-nums shrink-0">
+                          {telemetryStaffCount} ช่าง
+                        </span>
+                      )}
+                    </h3>
+                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                      {lang === 'th' ? 'แก้ไขชื่อ เบอร์โทร ที่ตั้ง เวลาเปิด–ปิด และพร้อมเพย์ของสาขาที่เลือกได้ทันที' : 'Edit details, hours, and PromptPay directly for the selected branch'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {selectedBranch && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteBranch(selectedBranch.id)}
+                        className="w-10 h-10 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-xl border border-stone-900/10 dark:border-stone-100/10 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors flex items-center justify-center cursor-pointer"
+                        title={t('delete')}
+                        aria-label={t('delete')}
+                      >
+                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleOpenNewBranch}
+                      className="lg:hidden h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-800 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" strokeWidth={1.5} />
+                      <span>{t('addNewBranchBtn')}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {!selectedBranch ? (
+                  <div className="p-6 text-center bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl space-y-3">
+                    <Building2 className="w-6 h-6 text-stone-400 mx-auto" strokeWidth={1.5} />
+                    <p className="text-sm font-medium text-stone-700 dark:text-stone-300">{t('noBranchesYet')}</p>
+                    <button
+                      type="button"
+                      onClick={handleOpenNewBranch}
+                      className="h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" strokeWidth={1.5} />
+                      <span>{t('addNewBranchBtn')}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                      <FloatingInput
+                        type="text"
+                        required
+                        label={t('branchName')}
+                        value={branchForm.name}
+                        onChange={(e) => setBranchForm((prev) => ({ ...prev, name: e.target.value }))}
+                      />
+
+                      <FloatingInput
+                        type="text"
+                        label={t('branchPhone')}
+                        value={branchForm.phone}
+                        onChange={(e) => setBranchForm((prev) => ({ ...prev, phone: e.target.value }))}
+                        inputClassName="font-mono tabular-nums"
+                      />
+                    </div>
+
+                    <div className="pt-1">
+                      <TimeRangePicker24h
+                        label={`${t('openTime')} – ${t('closeTime')}`}
+                        startValue={branchForm.open_time || '10:00'}
+                        endValue={branchForm.close_time || '20:00'}
+                        startLabel={t('openTime')}
+                        endLabel={t('closeTime')}
+                        onChange={(start, end) =>
+                          setBranchForm((prev) => ({ ...prev, open_time: start, close_time: end }))
+                        }
+                      />
+                    </div>
+
+                    <ThaiAddressSelector
+                      key={selectedBranch.id}
+                      initialAddress={selectedBranch.address || ''}
+                      onChange={(fullAddr) => setBranchForm((prev) => ({ ...prev, address: fullAddr }))}
+                      lang={lang}
+                    />
+
+                    <div className="p-4 rounded-xl bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <CreditCard className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
+                        <span className="text-xs font-semibold text-stone-900 dark:text-stone-100">
+                          {lang === 'th' ? 'บัญชีพร้อมเพย์เฉพาะสาขานี้ (ไม่บังคับ)' : 'Branch PromptPay (Optional)'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <FloatingInput
+                          type="text"
+                          surface="tinted"
+                          label={lang === 'th' ? 'เลขพร้อมเพย์สาขา' : 'Branch PromptPay ID'}
+                          value={branchForm.promptpay_id}
+                          onChange={(e) => setBranchForm((prev) => ({ ...prev, promptpay_id: e.target.value }))}
+                          inputClassName="font-mono tabular-nums"
+                        />
+                        <FloatingInput
+                          type="text"
+                          surface="tinted"
+                          label={lang === 'th' ? 'ชื่อบัญชีพร้อมเพย์สาขา' : 'Branch Account Name'}
+                          value={branchForm.promptpay_name}
+                          onChange={(e) => setBranchForm((prev) => ({ ...prev, promptpay_name: e.target.value }))}
+                        />
+                      </div>
+                    </div>
+
+                    {isBranchDirty && (
+                      <div className="flex items-center justify-end gap-2 pt-4 border-t border-stone-900/8 dark:border-stone-100/8">
+                        <button
+                          type="button"
+                          onClick={resetInlineBranch}
+                          className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                        >
+                          {t('cancel')}
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={savingBranchInline}
+                          className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {savingBranchInline ? (lang === 'th' ? 'กำลังบันทึก...' : 'Saving...') : (lang === 'th' ? 'บันทึกข้อมูลสาขา' : 'Save Branch')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </form>
 
               {/* Card 3: Operating Hours & Booking Rules */}
-              <div className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 ps-card space-y-5">
+              <form
+                onSubmit={(e) => handleSaveSettings(e, 'rules')}
+                className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 ps-card space-y-5"
+              >
                 <div className="pb-4 border-b border-stone-900/8 dark:border-stone-100/8">
                   <h3 className="text-base font-semibold font-heading text-stone-900 dark:text-stone-100 flex items-center gap-2">
                     <Clock className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
@@ -1520,7 +1637,7 @@ export default function SettingsPage({ params }: PageProps) {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-7 gap-2 pt-0.5">
+                  <div className="grid grid-cols-7 rounded-xl border border-stone-900/12 dark:border-stone-100/12 divide-x divide-stone-900/8 dark:divide-stone-100/8 overflow-hidden bg-[#FAF7F2]/60 dark:bg-[#161412]/60">
                     {[
                       { day: 0, label: 'อา', full: 'อาทิตย์', en: 'Sun' },
                       { day: 1, label: 'จ', full: 'จันทร์', en: 'Mon' },
@@ -1541,10 +1658,10 @@ export default function SettingsPage({ params }: PageProps) {
                               : [...settingsForm.closed_days, item.day]
                             setSettingsForm({ ...settingsForm, closed_days: nextClosedDays })
                           }}
-                          className={`h-14 px-1 rounded-xl text-xs font-medium flex flex-col items-center justify-center transition-colors border cursor-pointer ${
+                          className={`h-14 px-1 text-xs font-medium flex flex-col items-center justify-center transition-colors cursor-pointer ${
                             isClosed
-                              ? 'bg-rose-600 text-white border-rose-600 font-semibold'
-                              : 'bg-[#FAF7F2]/70 dark:bg-[#161412] text-stone-700 dark:text-stone-200 border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25'
+                              ? 'bg-rose-600 text-white font-semibold'
+                              : 'bg-white dark:bg-[#1E1B18] text-stone-700 dark:text-stone-200 hover:bg-[#FAF7F2] dark:hover:bg-[#161412]'
                           }`}
                         >
                           <span>{lang === 'th' ? item.label : item.en}</span>
@@ -1559,18 +1676,29 @@ export default function SettingsPage({ params }: PageProps) {
 
                 {/* Daily Break */}
                 <div className="bg-[#FAF7F2]/70 dark:bg-[#161412]/70 border border-stone-900/10 dark:border-stone-100/10 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <input
-                      type="checkbox"
-                      id="has_break"
-                      checked={settingsForm.has_break}
-                      onChange={(e) => setSettingsForm({ ...settingsForm, has_break: e.target.checked })}
-                      className="w-4 h-4 accent-[#C2410C] rounded"
-                    />
-                    <label htmlFor="has_break" className="text-sm font-semibold text-stone-900 dark:text-stone-100 flex items-center gap-2 cursor-pointer">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100">
                       <Coffee className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
-                      {t('enableDailyBreak')}
-                    </label>
+                      <span>{t('enableDailyBreak')}</span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settingsForm.has_break}
+                      aria-label={t('enableDailyBreak')}
+                      onClick={() => setSettingsForm({ ...settingsForm, has_break: !settingsForm.has_break })}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                        settingsForm.has_break
+                          ? 'bg-[#C2410C] dark:bg-[#EA580C]'
+                          : 'bg-stone-300 dark:bg-stone-700'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 rounded-full bg-white transition-transform duration-150 ${
+                          settingsForm.has_break ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
                   </div>
 
                   {settingsForm.has_break && (
@@ -1601,6 +1729,8 @@ export default function SettingsPage({ params }: PageProps) {
                     pattern="[0-9]*"
                     required
                     label={t('defaultDepositAmount')}
+                    icon={<span className="text-sm font-medium">฿</span>}
+                    suffix={lang === 'th' ? 'บาท' : 'THB'}
                     value={settingsForm.default_deposit}
                     onChange={(e) => setSettingsForm({ ...settingsForm, default_deposit: e.target.value.replace(/\D/g, '') })}
                     inputClassName="font-mono tabular-nums"
@@ -1640,15 +1770,25 @@ export default function SettingsPage({ params }: PageProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-stone-900/8 dark:border-stone-100/8">
-                  <button
-                    type="submit"
-                    className="h-11 px-6 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer"
-                  >
-                    {t('saveSettingsBtn')}
-                  </button>
-                </div>
-              </div>
+                {isRulesDirty && (
+                  <div className="flex items-center justify-end gap-2 pt-4 border-t border-stone-900/8 dark:border-stone-100/8">
+                    <button
+                      type="button"
+                      onClick={resetRules}
+                      className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                    >
+                      {t('cancel')}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingRules}
+                      className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {savingRules ? (lang === 'th' ? 'กำลังบันทึก...' : 'Saving...') : (lang === 'th' ? 'บันทึกกติกาการจอง' : 'Save Booking Rules')}
+                    </button>
+                  </div>
+                )}
+              </form>
 
               {/* Card 4: Danger Zone */}
               <div className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-rose-200/80 dark:border-rose-900/50 ps-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1675,7 +1815,7 @@ export default function SettingsPage({ params }: PageProps) {
                   <span>{lang === 'th' ? 'ลบร้านค้านี้' : 'Delete This Shop'}</span>
                 </button>
               </div>
-            </form>
+            </div>
           )}
 
           {/* TAB 2: BILLING & CREDITS */}
@@ -1828,116 +1968,6 @@ export default function SettingsPage({ params }: PageProps) {
                 >
                   <Check className="w-4 h-4" strokeWidth={1.75} />
                   <span>{t('save')}</span>
-                </button>
-              </div>
-            </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* New Merchant/Shop Modal */}
-      <AnimatePresence>
-        {isNewShopModalOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsNewShopModalOpen(false)}
-            className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 overflow-y-auto"
-          >
-            <motion.form
-              initial={{ y: '100%', opacity: 0.5, scale: 0.98 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: '100%', opacity: 0, scale: 0.98 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={handleCreateNewShop}
-              className="w-full sm:max-w-md bg-white dark:bg-[#1E1B18] border-t sm:border border-stone-900/10 dark:border-stone-100/10 rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col overflow-hidden"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-stone-900/8 dark:border-stone-100/8 shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/8 dark:border-stone-100/8 text-stone-500 flex items-center justify-center shrink-0">
-                    <Store className="w-4 h-4" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-semibold font-heading text-stone-900 dark:text-stone-100">
-                      {lang === 'th' ? 'สร้างร้านค้าใหม่' : 'Create New Shop'}
-                    </h3>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      {lang === 'th' ? 'เพิ่มร้านค้าใหม่ภายใต้บัญชีนี้' : 'Add a new merchant under your account'}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsNewShopModalOpen(false)}
-                  className="w-9 h-9 rounded-xl hover:bg-stone-900/5 dark:hover:bg-stone-100/5 text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 flex items-center justify-center transition-colors text-xs cursor-pointer"
-                  aria-label="Close"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {/* Scrollable Body */}
-              <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
-                <FloatingInput
-                  type="text"
-                  required
-                  label={lang === 'th' ? 'ชื่อร้านค้าใหม่' : 'New Shop Name'}
-                  value={newShopForm.name}
-                  onChange={(e) => setNewShopForm({ ...newShopForm, name: e.target.value })}
-                />
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <FloatingInput
-                    type="text"
-                    required
-                    label={t('promptpayNumber')}
-                    value={newShopForm.promptpay_id}
-                    onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_id: e.target.value })}
-                    inputClassName="font-mono tabular-nums"
-                  />
-                  <FloatingInput
-                    type="text"
-                    label={t('promptpayAccountName')}
-                    value={newShopForm.promptpay_name}
-                    onChange={(e) => setNewShopForm({ ...newShopForm, promptpay_name: e.target.value })}
-                  />
-                </div>
-
-                <FloatingInput
-                  type="text"
-                  label={lang === 'th' ? 'ลิงก์ร้าน (URL Slug - ไม่บังคับ)' : 'Custom URL Slug (Optional)'}
-                  value={newShopForm.slug}
-                  onChange={(e) => setNewShopForm({ ...newShopForm, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })}
-                  inputClassName="font-mono"
-                />
-              </div>
-
-              {/* Footer */}
-              <div className="flex justify-end gap-2.5 px-5 sm:px-6 py-4 border-t border-stone-900/8 dark:border-stone-100/8 shrink-0 bg-[#FAF7F2]/50 dark:bg-[#161412]/50 safe-area-bottom">
-                <button
-                  type="button"
-                  onClick={() => setIsNewShopModalOpen(false)}
-                  className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium cursor-pointer transition-colors"
-                >
-                  {t('cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingShop}
-                  className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium disabled:opacity-50 cursor-pointer transition-colors flex items-center gap-2"
-                >
-                  {creatingShop ? (
-                    <span>{lang === 'th' ? 'กำลังสร้างร้าน...' : 'Creating...'}</span>
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" strokeWidth={1.75} />
-                      <span>{lang === 'th' ? 'ยืนยันสร้างร้าน' : 'Create Shop'}</span>
-                    </>
-                  )}
                 </button>
               </div>
             </motion.form>
