@@ -73,6 +73,26 @@ export function clearMockLiffProfile(): void {
 /**
  * Initializes LINE LIFF SDK in client environment, or returns the active dev mock profile on localhost.
  */
+const LIFF_INIT_TIMEOUT_MS = 10_000
+
+async function initLiffSdk(liffId: string): Promise<void> {
+  if (isInitialized) return
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      liff.init({ liffId }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('LINE LIFF initialization timed out (check LIFF Endpoint URL)'))
+        }, LIFF_INIT_TIMEOUT_MS)
+      }),
+    ])
+    isInitialized = true
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 export async function initLiff(): Promise<InitLiffResult> {
   if (typeof window === 'undefined') {
     return { success: false, error: 'Window not available' }
@@ -92,10 +112,7 @@ export async function initLiff(): Promise<InitLiffResult> {
   }
 
   try {
-    if (!isInitialized) {
-      await liff.init({ liffId })
-      isInitialized = true
-    }
+    await initLiffSdk(liffId)
 
     if (liff.isLoggedIn()) {
       const profile = await liff.getProfile()
@@ -122,8 +139,8 @@ export async function initLiff(): Promise<InitLiffResult> {
 /**
  * Triggers LINE Login via LIFF SDK (or logs in with the selected/default dev mock account on localhost).
  */
-export async function loginWithLine(redirectUri?: string): Promise<void> {
-  if (typeof window === 'undefined') return
+export async function loginWithLine(redirectUri?: string): Promise<'redirected' | 'already_logged_in'> {
+  if (typeof window === 'undefined') return 'redirected'
 
   if (isDevLineMockEnabled()) {
     if (!getMockLiffProfile()) {
@@ -134,7 +151,7 @@ export async function loginWithLine(redirectUri?: string): Promise<void> {
     } else {
       window.location.reload()
     }
-    return
+    return 'redirected'
   }
 
   const liffId = process.env.NEXT_PUBLIC_LINE_LIFF_ID
@@ -142,12 +159,12 @@ export async function loginWithLine(redirectUri?: string): Promise<void> {
     throw new Error('NEXT_PUBLIC_LINE_LIFF_ID not configured')
   }
 
-  if (!isInitialized) {
-    await liff.init({ liffId })
-    isInitialized = true
+  await initLiffSdk(liffId)
+
+  if (liff.isLoggedIn()) {
+    return 'already_logged_in'
   }
 
-  if (!liff.isLoggedIn()) {
-    liff.login({ redirectUri: redirectUri || window.location.href })
-  }
+  liff.login({ redirectUri: redirectUri || window.location.href })
+  return 'redirected'
 }

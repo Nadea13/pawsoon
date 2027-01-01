@@ -205,7 +205,12 @@ function CreateShopContent() {
     const urlStep = parseStep(searchParams.get('step'))
     const initialStep = urlStep ?? savedStep ?? 1
     setCurrentStep(initialStep)
-    if (urlStep !== initialStep) {
+    const hasLiffCallback =
+      searchParams.has('code') ||
+      searchParams.has('state') ||
+      searchParams.has('liff.state') ||
+      searchParams.has('liffClientId')
+    if (!hasLiffCallback && urlStep !== initialStep) {
       syncStepUrl(initialStep)
     }
     setDraftHydrated(true)
@@ -285,9 +290,12 @@ function CreateShopContent() {
               name: prev.name || `${res.profile?.displayName || 'Shop'} Pet Studio`,
               staff_name: prev.staff_name || res.profile?.displayName || 'ช่างประจำร้าน',
             }))
+          } else if (!res.success && res.error) {
+            setError(res.error)
           }
-        } catch {
-          // Fallback when LIFF is unavailable locally
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err)
+          setError(msg)
         }
       } finally {
         setCheckingAuth(false)
@@ -301,9 +309,45 @@ function CreateShopContent() {
     try {
       setLoggingInLine(true)
       setError(null)
-      const { loginWithLine } = await import('@/lib/liff')
+      const { initLiff, loginWithLine } = await import('@/lib/liff')
       const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}/create-shop` : undefined
-      await loginWithLine(redirectUri)
+      const result = await loginWithLine(redirectUri)
+      if (result === 'already_logged_in') {
+        const res = await initLiff()
+        if (res.success && res.profile) {
+          const profileData = {
+            displayName: res.profile.displayName,
+            pictureUrl: res.profile.pictureUrl,
+            userId: res.profile.userId,
+          }
+          setLineAdminProfile(profileData)
+          localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(profileData))
+          setFormData((prev) => ({
+            ...prev,
+            name: prev.name || `${res.profile?.displayName || 'Shop'} Pet Studio`,
+            staff_name: prev.staff_name || res.profile?.displayName || 'ช่างประจำร้าน',
+          }))
+          setLoggingInLine(false)
+          return
+        }
+        setLoggingInLine(false)
+        setError(
+          res.error ||
+            (lang === 'th'
+              ? 'ไม่สามารถดึงข้อมูลโปรไฟล์ LINE ได้ กรุณาลองใหม่อีกครั้ง'
+              : 'Unable to load LINE profile. Please try again.')
+        )
+        return
+      }
+      // If the browser didn't navigate away after liff.login(), reset the spinner with a helpful message
+      setTimeout(() => {
+        setLoggingInLine(false)
+        setError(
+          lang === 'th'
+            ? 'หน้าเว็บไม่เปลี่ยนไปหน้า LINE Login กรุณาตรวจสอบ Endpoint URL ของ LIFF App ให้ตรงกับโดเมนนี้'
+            : 'Did not redirect to LINE Login. Please verify the LIFF App Endpoint URL matches this domain.'
+        )
+      }, 6000)
     } catch (err: unknown) {
       setLoggingInLine(false)
       const msg = err instanceof Error ? err.message : String(err)
