@@ -104,7 +104,7 @@ export function ConfirmModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
+              className="w-full h-11 flex items-center justify-center rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-bold text-xs transition cursor-pointer active:scale-95 disabled:opacity-50"
             >
               {cancelText}
             </button>
@@ -112,7 +112,7 @@ export function ConfirmModal({
               type="button"
               onClick={onConfirm}
               disabled={loading}
-              className={`w-full py-2.5 rounded-xl font-bold text-xs transition shadow-md cursor-pointer active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5 ${confirmBtnClass}`}
+              className={`w-full h-11 rounded-xl font-bold text-xs transition shadow-md cursor-pointer active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5 ${confirmBtnClass}`}
             >
               {loading ? (
                 <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />

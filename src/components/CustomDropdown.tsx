@@ -108,7 +108,7 @@ export function CustomDropdown<T extends string = string>({
         onClick={() => setIsOpen(!isOpen)}
         className={`w-full inline-flex items-center justify-between gap-2 rounded-xl border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:outline-none ${
           hasLabel
-            ? `h-12 px-3 bg-white dark:bg-[#1E1B18] text-sm text-stone-900 dark:text-stone-100 transition-[border-color,box-shadow,background-color] duration-150 ${
+            ? `h-11 px-3 bg-white dark:bg-[#1E1B18] text-sm text-stone-900 dark:text-stone-100 transition-[border-color,box-shadow,background-color] duration-150 ${
                 isOpen
                   ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C]'
                   : 'border-stone-900/15 dark:border-stone-100/15 hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-visible:border-[#C2410C] dark:focus-visible:border-[#FB923C]'

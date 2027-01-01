@@ -716,7 +716,7 @@ function CreateShopContent() {
                           <button
                             type="button"
                             onClick={() => logoInputRef.current?.click()}
-                            className="h-10 px-3.5 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 text-xs sm:text-sm font-medium text-stone-800 dark:text-stone-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                            className="h-11 px-3.5 rounded-xl bg-white dark:bg-[#1E1B18] border border-stone-900/12 dark:border-stone-100/12 hover:border-stone-900/25 text-xs sm:text-sm font-medium text-stone-800 dark:text-stone-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                           >
                             <Upload className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
                             <span>{logoPreview ? (lang === 'th' ? 'เปลี่ยนรูป' : 'Change') : (lang === 'th' ? 'เลือกรูปร้าน' : 'Upload')}</span>
@@ -802,7 +802,7 @@ function CreateShopContent() {
 
                       {/* Custom Slug / URL */}
                       <div>
-                        <div className="group flex items-center h-12 rounded-xl border border-stone-900/15 dark:border-stone-100/15 bg-white dark:bg-[#1E1B18] hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-within:border-[#C2410C] dark:focus-within:border-[#FB923C] focus-within:shadow-[inset_0_0_0_0.5px_#C2410C] dark:focus-within:shadow-[inset_0_0_0_0.5px_#FB923C] transition-[border-color,box-shadow] duration-150">
+                        <div className="group flex items-center h-11 rounded-xl border border-stone-900/15 dark:border-stone-100/15 bg-white dark:bg-[#1E1B18] hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-within:border-[#C2410C] dark:focus-within:border-[#FB923C] focus-within:shadow-[inset_0_0_0_0.5px_#C2410C] dark:focus-within:shadow-[inset_0_0_0_0.5px_#FB923C] transition-[border-color,box-shadow] duration-150">
                           <span className="h-full px-3 inline-flex items-center bg-stone-900/[0.04] dark:bg-stone-100/[0.04] border-r border-stone-900/10 dark:border-stone-100/10 rounded-l-[11px] text-sm text-stone-500 dark:text-stone-400 font-mono select-none shrink-0">
                             pawsoon.app/
                           </span>
@@ -900,7 +900,7 @@ function CreateShopContent() {
                                   key={amount}
                                   type="button"
                                   onClick={() => setFormData({ ...formData, default_deposit: amount })}
-                                  className={`h-12 px-3 rounded-xl text-sm font-medium tabular-nums transition-colors cursor-pointer ${
+                                  className={`h-11 px-3 rounded-xl text-sm font-medium tabular-nums transition-colors cursor-pointer ${
                                     active
                                       ? 'bg-[#C2410C] text-white'
                                       : 'bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/12 dark:border-stone-100/12'

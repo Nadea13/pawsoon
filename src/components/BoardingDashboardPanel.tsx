@@ -502,7 +502,7 @@ export function BoardingDashboardPanel({
               <button
                 type="button"
                 onClick={() => onOpenManualModal()}
-                className="h-10 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="h-11 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4" strokeWidth={1.75} />
                 <span>{lang === 'th' ? 'ลงจองรับฝาก' : 'Add Stay'}</span>
@@ -946,7 +946,7 @@ export function BoardingDashboardPanel({
             <button
               type="button"
               onClick={openNewRoomModal}
-              className="h-10 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-11 px-4 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>{lang === 'th' ? 'เพิ่มประเภทห้อง' : 'Add Room Type'}</span>
@@ -1128,14 +1128,14 @@ export function BoardingDashboardPanel({
               <button
                 type="button"
                 onClick={() => setRoomModalOpen(false)}
-                className="h-10 px-4 rounded-xl border border-stone-900/12 text-xs font-medium cursor-pointer"
+                className="h-11 px-4 rounded-xl border border-stone-900/12 text-xs font-medium cursor-pointer"
               >
                 ยกเลิก
               </button>
               <button
                 type="submit"
                 disabled={savingRoom}
-                className="h-10 px-4 rounded-xl bg-[#C2410C] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                className="h-11 px-4 rounded-xl bg-[#C2410C] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
               >
                 {savingRoom ? '...' : 'บันทึก'}
               </button>
@@ -1357,14 +1357,14 @@ export function BoardingDashboardPanel({
               <button
                 type="button"
                 onClick={onCloseManualModal}
-                className="h-10 px-4 rounded-xl border border-stone-900/12 text-xs font-medium cursor-pointer"
+                className="h-11 px-4 rounded-xl border border-stone-900/12 text-xs font-medium cursor-pointer"
               >
                 ยกเลิก
               </button>
               <button
                 type="submit"
                 disabled={savingManual}
-                className="h-10 px-4 rounded-xl bg-[#C2410C] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                className="h-11 px-4 rounded-xl bg-[#C2410C] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
               >
                 {savingManual ? '...' : 'บันทึกการจอง'}
               </button>

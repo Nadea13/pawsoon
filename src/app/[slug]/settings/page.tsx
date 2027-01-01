@@ -1321,7 +1321,7 @@ export default function SettingsPage({ params }: PageProps) {
                       type="button"
                       disabled={uploadingLogo}
                       onClick={() => logoInputRef.current?.click()}
-                      className="w-full sm:w-auto h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-800 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-full sm:w-auto h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-800 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <Upload className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
                       <span>{uploadingLogo ? t('uploadingLogo') : t('uploadLogoBtn')}</span>
@@ -1446,14 +1446,14 @@ export default function SettingsPage({ params }: PageProps) {
                     <button
                       type="button"
                       onClick={resetShopProfile}
-                      className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                      className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
                     >
                       {t('cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={savingShop}
-                      className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                      className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {savingShop ? (lang === 'th' ? 'กำลังบันทึก...' : 'Saving...') : (lang === 'th' ? 'บันทึกข้อมูลร้าน' : 'Save Shop Info')}
                     </button>
@@ -1500,7 +1500,7 @@ export default function SettingsPage({ params }: PageProps) {
                     <button
                       type="button"
                       onClick={handleOpenNewBranch}
-                      className="lg:hidden h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-800 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                      className="lg:hidden h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-800 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" strokeWidth={1.5} />
                       <span>{t('addNewBranchBtn')}</span>
@@ -1515,7 +1515,7 @@ export default function SettingsPage({ params }: PageProps) {
                     <button
                       type="button"
                       onClick={handleOpenNewBranch}
-                      className="h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                      className="h-11 px-4 bg-[#C2410C] hover:bg-[#9A3412] text-white rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" strokeWidth={1.5} />
                       <span>{t('addNewBranchBtn')}</span>
@@ -1593,14 +1593,14 @@ export default function SettingsPage({ params }: PageProps) {
                         <button
                           type="button"
                           onClick={resetInlineBranch}
-                          className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                          className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
                         >
                           {t('cancel')}
                         </button>
                         <button
                           type="submit"
                           disabled={savingBranchInline}
-                          className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                          className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
                         >
                           {savingBranchInline ? (lang === 'th' ? 'กำลังบันทึก...' : 'Saving...') : (lang === 'th' ? 'บันทึกข้อมูลสาขา' : 'Save Branch')}
                         </button>
@@ -1775,14 +1775,14 @@ export default function SettingsPage({ params }: PageProps) {
                     <button
                       type="button"
                       onClick={resetRules}
-                      className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                      className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] text-stone-700 dark:text-stone-200 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
                     >
                       {t('cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={savingRules}
-                      className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                      className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {savingRules ? (lang === 'th' ? 'กำลังบันทึก...' : 'Saving...') : (lang === 'th' ? 'บันทึกกติกาการจอง' : 'Save Booking Rules')}
                     </button>

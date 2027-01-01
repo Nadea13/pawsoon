@@ -2113,7 +2113,7 @@ export default function DashboardPage({ params }: PageProps) {
                     <button
                       type="button"
                       onClick={openManualBookingModal}
-                      className="lg:hidden w-full h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="lg:hidden w-full h-11 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <PhoneCall className="w-4 h-4" strokeWidth={1.5} />
                       <span>{t('addManualBookingBtn')}</span>
@@ -2543,7 +2543,7 @@ export default function DashboardPage({ params }: PageProps) {
                         })
                         setIsStaffModalOpen(true)
                       }}
-                      className="inline-flex items-center gap-1.5 h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-xs font-medium transition-colors cursor-pointer mx-auto"
+                      className="inline-flex items-center gap-1.5 h-11 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-xs font-medium transition-colors cursor-pointer mx-auto"
                     >
                       <UserPlus className="w-4 h-4" strokeWidth={1.5} />
                       <span>{t('addNewStaffBtn')}</span>
@@ -2720,7 +2720,7 @@ export default function DashboardPage({ params }: PageProps) {
                             setEditingService({ duration_min: 60, price: 500, deposit_amount: 100, is_active: true })
                             setIsServiceModalOpen(true)
                           }}
-                          className="inline-flex items-center gap-1.5 h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer mx-auto"
+                          className="inline-flex items-center gap-1.5 h-11 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer mx-auto"
                         >
                           <Plus className="w-4 h-4" strokeWidth={1.5} />
                           <span>{t('addNewServiceBtn')}</span>
@@ -2740,7 +2740,7 @@ export default function DashboardPage({ params }: PageProps) {
                                 })
                                 setIsStaffModalOpen(true)
                               }}
-                              className="inline-flex items-center gap-1.5 h-10 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer mx-auto"
+                              className="inline-flex items-center gap-1.5 h-11 px-4 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer mx-auto"
                             >
                               <Edit3 className="w-4 h-4" strokeWidth={1.5} />
                               <span>{lang === 'th' ? 'ปรับรายการบริการ' : 'Edit Services'}</span>
@@ -3135,7 +3135,7 @@ export default function DashboardPage({ params }: PageProps) {
                         })
                       }
                     }}
-                    className="h-10 px-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/80 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-11 px-3.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/80 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                     <span>{t('delete')}</span>
@@ -3146,13 +3146,13 @@ export default function DashboardPage({ params }: PageProps) {
                   <button
                     type="button"
                     onClick={() => setIsStaffModalOpen(false)}
-                    className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-300 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium cursor-pointer transition-colors"
+                    className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-300 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium cursor-pointer transition-colors"
                   >
                     {t('cancel')}
                   </button>
                   <button
                     type="submit"
-                    className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                    className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5"
                   >
                     <Check className="w-4 h-4" strokeWidth={1.5} />
                     <span>{t('save')}</span>
@@ -3298,13 +3298,13 @@ export default function DashboardPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setIsServiceModalOpen(false)}
-                  className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-300 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium cursor-pointer transition-colors"
+                  className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-300 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium cursor-pointer transition-colors"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                  className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" strokeWidth={1.5} />
                   <span>{t('save')}</span>
@@ -3518,13 +3518,13 @@ export default function DashboardPage({ params }: PageProps) {
                 <button
                   type="button"
                   onClick={() => setIsManualBookingModalOpen(false)}
-                  className="h-10 px-4 bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-300 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                  className="h-11 px-4 bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] text-stone-700 dark:text-stone-300 border border-stone-900/12 dark:border-stone-100/12 rounded-xl text-sm font-medium transition-colors cursor-pointer"
                 >
                   {t('cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="h-11 px-5 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                   <span>{t('createBookingBtn')}</span>

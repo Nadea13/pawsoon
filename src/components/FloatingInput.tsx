@@ -56,7 +56,7 @@ export function FloatingInput({
         placeholder=" "
         required={required}
         {...props}
-        className={`peer w-full h-12 rounded-xl bg-white dark:bg-[#1E1B18] text-sm text-stone-900 dark:text-stone-100 ${FIELD_INTERACTION} ${
+        className={`peer w-full h-11 rounded-xl bg-white dark:bg-[#1E1B18] text-sm text-stone-900 dark:text-stone-100 ${FIELD_INTERACTION} ${
           icon ? 'pl-10' : 'pl-3'
         } ${suffix ? 'pr-12' : 'pr-3'} ${inputClassName || ''}`}
       />

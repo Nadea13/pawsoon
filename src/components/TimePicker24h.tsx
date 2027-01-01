@@ -227,7 +227,7 @@ export function TimePicker24h({
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
         aria-label={label}
-        className={`w-full h-12 flex items-center justify-between px-3 bg-white dark:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`w-full h-11 flex items-center justify-between px-3 bg-white dark:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isOpen
             ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C]'
             : 'border-stone-900/15 dark:border-stone-100/15 hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-visible:border-[#C2410C] dark:focus-visible:border-[#FB923C]'
@@ -291,7 +291,7 @@ export function TimePicker24h({
                   onChange(normalizedValue)
                   setIsOpen(false)
                 }}
-                className="w-full h-10 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full h-11 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Check className="w-4 h-4" strokeWidth={1.5} />
                 <span className="tabular-nums">ตกลง ({normalizedValue} น.)</span>
@@ -362,7 +362,7 @@ export function TimeRangePicker24h({
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
         aria-label={label}
-        className={`w-full h-12 flex items-center justify-between px-3 bg-white dark:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`w-full h-11 flex items-center justify-between px-3 bg-white dark:bg-[#1E1B18] border rounded-xl text-sm font-mono font-medium tabular-nums text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isOpen
             ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C]'
             : 'border-stone-900/15 dark:border-stone-100/15 hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-visible:border-[#C2410C] dark:focus-visible:border-[#FB923C]'
@@ -460,7 +460,7 @@ export function TimeRangePicker24h({
                   onChange(normStart, normStart > normEnd ? normStart : normEnd)
                   setIsOpen(false)
                 }}
-                className="w-full h-10 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full h-11 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] text-white rounded-xl text-sm font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Check className="w-4 h-4" strokeWidth={1.5} />
                 <span className="tabular-nums">ตกลง ({normStart} – {normEnd} น.)</span>
