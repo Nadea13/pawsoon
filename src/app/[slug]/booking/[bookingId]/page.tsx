@@ -27,6 +27,7 @@ import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { StageStepper } from '@/components/StageStepper'
+import { Badge } from '@/components/Badge'
 import { formatBangkokDate, formatBangkokTime, formatBangkokDateTime } from '@/lib/date-utils'
 import { getBookingPets, petSizeLabel, petTypeLabel } from '@/lib/boarding'
 import type { Booking, Merchant, Service } from '@/types/database'
@@ -338,20 +339,16 @@ export default function BookingDetailPage({ params }: PageProps) {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span
-              className={`text-[11px] px-2.5 py-1 rounded-full font-semibold tracking-wide border ${isConfirmed
-                ? 'bg-teal-50 dark:bg-teal-950/60 text-[#0F766E] dark:text-[#2DD4BF] border-teal-200 dark:border-teal-800/60'
-                : isCancelledOrExpired
-                  ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
-                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
-                }`}
+            <Badge
+              tone={isConfirmed ? 'success' : isCancelledOrExpired ? 'danger' : 'warning'}
+              dot
             >
               {isConfirmed
                 ? t('confirmedBooking')
                 : isCancelledOrExpired
                   ? 'หลุดจอง / ยกเลิก'
                   : t('pendingPayment')}
-            </span>
+            </Badge>
             <NavbarControls />
           </div>
         </div>

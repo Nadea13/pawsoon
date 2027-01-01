@@ -3,6 +3,7 @@
 import { ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { AlertCircle, Trash2, X } from 'lucide-react'
+import { Badge } from '@/components/Badge'
 
 export interface ConfirmModalProps {
   isOpen: boolean
@@ -79,9 +80,12 @@ export function ConfirmModal({
           {/* Title & Description */}
           <div className="text-center space-y-1.5">
             {badgeText && (
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 mb-1">
+              <Badge
+                tone={isDanger ? 'danger' : isWarning ? 'warning' : 'accent'}
+                className="mb-1"
+              >
                 {badgeText}
-              </span>
+              </Badge>
             )}
             <h3 className="text-base font-bold text-stone-900 dark:text-white">
               {title}

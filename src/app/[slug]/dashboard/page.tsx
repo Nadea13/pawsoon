@@ -71,6 +71,7 @@ import { ConfirmModal } from '@/components/ConfirmModal'
 import { Tabs, type TabItem } from '@/components/Tabs'
 import { BoardingDashboardPanel } from '@/components/BoardingDashboardPanel'
 import { FloatingInput, FloatingTextarea } from '@/components/FloatingInput'
+import { Badge } from '@/components/Badge'
 import type { Booking, Merchant, Service, ServiceMode, Slot, BookingStatus, TimeSlotOption, Branch, Staff } from '@/types/database'
 
 function cellCorners(i: number, n: number, cols: number) {
@@ -1280,7 +1281,7 @@ export default function DashboardPage({ params }: PageProps) {
                           <Globe className="w-4 h-4 text-stone-500" strokeWidth={1.5} />
                           <span>{lang === 'th' ? 'ภาษา' : 'Language'}</span>
                         </div>
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-[#FAF7F2] dark:bg-[#161412] text-stone-700 dark:text-stone-300 border border-stone-900/10 dark:border-stone-100/10">
+                        <span className="text-xs text-stone-500 dark:text-stone-400">
                           {lang === 'th' ? 'TH' : 'EN'}
                         </span>
                       </button>
@@ -1299,7 +1300,7 @@ export default function DashboardPage({ params }: PageProps) {
                           )}
                           <span>{lang === 'th' ? 'ธีมการแสดงผล' : 'Theme'}</span>
                         </div>
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-[#FAF7F2] dark:bg-[#161412] text-stone-700 dark:text-stone-300 border border-stone-900/10 dark:border-stone-100/10">
+                        <span className="text-xs text-stone-500 dark:text-stone-400">
                           {theme === 'dark' ? (lang === 'th' ? 'โหมดมืด' : 'Dark') : (lang === 'th' ? 'โหมดสว่าง' : 'Light')}
                         </span>
                       </button>
@@ -1489,9 +1490,9 @@ export default function DashboardPage({ params }: PageProps) {
                   {lang === 'th' ? `เสร็จแล้ว ${todayCompletedCount}` : `Done ${todayCompletedCount}`}
                 </span>
                 {todayPendingCount > 0 ? (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 font-medium">
+                  <Badge tone="warning" dot>
                     {lang === 'th' ? `รอตรวจสลิป ${todayPendingCount}` : `${todayPendingCount} pending`}
-                  </span>
+                  </Badge>
                 ) : (
                   <span className="text-stone-400 dark:text-stone-500">
                     {lang === 'th' ? `ใช้งานอยู่ ${todayActiveCount}` : `Active ${todayActiveCount}`}
@@ -1758,15 +1759,13 @@ export default function DashboardPage({ params }: PageProps) {
                       })() : <div />}
 
                       <div className="flex items-center gap-2 text-xs shrink-0">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-[#2DD4BF] rounded-lg border border-teal-700/20 dark:border-teal-400/20 font-medium tabular-nums">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E] dark:bg-[#2DD4BF]" aria-hidden="true" />
-                          <span>{lang === 'th' ? `ว่าง ${availableCount} รอบ` : `${availableCount} Available`}</span>
-                        </span>
+                        <Badge tone="success" dot>
+                          {lang === 'th' ? `ว่าง ${availableCount} รอบ` : `${availableCount} Available`}
+                        </Badge>
                         {bookedCount > 0 && (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#FFF7ED] dark:bg-[#C2410C]/15 text-[#C2410C] dark:text-[#FB923C] rounded-lg border border-[#C2410C]/20 dark:border-[#FB923C]/20 font-medium tabular-nums">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#C2410C] dark:bg-[#FB923C]" aria-hidden="true" />
-                            <span>{lang === 'th' ? `จองแล้ว ${bookedCount} คิว` : `${bookedCount} Booked`}</span>
-                          </span>
+                          <Badge tone="accent" dot>
+                            {lang === 'th' ? `จองแล้ว ${bookedCount} คิว` : `${bookedCount} Booked`}
+                          </Badge>
                         )}
                       </div>
                     </div>
@@ -1795,13 +1794,7 @@ export default function DashboardPage({ params }: PageProps) {
                                   </span>
                                 </div>
 
-                                <span
-                                  className={`text-xs font-medium px-2.5 py-0.5 rounded-full border tabular-nums ${
-                                    sec.availCount > 0
-                                      ? 'bg-teal-50 dark:bg-teal-950/50 text-[#0F766E] dark:text-[#2DD4BF] border-teal-700/20 dark:border-teal-400/20'
-                                      : 'bg-stone-100 dark:bg-[#1E1B18] text-stone-500 dark:text-stone-400 border-stone-900/10 dark:border-stone-100/10'
-                                  }`}
-                                >
+                                <Badge tone={sec.availCount > 0 ? 'success' : 'neutral'} dot>
                                   {sec.availCount > 0
                                     ? lang === 'th'
                                       ? `ว่าง ${sec.availCount} รอบ`
@@ -1809,7 +1802,7 @@ export default function DashboardPage({ params }: PageProps) {
                                     : lang === 'th'
                                     ? 'เต็มทุกรอบ'
                                     : 'Fully booked'}
-                                </span>
+                                </Badge>
                               </div>
 
                               {/* Slot Grid for this period (collapsed borders, no empty cells) */}
@@ -2135,7 +2128,7 @@ export default function DashboardPage({ params }: PageProps) {
                         {selectedDate}
                       </p>
                     </div>
-                    <span className="text-xs font-mono tabular-nums px-2 py-0.5 rounded-md bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-300 border border-stone-900/8 dark:border-stone-100/8">
+                    <span className="text-xs font-mono tabular-nums text-stone-500 dark:text-stone-400">
                       {filteredBookings.length}
                     </span>
                   </div>
@@ -2178,23 +2171,24 @@ export default function DashboardPage({ params }: PageProps) {
                             <span className="text-sm font-semibold text-stone-900 dark:text-stone-100 font-mono tabular-nums">
                               {format(sTime, 'HH:mm')}–{format(eTime, 'HH:mm')}
                             </span>
-                            <span
-                              className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                            <Badge
+                              tone={
                                 b.status === 'confirmed'
-                                  ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-700/20 dark:border-teal-400/20'
+                                  ? 'success'
                                   : b.status === 'completed'
-                                    ? 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-900/10 dark:border-stone-100/10'
+                                    ? 'neutral'
                                     : b.status === 'cancelled'
-                                      ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60'
-                                      : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60'
-                              }`}
+                                      ? 'danger'
+                                      : 'warning'
+                              }
+                              dot
                             >
                               {b.status === 'confirmed' && t('statusConfirmed')}
                               {b.status === 'completed' && t('statusCompleted')}
                               {b.status === 'cancelled' && t('statusCancelled')}
                               {b.status === 'pending_payment' && t('statusPending')}
                               {b.status === 'no_show' && t('statusNoShow')}
-                            </span>
+                            </Badge>
                           </div>
 
                           {/* Row 2: Customer & Contact */}
@@ -2572,18 +2566,14 @@ export default function DashboardPage({ params }: PageProps) {
                               </div>
                             )}
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">
-                                  {stf.name} {stf.nickname && <span className="text-[#C2410C] dark:text-[#FB923C]">({stf.nickname})</span>}
-                                </h4>
-                                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-[#FAF7F2] dark:bg-[#161412] text-stone-700 dark:text-stone-300 border border-stone-900/10 dark:border-stone-100/10">
-                                  {stf.role_title || 'ช่างประจำ'}
-                                </span>
-                              </div>
+                              <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">
+                                {stf.name} {stf.nickname && <span className="text-[#C2410C] dark:text-[#FB923C]">({stf.nickname})</span>}
+                              </h4>
                               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 truncate tabular-nums">
-                                <Building2 className="w-3.5 h-3.5 text-stone-400 shrink-0" strokeWidth={1.5} />
+                                <span className="shrink-0">{stf.role_title || 'ช่างประจำ'}</span>
+                                <span className="text-stone-300 dark:text-stone-600">·</span>
                                 <span className="truncate">{stfBranch ? `สาขา: ${stfBranch.name}` : 'ทุกสาขา'}</span>
-                                <span>•</span>
+                                <span className="text-stone-300 dark:text-stone-600">·</span>
                                 <span className="shrink-0">{stfServiceIds.length} รายการ</span>
                               </p>
                             </div>
@@ -2633,18 +2623,14 @@ export default function DashboardPage({ params }: PageProps) {
                         </div>
                       )}
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                            {curStaff.name} {curStaff.nickname && <span className="text-[#C2410C] dark:text-[#FB923C]">({curStaff.nickname})</span>}
-                          </h3>
-                          <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-[#FAF7F2] dark:bg-[#161412] text-stone-700 dark:text-stone-300 border border-stone-900/10 dark:border-stone-100/10">
-                            {curStaff.role_title || 'ช่างประจำ'}
-                          </span>
-                        </div>
-                        <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 tabular-nums">
-                          <Building2 className="w-4 h-4 text-stone-400" strokeWidth={1.5} />
+                        <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                          {curStaff.name} {curStaff.nickname && <span className="text-[#C2410C] dark:text-[#FB923C]">({curStaff.nickname})</span>}
+                        </h3>
+                        <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 flex-wrap tabular-nums">
+                          <span>{curStaff.role_title || 'ช่างประจำ'}</span>
+                          <span className="text-stone-300 dark:text-stone-600">·</span>
                           <span>{curStaffBranch ? `สาขา: ${curStaffBranch.name}` : 'ทุกสาขา'}</span>
-                          <span>•</span>
+                          <span className="text-stone-300 dark:text-stone-600">·</span>
                           <span>เปิดให้บริการ {curStaffServiceIds.length} รายการ</span>
                         </p>
                       </div>
@@ -2774,11 +2760,12 @@ export default function DashboardPage({ params }: PageProps) {
                             {svc.description && (
                               <p className="text-xs text-stone-500 dark:text-stone-400 mt-1.5 leading-relaxed">{svc.description}</p>
                             )}
-                            <div className="flex items-center gap-3 mt-3 text-xs text-stone-700 dark:text-stone-300 tabular-nums">
-                              <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] dark:bg-[#161412] px-2.5 py-1 rounded-lg border border-stone-900/8 dark:border-stone-100/8 font-medium">
+                            <div className="flex items-center gap-2 mt-3 text-xs tabular-nums flex-wrap">
+                              <span className="inline-flex items-center gap-1 text-stone-500 dark:text-stone-400 font-medium">
                                 <Clock className="w-3.5 h-3.5 text-stone-400" strokeWidth={1.5} />
                                 <span>{svc.duration_min} {t('minutes')}</span>
                               </span>
+                              <span className="text-stone-300 dark:text-stone-600">·</span>
                               <span className="text-teal-700 dark:text-teal-400 font-medium">
                                 {t('depositAmount')} ฿{Number(svc.deposit_amount ?? merchant.default_deposit).toLocaleString()}
                               </span>

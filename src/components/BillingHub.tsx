@@ -16,6 +16,7 @@ import {
   getBillingSummaryAction,
 } from '@/app/actions/billing'
 import { Tabs } from '@/components/Tabs'
+import { Badge } from '@/components/Badge'
 import type { BillingSummary } from '@/types/database'
 
 interface BillingHubProps {
@@ -205,9 +206,9 @@ export function BillingHub({ slug, lang, refreshKey, onUpdated }: BillingHubProp
                 <span>{lang === 'th' ? 'ใบเสร็จ Stripe' : 'Invoices'}</span>
               </button>
             ) : isManualMode ? (
-              <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60 text-xs font-medium whitespace-nowrap">
+              <Badge tone="warning" dot>
                 {lang === 'th' ? 'โหมดตรวจมือ' : 'Manual mode'}
-              </span>
+              </Badge>
             ) : (
               <span className="text-xs font-mono text-stone-500 dark:text-stone-400 tabular-nums whitespace-nowrap">
                 {lang === 'th'
@@ -267,9 +268,9 @@ export function BillingHub({ slug, lang, refreshKey, onUpdated }: BillingHubProp
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">{pack.name}</span>
                   {pack.popular && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#C2410C] text-white text-[10px] font-semibold">
+                    <Badge tone="solid">
                       {lang === 'th' ? 'คุ้มสุด' : 'Best Value'}
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 <div className="text-2xl font-semibold font-heading tabular-nums text-stone-900 dark:text-stone-100">

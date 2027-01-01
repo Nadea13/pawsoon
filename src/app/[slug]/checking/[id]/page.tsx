@@ -24,6 +24,7 @@ import { verifyAndConfirmBookingAction, expireBookingAction } from '@/app/action
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
 import { PawSoonLogo } from '@/components/PawSoonLogo'
+import { Badge } from '@/components/Badge'
 import { formatBangkokDate, formatBangkokTime, formatBangkokDateTime } from '@/lib/date-utils'
 import type { Booking, Merchant, Service } from '@/types/database'
 
@@ -293,24 +294,21 @@ export default function BookingCheckingPage({ params }: PageProps) {
               <PawSoonLogo size="sm" />
             </Link>
             <span className="h-4 w-px bg-stone-200 dark:bg-stone-800 shrink-0" aria-hidden="true" />
-            <div className="min-w-0 flex items-center gap-1.5">
-              <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 truncate">
-                {merchant.name}
-              </span>
-              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-primary/10 text-primary font-semibold shrink-0">
-                Pet Care
-              </span>
-            </div>
+            <span className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-200 truncate">
+              {merchant.name}
+            </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span
-              className={`text-[10px] px-2.5 py-1 rounded-full font-extrabold uppercase tracking-wider backdrop-blur-md ${isConfirmed || isCompleted
-                  ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40 shadow-xs'
+            <Badge
+              tone={
+                isConfirmed || isCompleted
+                  ? 'success'
                   : isCancelledOrExpired
-                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-400/40'
-                    : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-400/40'
-                }`}
+                    ? 'danger'
+                    : 'warning'
+              }
+              dot
             >
               {isConfirmed
                 ? 'ยืนยันคิวแล้ว'
@@ -319,7 +317,7 @@ export default function BookingCheckingPage({ params }: PageProps) {
                   : isCancelledOrExpired
                     ? 'หลุดจอง / ยกเลิก'
                     : 'รอชำระมัดจำ'}
-            </span>
+            </Badge>
             <NavbarControls />
           </div>
         </div>

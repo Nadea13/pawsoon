@@ -28,6 +28,7 @@ import {
 import { toast } from 'sonner'
 import { Tabs } from '@/components/Tabs'
 import { CustomDropdown } from '@/components/CustomDropdown'
+import { Badge } from '@/components/Badge'
 import { DateRangeInput } from '@/components/FormattedDateInput'
 import { FloatingInput } from '@/components/FloatingInput'
 import {
@@ -548,15 +549,13 @@ export function BoardingDashboardPanel({
                             ฿{Number(room.price || 0).toLocaleString()} / {lang === 'th' ? 'คืน' : 'night'}
                           </div>
                         </div>
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums shrink-0 ${
-                            available > 0
-                              ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60'
-                              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60'
-                          }`}
+                        <Badge
+                          tone={available > 0 ? 'success' : 'danger'}
+                          dot
+                          className="shrink-0"
                         >
                           {lang === 'th' ? `ว่าง ${available} / ${total} ห้อง` : `${available}/${total} free`}
-                        </span>
+                        </Badge>
                       </div>
 
                       {blockedHere > 0 && (
@@ -591,8 +590,8 @@ export function BoardingDashboardPanel({
                                   <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
                                     {petLabel}
                                     {bPets.length > 1 && (
-                                      <span className="ml-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-200/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                                        {bPets.length} ตัว
+                                      <span className="font-normal text-stone-500 dark:text-stone-400">
+                                        {' '}· {bPets.length} ตัว
                                       </span>
                                     )}
                                   </div>
@@ -600,21 +599,23 @@ export function BoardingDashboardPanel({
                                     {b.check_in_date?.slice(0, 10) || b.start_time.slice(0, 10)} → {b.check_out_date?.slice(0, 10) || b.end_time.slice(0, 10)}
                                   </div>
                                 </div>
-                                <span
-                                  className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${
+                                <Badge
+                                  tone={
                                     b.status === 'confirmed'
-                                      ? 'bg-teal-100/80 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300'
+                                      ? 'success'
                                       : b.status === 'completed'
-                                        ? 'bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                                        : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300'
-                                  }`}
+                                        ? 'neutral'
+                                        : 'warning'
+                                  }
+                                  dot
+                                  className="shrink-0"
                                 >
                                   {b.status === 'confirmed'
                                     ? lang === 'th' ? 'ยืนยันแล้ว' : 'Confirmed'
                                     : b.status === 'completed'
                                       ? lang === 'th' ? 'รับกลับแล้ว' : 'Checked out'
                                       : lang === 'th' ? 'รอสลิป' : 'Pending'}
-                                </span>
+                                </Badge>
                               </div>
                             )
                           })
@@ -963,18 +964,13 @@ export function BoardingDashboardPanel({
                   className="rounded-2xl bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-1.5">
-                    <div className="flex items-start justify-between gap-2">
+                    <div>
                       <h3 className="text-sm font-semibold font-heading text-stone-900 dark:text-stone-100">
                         {room.title}
                       </h3>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 text-stone-700 dark:text-stone-300">
-                          {room.room_count || 1} ห้อง
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/60 text-teal-700 dark:text-teal-300">
-                          สูงสุด {rMax} ตัว
-                        </span>
-                      </div>
+                      <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 font-mono tabular-nums">
+                        {room.room_count || 1} ห้อง <span className="text-stone-300 dark:text-stone-600">·</span> สูงสุด {rMax} ตัว
+                      </p>
                     </div>
                     {room.description && (
                       <p className="text-xs text-stone-500 dark:text-stone-400">{room.description}</p>
@@ -988,14 +984,12 @@ export function BoardingDashboardPanel({
                       </span>
                     </div>
                     {rMax > 1 && (
-                      <div className="pt-1 flex flex-wrap gap-1.5">
-                        {tierList.map((cnt) => {
+                      <div className="pt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono text-stone-500 dark:text-stone-400 tabular-nums">
+                        {tierList.map((cnt, i) => {
                           const p = resolveBoardingNightlyPrice(room.price || 0, room.pet_count_prices, cnt)
                           return (
-                            <span
-                              key={cnt}
-                              className="px-2 py-0.5 rounded-md bg-[#FAF7F2] dark:bg-[#161412] text-[11px] font-mono text-stone-600 dark:text-stone-300 border border-stone-900/8 dark:border-stone-100/8"
-                            >
+                            <span key={cnt}>
+                              {i > 0 && <span className="text-stone-300 dark:text-stone-600 mr-2">·</span>}
                               {cnt} ตัว ฿{Number(p).toLocaleString()}
                             </span>
                           )
