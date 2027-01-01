@@ -12,9 +12,37 @@ interface SegmentedTimeSlotPickerProps {
   durationMin?: number
   accentColor?: 'indigo' | 'emerald'
   lang?: 'th' | 'en'
+  variant?: 'cards' | 'grid'
 }
 
 type TimePeriod = 'all' | 'morning' | 'afternoon' | 'evening' | 'night'
+
+function cellCorners(i: number, n: number, cols: number) {
+  const row = Math.floor(i / cols)
+  const col = i % cols
+  const lastRow = Math.floor((n - 1) / cols)
+  return {
+    tl: i === 0,
+    tr: i === Math.min(n, cols) - 1,
+    bl: row === lastRow && col === 0,
+    br: i === n - 1 || (n % cols !== 0 && row === lastRow - 1 && col === cols - 1),
+  }
+}
+
+function getSlotCellRadius(i: number, n: number): string {
+  const c2 = cellCorners(i, n, 2)
+  const c3 = cellCorners(i, n, 3)
+  return [
+    c2.tl ? 'rounded-tl-xl' : 'rounded-tl-none',
+    c2.tr ? 'rounded-tr-xl' : 'rounded-tr-none',
+    c2.bl ? 'rounded-bl-xl' : 'rounded-bl-none',
+    c2.br ? 'rounded-br-xl' : 'rounded-br-none',
+    c3.tl ? 'sm:rounded-tl-xl' : 'sm:rounded-tl-none',
+    c3.tr ? 'sm:rounded-tr-xl' : 'sm:rounded-tr-none',
+    c3.bl ? 'sm:rounded-bl-xl' : 'sm:rounded-bl-none',
+    c3.br ? 'sm:rounded-br-xl' : 'sm:rounded-br-none',
+  ].join(' ')
+}
 
 export function SegmentedTimeSlotPicker({
   slots,
@@ -23,6 +51,7 @@ export function SegmentedTimeSlotPicker({
   durationMin: _durationMin = 30,
   accentColor = 'emerald',
   lang = 'th',
+  variant = 'cards',
 }: SegmentedTimeSlotPickerProps) {
   const [activePeriod, setActivePeriod] = useState<TimePeriod>('all')
 
@@ -198,7 +227,7 @@ export function SegmentedTimeSlotPicker({
       })()}
 
       {/* 2. Grouped Slot Sections */}
-      <div className="space-y-4 max-h-80 overflow-y-auto pr-1">
+      <div className={variant === 'grid' ? 'space-y-4' : 'space-y-4 max-h-80 overflow-y-auto pr-1'}>
         {filteredSections.map((section) => {
           const SectionIcon = section.icon
           return (
@@ -230,24 +259,46 @@ export function SegmentedTimeSlotPicker({
               </div>
 
               {/* Slot Cards Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {section.slots.map((slot) => {
+              <div
+                className={
+                  variant === 'grid'
+                    ? 'grid grid-cols-2 sm:grid-cols-3 pl-px pt-px'
+                    : 'grid grid-cols-2 sm:grid-cols-3 gap-2'
+                }
+              >
+                {section.slots.map((slot, idx) => {
                   const isSelected = selectedSlot?.startTime === slot.startTime
                   const parts = slot.displayTime.split(' - ')
                   const startTimeStr = parts[0] || slot.displayTime
                   const endTimeStr = parts[1] || ''
+                  const cellRadius =
+                    variant === 'grid'
+                      ? `-ml-px -mt-px ${getSlotCellRadius(idx, section.slots.length)}`
+                      : 'rounded-xl'
 
                   if (!slot.isAvailable) {
                     return (
                       <div
                         key={slot.startTime}
-                        className="px-3 py-2.5 rounded-xl border border-stone-900/8 dark:border-stone-100/8 bg-[#FAF7F2]/50 dark:bg-[#161412]/50 text-center opacity-45 select-none flex flex-col items-center justify-center min-h-[56px]"
+                        className={`px-3 py-2.5 border text-center select-none flex flex-col items-center justify-center min-h-[56px] ${cellRadius} ${
+                          variant === 'grid'
+                            ? 'border-stone-900/10 dark:border-stone-100/10 bg-[#FAF7F2]/70 dark:bg-[#161412]/70'
+                            : 'border-stone-900/8 dark:border-stone-100/8 bg-[#FAF7F2]/50 dark:bg-[#161412]/50 opacity-45'
+                        }`}
                       >
-                        <span className="font-mono text-xs font-medium text-stone-400 dark:text-stone-500 line-through tabular-nums">
+                        <span
+                          className={`font-mono text-xs font-medium text-stone-400 dark:text-stone-500 line-through tabular-nums ${
+                            variant === 'grid' ? 'opacity-55' : ''
+                          }`}
+                        >
                           {startTimeStr}
                         </span>
                         {slot.reason && (
-                          <span className="text-[11px] text-stone-400 dark:text-stone-500 mt-0.5 truncate max-w-full">
+                          <span
+                            className={`text-[11px] text-stone-400 dark:text-stone-500 mt-0.5 truncate max-w-full ${
+                              variant === 'grid' ? 'opacity-55' : ''
+                            }`}
+                          >
                             {slot.reason}
                           </span>
                         )}
@@ -260,10 +311,14 @@ export function SegmentedTimeSlotPicker({
                       key={slot.startTime}
                       type="button"
                       onClick={() => onSelectSlot(slot)}
-                      className={`px-3 py-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center min-h-[56px] cursor-pointer ${
+                      className={`px-3 py-2.5 border text-center transition-colors flex flex-col items-center justify-center min-h-[56px] cursor-pointer focus:outline-none focus-visible:outline-none ${cellRadius} ${
                         isSelected
-                          ? activeBtnClass
-                          : `bg-white dark:bg-[#1E1B18] border-stone-900/10 dark:border-stone-100/10 text-stone-900 dark:text-stone-100 ${hoverBtnClass}`
+                          ? `${activeBtnClass} ${variant === 'grid' ? 'relative z-10' : ''}`
+                          : `bg-white dark:bg-[#1E1B18] border-stone-900/10 dark:border-stone-100/10 text-stone-900 dark:text-stone-100 ${hoverBtnClass} ${
+                              variant === 'grid'
+                                ? 'hover:bg-[#FAF7F2] dark:hover:bg-[#24201C] hover:relative hover:z-10 focus-visible:relative focus-visible:z-10'
+                                : ''
+                            }`
                       }`}
                     >
                       <div className="flex items-center gap-1">

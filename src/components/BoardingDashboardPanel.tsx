@@ -1160,10 +1160,9 @@ export function BoardingDashboardPanel({
               </button>
             </div>
 
-            <div>
-              <label className="text-xs font-medium block mb-1">ประเภทห้องพัก</label>
+            <div className="pt-1">
               <CustomDropdown
-                size="md"
+                label="ประเภทห้องพัก"
                 value={manualForm.serviceId || preselectedRoomId || roomTypes[0]?.id || ''}
                 onChange={(val) => {
                   const r = roomTypes.find((x) => x.id === val)
@@ -1180,6 +1179,7 @@ export function BoardingDashboardPanel({
                     }
                   })
                 }}
+                dropdownWidth="w-full"
                 className="w-full"
                 options={roomTypes.map((r) => ({
                   value: r.id,
@@ -1288,48 +1288,44 @@ export function BoardingDashboardPanel({
                         }))
                       }
                     />
-                    <div>
-                      <label className="text-[11px] font-medium block mb-1">ชนิดสัตว์</label>
-                      <CustomDropdown
-                        size="md"
-                        value={pet.type}
-                        onChange={(v) =>
-                          setManualForm((prev) => ({
-                            ...prev,
-                            pets: prev.pets.map((item, i) =>
-                              i === idx ? { ...item, type: v as PetType } : item
-                            ),
-                          }))
-                        }
-                        className="w-full"
-                        options={[
-                          { value: 'dog', label: 'สุนัข' },
-                          { value: 'cat', label: 'แมว' },
-                          { value: 'other', label: 'อื่นๆ' },
-                        ]}
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-medium block mb-1">ขนาด</label>
-                      <CustomDropdown
-                        size="md"
-                        value={pet.size}
-                        onChange={(v) =>
-                          setManualForm((prev) => ({
-                            ...prev,
-                            pets: prev.pets.map((item, i) =>
-                              i === idx ? { ...item, size: v as PetSize } : item
-                            ),
-                          }))
-                        }
-                        className="w-full"
-                        options={[
-                          { value: 'small', label: 'เล็ก' },
-                          { value: 'medium', label: 'กลาง' },
-                          { value: 'large', label: 'ใหญ่' },
-                        ]}
-                      />
-                    </div>
+                    <CustomDropdown
+                      label="ชนิดสัตว์"
+                      surface="tinted"
+                      value={pet.type}
+                      onChange={(v) =>
+                        setManualForm((prev) => ({
+                          ...prev,
+                          pets: prev.pets.map((item, i) =>
+                            i === idx ? { ...item, type: v as PetType } : item
+                          ),
+                        }))
+                      }
+                      className="w-full"
+                      options={[
+                        { value: 'dog', label: 'สุนัข' },
+                        { value: 'cat', label: 'แมว' },
+                        { value: 'other', label: 'อื่นๆ' },
+                      ]}
+                    />
+                    <CustomDropdown
+                      label="ขนาด"
+                      surface="tinted"
+                      value={pet.size}
+                      onChange={(v) =>
+                        setManualForm((prev) => ({
+                          ...prev,
+                          pets: prev.pets.map((item, i) =>
+                            i === idx ? { ...item, size: v as PetSize } : item
+                          ),
+                        }))
+                      }
+                      className="w-full"
+                      options={[
+                        { value: 'small', label: 'เล็ก' },
+                        { value: 'medium', label: 'กลาง' },
+                        { value: 'large', label: 'ใหญ่' },
+                      ]}
+                    />
                   </div>
                 </div>
               ))}
@@ -1344,19 +1340,17 @@ export function BoardingDashboardPanel({
                 onChange={(e) => setManualForm({ ...manualForm, depositAmount: e.target.value.replace(/\D/g, '') })}
                 inputClassName="font-mono tabular-nums"
               />
-              <div>
-                <label className="text-xs font-medium block mb-1">สถานะ</label>
-                <CustomDropdown
-                  size="md"
-                  value={manualForm.status}
-                  onChange={(v) => setManualForm({ ...manualForm, status: v as BookingStatus })}
-                  className="w-full"
-                  options={[
-                    { value: 'confirmed', label: 'ยืนยันแล้ว' },
-                    { value: 'pending_payment', label: 'รอสลิป' },
-                  ]}
-                />
-              </div>
+              <CustomDropdown
+                label="สถานะ"
+                value={manualForm.status}
+                onChange={(v) => setManualForm({ ...manualForm, status: v as BookingStatus })}
+                dropdownWidth="w-full"
+                className="w-full"
+                options={[
+                  { value: 'confirmed', label: 'ยืนยันแล้ว' },
+                  { value: 'pending_payment', label: 'รอสลิป' },
+                ]}
+              />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

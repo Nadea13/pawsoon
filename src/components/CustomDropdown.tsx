@@ -13,6 +13,12 @@ export interface DropdownOption<T = string> {
   avatarFallback?: string
 }
 
+const NOTCH_BG: Record<'card' | 'tinted', string> = {
+  card: 'bg-white dark:bg-[#1E1B18]',
+  tinted:
+    'bg-[linear-gradient(to_bottom,#FAF7F2_50%,#FFFFFF_50%)] dark:bg-[linear-gradient(to_bottom,#161412_50%,#1E1B18_50%)]',
+}
+
 interface CustomDropdownProps<T = string> {
   value: T
   onChange: (value: T) => void
@@ -26,6 +32,9 @@ interface CustomDropdownProps<T = string> {
   searchable?: boolean
   searchPlaceholder?: string
   size?: 'sm' | 'md'
+  label?: string
+  required?: boolean
+  surface?: 'card' | 'tinted'
 }
 
 export function CustomDropdown<T extends string = string>({
@@ -41,6 +50,9 @@ export function CustomDropdown<T extends string = string>({
   searchable = false,
   searchPlaceholder = 'ค้นหา...',
   size = 'sm',
+  label,
+  required = false,
+  surface = 'card',
 }: CustomDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -83,19 +95,33 @@ export function CustomDropdown<T extends string = string>({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const hasLabel = Boolean(label)
+  const isFloating = Boolean(selectedOption) || isOpen
+
   return (
     <div className={`relative ${className}`} ref={containerRef}>
       {/* Trigger Button */}
       <button
         type="button"
         disabled={disabled}
+        aria-label={hasLabel ? label : undefined}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full inline-flex items-center justify-between gap-2 rounded-xl border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          size === 'md'
-            ? 'h-11 px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100'
-            : 'h-9 px-3 bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] border-stone-900/12 dark:border-stone-100/12 text-xs font-medium text-stone-800 dark:text-stone-200'
-        } ${
-          isOpen ? 'ring-2 ring-[#C2410C]/15 border-[#C2410C] dark:border-[#FB923C] bg-white dark:bg-[#1E1B18]' : ''
+        className={`w-full inline-flex items-center justify-between gap-2 rounded-xl border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:outline-none ${
+          hasLabel
+            ? `h-12 px-3 bg-white dark:bg-[#1E1B18] text-sm text-stone-900 dark:text-stone-100 transition-[border-color,box-shadow,background-color] duration-150 ${
+                isOpen
+                  ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C]'
+                  : 'border-stone-900/15 dark:border-stone-100/15 hover:border-stone-900/30 dark:hover:border-stone-100/30 focus-visible:border-[#C2410C] dark:focus-visible:border-[#FB923C]'
+              }`
+            : `transition-colors ${
+                size === 'md'
+                  ? 'h-11 px-3.5 bg-[#FAF7F2]/70 hover:bg-white dark:bg-[#161412] dark:hover:bg-[#1E1B18] border-stone-900/12 dark:border-stone-100/12 text-sm text-stone-900 dark:text-stone-100'
+                  : 'h-9 px-3 bg-white dark:bg-[#1E1B18] hover:bg-stone-100 dark:hover:bg-[#26221E] border-stone-900/12 dark:border-stone-100/12 text-xs font-medium text-stone-800 dark:text-stone-200'
+              } ${
+                isOpen
+                  ? 'border-[#C2410C] dark:border-[#FB923C] shadow-[inset_0_0_0_0.5px_#C2410C] dark:shadow-[inset_0_0_0_0.5px_#FB923C] bg-white dark:bg-[#1E1B18]'
+                  : ''
+              }`
         }`}
       >
         <div className="flex items-center gap-2 min-w-0 truncate text-left">
@@ -115,10 +141,10 @@ export function CustomDropdown<T extends string = string>({
 
           <span
             className={`truncate ${
-              size === 'md' ? 'font-normal' : 'font-semibold'
+              hasLabel || size === 'md' ? 'font-normal' : 'font-semibold'
             } ${selectedOption ? 'text-stone-900 dark:text-stone-100' : 'text-stone-400 dark:text-stone-500 font-normal'}`}
           >
-            {selectedOption ? selectedOption.label : placeholder}
+            {selectedOption ? selectedOption.label : hasLabel ? '\u00A0' : placeholder}
           </span>
         </div>
 
@@ -129,6 +155,26 @@ export function CustomDropdown<T extends string = string>({
           strokeWidth={1.5}
         />
       </button>
+
+      {hasLabel && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute max-w-[calc(100%-3rem)] truncate transition-all duration-150 ${
+            isFloating
+              ? `top-0 -translate-y-1/2 left-3 text-[11px] font-medium leading-[1.2] py-0.5 px-1.5 rounded-sm ${NOTCH_BG[surface]} ${
+                  isOpen
+                    ? 'text-[#C2410C] dark:text-[#FB923C]'
+                    : 'text-stone-500 dark:text-stone-400'
+                }`
+              : `top-1/2 -translate-y-1/2 ${
+                  prefixIcon ? 'left-9' : 'left-3'
+                } text-sm font-normal text-stone-400 dark:text-stone-500 bg-transparent px-0 py-0`
+          }`}
+        >
+          {label}
+          {required && <span className="text-rose-500 ml-0.5">*</span>}
+        </span>
+      )}
 
       {/* Popover Dropdown Menu */}
       <AnimatePresence>
@@ -153,7 +199,7 @@ export function CustomDropdown<T extends string = string>({
                     placeholder={searchPlaceholder}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-9 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl pl-8 pr-3 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15"
+                    className="w-full h-9 bg-[#FAF7F2]/70 dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 rounded-xl pl-8 pr-3 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus-visible:outline-none focus:border-[#C2410C] dark:focus:border-[#FB923C]"
                   />
                 </div>
               </div>

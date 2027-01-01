@@ -3357,142 +3357,124 @@ export default function DashboardPage({ params }: PageProps) {
               {/* Scrollable Body */}
               <div className="p-5 overflow-y-auto space-y-4 flex-1 custom-scrollbar">
                 {/* Branch & Staff Selection (Optional / Multi-Branch) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('selectBranch')}
-                    </label>
-                    <CustomDropdown
-                      size="md"
-                      value={manualBookingForm.branch_id || ''}
-                      onChange={(val) => {
-                        setManualBookingForm({
-                          ...manualBookingForm,
-                          branch_id: val,
-                          selectedSlot: null,
-                        })
-                      }}
-                      prefixIcon={<Building2 className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />}
-                      dropdownWidth="w-full"
-                      className="w-full"
-                      options={[
-                        {
-                          value: '',
-                          label: merchant.branch_name || 'สาขาหลัก',
-                          sublabel: 'สาขาเริ่มต้นของร้าน',
-                          icon: <Building2 className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />,
-                        },
-                        ...branches.map((b) => ({
-                          value: b.id,
-                          label: b.name,
-                          sublabel: b.address || undefined,
-                          icon: <Building2 className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
-                        })),
-                      ]}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                      {t('selectStaff')}
-                    </label>
-                    <CustomDropdown
-                      size="md"
-                      value={manualBookingForm.staff_id || ''}
-                      onChange={(val) => {
-                        setManualBookingForm({
-                          ...manualBookingForm,
-                          staff_id: val,
-                          selectedSlot: null,
-                        })
-                      }}
-                      prefixIcon={<Users className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />}
-                      dropdownWidth="w-full"
-                      className="w-full"
-                      options={[
-                        {
-                          value: '',
-                          label: t('anyStaff'),
-                          sublabel: 'ให้ระบบเลือกช่างที่ว่างให้',
-                          icon: <Users className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />,
-                        },
-                        ...staffList
-                          .filter((s) => !manualBookingForm.branch_id || s.branch_id === manualBookingForm.branch_id)
-                          .map((s) => ({
-                            value: s.id,
-                            label: s.nickname ? `${s.nickname} (${s.name})` : s.name,
-                            sublabel: s.role_title || undefined,
-                            avatarUrl: s.avatar_url || undefined,
-                            avatarFallback: s.nickname ? s.nickname.charAt(0) : s.name.charAt(0),
-                          })),
-                      ]}
-                    />
-                  </div>
-                </div>
-
-                {/* Service Selection */}
-                <div>
-                  <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">
-                    {t('selectService')} <span className="text-rose-500">*</span>
-                  </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <CustomDropdown
-                    size="md"
-                    value={manualBookingForm.service_id || ''}
-                    onChange={(svcId) => {
-                      const s = services.find((x) => x.id === svcId)
+                    label={t('selectBranch')}
+                    value={manualBookingForm.branch_id || ''}
+                    onChange={(val) => {
                       setManualBookingForm({
                         ...manualBookingForm,
-                        service_id: svcId,
-                        deposit_amount: String(s?.deposit_amount ?? merchant.default_deposit ?? 100),
+                        branch_id: val,
                         selectedSlot: null,
                       })
                     }}
-                    prefixIcon={<Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />}
+                    prefixIcon={<Building2 className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />}
                     dropdownWidth="w-full"
                     className="w-full"
-                    placeholder="-- เลือกบริการที่ต้องการ --"
-                    options={services
-                      .filter((s) => {
-                        if (!manualBookingForm.staff_id) return true
-                        const stf = staffList.find((x) => x.id === manualBookingForm.staff_id)
-                        return stf?.staff_services?.some((ss) => ss.service_id === s.id)
+                    options={[
+                      {
+                        value: '',
+                        label: merchant.branch_name || 'สาขาหลัก',
+                        sublabel: 'สาขาเริ่มต้นของร้าน',
+                        icon: <Building2 className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />,
+                      },
+                      ...branches.map((b) => ({
+                        value: b.id,
+                        label: b.name,
+                        sublabel: b.address || undefined,
+                        icon: <Building2 className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
+                      })),
+                    ]}
+                  />
+
+                  <CustomDropdown
+                    label={t('selectStaff')}
+                    value={manualBookingForm.staff_id || ''}
+                    onChange={(val) => {
+                      setManualBookingForm({
+                        ...manualBookingForm,
+                        staff_id: val,
+                        selectedSlot: null,
                       })
-                      .map((s) => ({
-                        value: s.id,
-                        label: s.title,
-                        sublabel: `${s.duration_min} นาที • ฿${Number(s.price).toLocaleString()} (มัดจำ ฿${s.deposit_amount ?? 100})`,
-                        icon: <Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />,
-                      }))}
+                    }}
+                    prefixIcon={<Users className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />}
+                    dropdownWidth="w-full"
+                    className="w-full"
+                    options={[
+                      {
+                        value: '',
+                        label: t('anyStaff'),
+                        sublabel: 'ให้ระบบเลือกช่างที่ว่างให้',
+                        icon: <Users className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />,
+                      },
+                      ...staffList
+                        .filter((s) => !manualBookingForm.branch_id || s.branch_id === manualBookingForm.branch_id)
+                        .map((s) => ({
+                          value: s.id,
+                          label: s.nickname ? `${s.nickname} (${s.name})` : s.name,
+                          sublabel: s.role_title || undefined,
+                          avatarUrl: s.avatar_url || undefined,
+                          avatarFallback: s.nickname ? s.nickname.charAt(0) : s.name.charAt(0),
+                        })),
+                    ]}
                   />
                 </div>
+
+                {/* Service Selection */}
+                <CustomDropdown
+                  label={t('selectService')}
+                  required
+                  value={manualBookingForm.service_id || ''}
+                  onChange={(svcId) => {
+                    const s = services.find((x) => x.id === svcId)
+                    setManualBookingForm({
+                      ...manualBookingForm,
+                      service_id: svcId,
+                      deposit_amount: String(s?.deposit_amount ?? merchant.default_deposit ?? 100),
+                      selectedSlot: null,
+                    })
+                  }}
+                  prefixIcon={<Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />}
+                  dropdownWidth="w-full"
+                  className="w-full"
+                  options={services
+                    .filter((s) => {
+                      if (!manualBookingForm.staff_id) return true
+                      const stf = staffList.find((x) => x.id === manualBookingForm.staff_id)
+                      return stf?.staff_services?.some((ss) => ss.service_id === s.id)
+                    })
+                    .map((s) => ({
+                      value: s.id,
+                      label: s.title,
+                      sublabel: `${s.duration_min} นาที • ฿${Number(s.price).toLocaleString()} (มัดจำ ฿${s.deposit_amount ?? 100})`,
+                      icon: <Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />,
+                    }))}
+                />
 
                 {/* Date Selection */}
-                <div className="pt-1">
-                  <FormattedDateInput
-                    required
-                    label={t('bookingDate')}
-                    value={manualBookingForm.date}
-                    onChange={(val) => setManualBookingForm({ ...manualBookingForm, date: val, selectedSlot: null })}
-                  />
-                </div>
+                <FormattedDateInput
+                  required
+                  label={t('bookingDate')}
+                  value={manualBookingForm.date}
+                  onChange={(val) => setManualBookingForm({ ...manualBookingForm, date: val, selectedSlot: null })}
+                />
 
                 {/* Time Slot Selection Grid */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-medium text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-                      <Clock className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />
-                      <span>
-                        {lang === 'th'
-                          ? `เลือกรอบเวลาว่าง (${selectedManualService?.duration_min || 30} นาที)`
-                          : `Select Available Slot (${selectedManualService?.duration_min || 30} mins)`} <span className="text-rose-500">*</span>
-                      </span>
-                    </label>
-                    {manualBookingForm.selectedSlot && (
-                      <span className="text-xs font-medium font-mono tabular-nums text-[#0F766E] dark:text-[#2DD4BF] bg-teal-50 dark:bg-teal-950/50 px-2 py-0.5 rounded-lg border border-teal-700/20 dark:border-teal-400/20">
-                        {manualBookingForm.selectedSlot.displayTime}
-                      </span>
-                    )}
-                  </div>
+                <div className="relative rounded-xl border border-stone-900/15 dark:border-stone-100/15 bg-white dark:bg-[#1E1B18] p-3 pt-4">
+                  <span className="pointer-events-none absolute top-0 -translate-y-1/2 left-3 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-white dark:bg-[#1E1B18] text-[11px] font-medium leading-[1.2] text-stone-500 dark:text-stone-400">
+                    <Clock className="w-3 h-3" strokeWidth={1.75} />
+                    <span>
+                      {lang === 'th'
+                        ? `เลือกรอบเวลาว่าง (${selectedManualService?.duration_min || 30} นาที)`
+                        : `Select Available Slot (${selectedManualService?.duration_min || 30} mins)`}
+                    </span>
+                    <span className="text-rose-500">*</span>
+                  </span>
+                  {manualBookingForm.selectedSlot && (
+                    <span className="pointer-events-none absolute top-0 -translate-y-1/2 right-3 px-1.5 py-0.5 rounded-sm bg-white dark:bg-[#1E1B18] text-[11px] font-semibold font-mono tabular-nums leading-[1.2] text-[#0F766E] dark:text-[#2DD4BF]">
+                      {manualBookingForm.selectedSlot.displayTime}
+                    </span>
+                  )}
 
                   {manualSlots.length === 0 ? (
                     <div className="p-4 text-center text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 rounded-xl border border-rose-200 dark:border-rose-900/60">
@@ -3501,16 +3483,15 @@ export default function DashboardPage({ params }: PageProps) {
                         : 'ไม่มีรอบเวลาว่างในวันที่เลือก'}
                     </div>
                   ) : (
-                    <div className="p-2 border border-stone-900/10 dark:border-stone-100/10 rounded-xl bg-[#FAF7F2]/60 dark:bg-[#161412]/60">
-                      <SegmentedTimeSlotPicker
-                        slots={manualSlots}
-                        selectedSlot={manualBookingForm.selectedSlot}
-                        onSelectSlot={(slot) => setManualBookingForm({ ...manualBookingForm, selectedSlot: slot })}
-                        durationMin={selectedManualService?.duration_min || 30}
-                        accentColor="emerald"
-                        lang={lang}
-                      />
-                    </div>
+                    <SegmentedTimeSlotPicker
+                      variant="grid"
+                      slots={manualSlots}
+                      selectedSlot={manualBookingForm.selectedSlot}
+                      onSelectSlot={(slot) => setManualBookingForm({ ...manualBookingForm, selectedSlot: slot })}
+                      durationMin={selectedManualService?.duration_min || 30}
+                      accentColor="emerald"
+                      lang={lang}
+                    />
                   )}
                 </div>
 
