@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   PawPrint,
   ShowerHead,
@@ -24,6 +25,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLanguage } from '@/context/LanguageContext'
 import { NavbarControls } from '@/components/NavbarControls'
+import { listShopsByLineUserIdAction } from '@/app/actions/portal'
 import { PawSoonLogo } from '@/components/PawSoonLogo'
 import { PricingSection } from '@/components/PricingSection'
 import { Tabs } from '@/components/Tabs'
@@ -31,11 +33,13 @@ import { toast } from 'sonner'
 
 export default function LandingPage() {
   const { t, lang } = useLanguage()
+  const router = useRouter()
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [previewMode, setPreviewMode] = useState<'grooming' | 'boarding'>('grooming')
   const [selectedSlotTime, setSelectedSlotTime] = useState<'10:00' | '13:30' | '15:30'>('13:30')
   const [selectedNights, setSelectedNights] = useState<1 | 2 | 3>(2)
   const [loggingInLine, setLoggingInLine] = useState(false)
+  const [hasExistingShop, setHasExistingShop] = useState(false)
   const [userProfile, setUserProfile] = useState<{
     displayName: string
     pictureUrl?: string
@@ -102,11 +106,31 @@ export default function LandingPage() {
     checkLiff()
   }, [])
 
-  async function handleLineLogin() {
+  useEffect(() => {
+    if (!userProfile?.userId) {
+      setHasExistingShop(false)
+      return
+    }
+    let cancelled = false
+    listShopsByLineUserIdAction(userProfile.userId)
+      .then((res) => {
+        if (!cancelled) {
+          setHasExistingShop(Boolean(res.success && Array.isArray(res.shops) && res.shops.length > 0))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setHasExistingShop(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userProfile?.userId])
+
+  async function handleLineLogin(redirectPath = '/shops') {
     try {
       setLoggingInLine(true)
       const { loginWithLine } = await import('@/lib/liff')
-      const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}/shops` : undefined
+      const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}${redirectPath}` : undefined
       await loginWithLine(redirectUri)
     } catch (err: unknown) {
       setLoggingInLine(false)
@@ -115,9 +139,18 @@ export default function LandingPage() {
     }
   }
 
+  function handleOpenShopClick() {
+    if (userProfile?.userId) {
+      router.push('/create-shop')
+      return
+    }
+    handleLineLogin('/create-shop')
+  }
+
   function handleLogout() {
     localStorage.removeItem('pawsoon_admin_line_profile')
     setUserProfile(null)
+    setHasExistingShop(false)
     setUserMenuOpen(false)
     toast.success(lang === 'th' ? 'ออกจากระบบเรียบร้อย' : 'Logged out')
   }
@@ -389,7 +422,7 @@ export default function LandingPage() {
             ) : (
               <button
                 type="button"
-                onClick={handleLineLogin}
+                onClick={() => handleLineLogin('/shops')}
                 disabled={loggingInLine}
                 className="h-10 px-2.5 text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition-colors duration-150 cursor-pointer disabled:opacity-50"
               >
@@ -397,12 +430,16 @@ export default function LandingPage() {
               </button>
             )}
 
-            <Link
-              href="/create-shop"
-              className="h-10 px-4 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-1.5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
-            >
-              <span>{t('start')}</span>
-            </Link>
+            {!(userProfile && hasExistingShop) && (
+              <button
+                type="button"
+                onClick={handleOpenShopClick}
+                disabled={loggingInLine}
+                className="h-10 px-4 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-1.5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 cursor-pointer disabled:opacity-50"
+              >
+                <span>{t('start')}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -445,13 +482,15 @@ export default function LandingPage() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/create-shop"
-                  className="h-11 px-6 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
+                <button
+                  type="button"
+                  onClick={handleOpenShopClick}
+                  disabled={loggingInLine}
+                  className="h-11 px-6 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 cursor-pointer disabled:opacity-50"
                 >
                   <span>{t('openShopNow')}</span>
                   <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                </Link>
+                </button>
               </div>
             </div>
 
@@ -818,13 +857,15 @@ export default function LandingPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
-                href="/create-shop"
-                className="h-11 px-6 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150"
+              <button
+                type="button"
+                onClick={handleOpenShopClick}
+                disabled={loggingInLine}
+                className="h-11 px-6 rounded-lg bg-orange-700 hover:bg-orange-800 dark:bg-orange-600 dark:hover:bg-orange-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-50"
               >
                 <span>{t('openShopNow')}</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-              </Link>
+              </button>
             </div>
           </div>
         </section>

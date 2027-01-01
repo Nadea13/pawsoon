@@ -83,6 +83,8 @@ function CreateShopContent() {
     pictureUrl?: string
     userId: string
   } | null>(null)
+  const [checkingAuth, setCheckingAuth] = useState(true)
+  const [loggingInLine, setLoggingInLine] = useState(false)
 
   const [formData, setFormData] = useState({
     // Step 1: Shop & Payment & URL
@@ -234,64 +236,82 @@ function CreateShopContent() {
   useEffect(() => {
     async function checkLiff() {
       try {
-        const cached = localStorage.getItem('pawsoon_admin_line_profile')
-        if (cached) {
-          const parsed = JSON.parse(cached)
-          if (parsed && parsed.userId) {
-            setLineAdminProfile(parsed)
+        try {
+          const cached = localStorage.getItem('pawsoon_admin_line_profile')
+          if (cached) {
+            const parsed = JSON.parse(cached)
+            if (parsed && parsed.userId) {
+              setLineAdminProfile(parsed)
+              setFormData((prev) => ({
+                ...prev,
+                name: prev.name || `${parsed.displayName || 'Shop'} Pet Studio`,
+                staff_name: prev.staff_name || parsed.displayName || 'ช่างประจำร้าน',
+              }))
+            }
+          }
+        } catch { }
+
+        if (lineUidParam) {
+          const urlProfile = {
+            userId: lineUidParam,
+            displayName: lineNameParam || 'LINE User',
+            pictureUrl: linePicParam || undefined,
+          }
+          setLineAdminProfile((prev) =>
+            prev?.displayName !== 'LINE User' && prev?.userId === lineUidParam ? prev : urlProfile
+          )
+          localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(urlProfile))
+          if (lineNameParam) {
             setFormData((prev) => ({
               ...prev,
-              name: prev.name || `${parsed.displayName || 'Shop'} Pet Studio`,
-              staff_name: prev.staff_name || parsed.displayName || 'ช่างประจำร้าน',
+              name: prev.name || `${lineNameParam} Pet Studio`,
+              staff_name: prev.staff_name || lineNameParam,
             }))
           }
         }
-      } catch { }
 
-      if (lineUidParam) {
-        const urlProfile = {
-          userId: lineUidParam,
-          displayName: lineNameParam || 'LINE User',
-          pictureUrl: linePicParam || undefined,
-        }
-        setLineAdminProfile((prev) =>
-          prev?.displayName !== 'LINE User' && prev?.userId === lineUidParam ? prev : urlProfile
-        )
-        localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(urlProfile))
-        if (lineNameParam) {
-          setFormData((prev) => ({
-            ...prev,
-            name: prev.name || `${lineNameParam} Pet Studio`,
-            staff_name: prev.staff_name || lineNameParam,
-          }))
-        }
-      }
+        try {
+          const { initLiff } = await import('@/lib/liff')
+          const res = await initLiff()
+          if (res.success && res.profile) {
+            const profileData = {
+              displayName: res.profile.displayName,
+              pictureUrl: res.profile.pictureUrl,
+              userId: res.profile.userId,
+            }
+            setLineAdminProfile(profileData)
+            localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(profileData))
 
-      try {
-        const { initLiff } = await import('@/lib/liff')
-        const res = await initLiff()
-        if (res.success && res.profile) {
-          const profileData = {
-            displayName: res.profile.displayName,
-            pictureUrl: res.profile.pictureUrl,
-            userId: res.profile.userId,
+            setFormData((prev) => ({
+              ...prev,
+              name: prev.name || `${res.profile?.displayName || 'Shop'} Pet Studio`,
+              staff_name: prev.staff_name || res.profile?.displayName || 'ช่างประจำร้าน',
+            }))
           }
-          setLineAdminProfile(profileData)
-          localStorage.setItem('pawsoon_admin_line_profile', JSON.stringify(profileData))
-
-          setFormData((prev) => ({
-            ...prev,
-            name: prev.name || `${res.profile?.displayName || 'Shop'} Pet Studio`,
-            staff_name: prev.staff_name || res.profile?.displayName || 'ช่างประจำร้าน',
-          }))
+        } catch {
+          // Fallback when LIFF is unavailable locally
         }
-      } catch {
-        // Fallback when LIFF is unavailable locally
+      } finally {
+        setCheckingAuth(false)
       }
     }
 
     checkLiff()
   }, [lineUidParam, lineNameParam, linePicParam])
+
+  async function handleLineLogin() {
+    try {
+      setLoggingInLine(true)
+      setError(null)
+      const { loginWithLine } = await import('@/lib/liff')
+      const redirectUri = typeof window !== 'undefined' ? `${window.location.origin}/create-shop` : undefined
+      await loginWithLine(redirectUri)
+    } catch (err: unknown) {
+      setLoggingInLine(false)
+      const msg = err instanceof Error ? err.message : String(err)
+      setError((lang === 'th' ? 'ไม่สามารถเปิดหน้า LINE Login ได้: ' : 'Unable to open LINE Login: ') + msg)
+    }
+  }
 
   function handleNextStep() {
     setError(null)
@@ -337,6 +357,10 @@ function CreateShopContent() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!lineAdminProfile?.userId) {
+      setError(lang === 'th' ? 'กรุณาเข้าสู่ระบบด้วย LINE ก่อนเปิดร้าน' : 'Please sign in with LINE before creating a shop')
+      return
+    }
     setLoading(true)
     setError(null)
 
@@ -550,6 +574,55 @@ function CreateShopContent() {
                 </Link>
               </div>
             </motion.div>
+          ) : checkingAuth ? (
+            <div className="max-w-md mx-auto bg-white dark:bg-[#1E1B18] rounded-2xl ps-card-lg shadow-[0_12px_32px_-16px_rgba(28,25,23,0.08)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 text-center space-y-3">
+              <div className="w-7 h-7 mx-auto border-2 border-[#C2410C] dark:border-[#FB923C] border-t-transparent rounded-full animate-spin" />
+              <p className="text-sm text-stone-600 dark:text-stone-400">
+                {lang === 'th' ? 'กำลังตรวจสอบสถานะเข้าสู่ระบบ...' : 'Checking sign-in status...'}
+              </p>
+            </div>
+          ) : !lineAdminProfile ? (
+            <div className="max-w-md mx-auto bg-white dark:bg-[#1E1B18] rounded-2xl ps-card-lg shadow-[0_12px_32px_-16px_rgba(28,25,23,0.08)] dark:shadow-none dark:ring-1 dark:ring-stone-100/10 space-y-5 text-center">
+              <div className="w-12 h-12 mx-auto rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/10 dark:border-stone-100/10 flex items-center justify-center text-[#C2410C] dark:text-[#FB923C]">
+                <Store className="w-6 h-6" strokeWidth={1.5} />
+              </div>
+              <div className="space-y-2">
+                <h1 className="text-xl sm:text-2xl font-semibold text-stone-900 dark:text-stone-100 font-heading tracking-[-0.015em]">
+                  {lang === 'th' ? 'เข้าสู่ระบบด้วย LINE ก่อนเปิดร้าน' : 'Sign in with LINE to create your shop'}
+                </h1>
+                <p className="text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
+                  {lang === 'th'
+                    ? 'ใช้บัญชี LINE ของคุณเป็นบัญชีเจ้าของร้าน เพื่อจัดการคิวและเข้าสู่หลังร้านได้ทันที'
+                    : 'Your LINE account will be linked as the shop owner for managing bookings and your dashboard'}
+                </p>
+              </div>
+              {error && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  className="px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-sm font-medium text-left"
+                >
+                  {error}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleLineLogin}
+                disabled={loggingInLine}
+                className="w-full h-11 px-4 rounded-xl bg-[#06C755] hover:bg-[#05B34C] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <span>
+                  {loggingInLine
+                    ? lang === 'th'
+                      ? 'กำลังเปิดหน้า LINE Login...'
+                      : 'Opening LINE Login...'
+                    : lang === 'th'
+                      ? 'เข้าสู่ระบบด้วย LINE'
+                      : 'Continue with LINE'}
+                </span>
+                {!loggingInLine && <ArrowRight className="w-4 h-4" strokeWidth={1.5} />}
+              </button>
+            </div>
           ) : (
             /* Centered Single-Column Shop Setup Form */
             <div className="max-w-2xl mx-auto space-y-6">
