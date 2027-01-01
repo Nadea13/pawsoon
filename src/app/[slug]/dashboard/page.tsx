@@ -3227,20 +3227,42 @@ export default function DashboardPage({ params }: PageProps) {
                   onChange={(e) => setEditingService({ ...editingService, description: e.target.value })}
                 />
 
-                <div className="grid grid-cols-2 gap-3">
-                  <FloatingInput
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    required
-                    label={t('durationMin')}
-                    value={editingService.duration_min !== undefined ? editingService.duration_min : 60}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/\D/g, '')
-                      setEditingService({ ...editingService, duration_min: val ? Number(val) : 0 })
-                    }}
-                    inputClassName="font-mono tabular-nums"
-                  />
+                <div className="grid grid-cols-2 gap-3 items-start">
+                  <div>
+                    <FloatingInput
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      required
+                      label={t('durationMin')}
+                      suffix={lang === 'th' ? 'นาที' : 'min'}
+                      value={editingService.duration_min !== undefined ? editingService.duration_min : 60}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, '')
+                        setEditingService({ ...editingService, duration_min: val ? Number(val) : 0 })
+                      }}
+                      inputClassName="font-mono tabular-nums"
+                    />
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {([30, 60, 90, 120] as const).map((mins) => {
+                        const active = editingService.duration_min === mins
+                        return (
+                          <button
+                            key={mins}
+                            type="button"
+                            onClick={() => setEditingService({ ...editingService, duration_min: mins })}
+                            className={`h-7 px-2.5 rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#C2410C] text-white font-medium'
+                                : 'bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/10 dark:border-stone-100/10'
+                            }`}
+                          >
+                            {mins} {lang === 'th' ? 'น.' : 'm'}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
 
                   <FloatingInput
                     type="text"

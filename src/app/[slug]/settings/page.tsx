@@ -1594,7 +1594,7 @@ export default function SettingsPage({ params }: PageProps) {
                 </div>
 
                 {/* Default Deposit & Slot Interval */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start pt-1">
                   <FloatingInput
                     type="text"
                     inputMode="numeric"
@@ -1607,35 +1607,36 @@ export default function SettingsPage({ params }: PageProps) {
                   />
 
                   <div>
-                    <label className="text-xs font-medium text-stone-700 dark:text-stone-300 block mb-1.5">{t('slotInterval')}</label>
-                    <CustomDropdown
-                      size="md"
+                    <FloatingInput
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      required
+                      label={t('slotInterval')}
+                      suffix={lang === 'th' ? 'นาที' : 'min'}
                       value={settingsForm.slot_interval_min}
-                      onChange={(val) => setSettingsForm({ ...settingsForm, slot_interval_min: val })}
-                      prefixIcon={<Clock className="w-4 h-4 text-stone-500" strokeWidth={1.5} />}
-                      dropdownWidth="w-full sm:w-60"
-                      className="w-full"
-                      options={[
-                        {
-                          value: '15',
-                          label: t('every15Min'),
-                          sublabel: 'รอบคิวทุกๆ 15 นาที',
-                          icon: <Clock className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
-                        },
-                        {
-                          value: '30',
-                          label: t('every30Min'),
-                          sublabel: 'รอบคิวทุกๆ 30 นาที (แนะนำ)',
-                          icon: <Clock className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
-                        },
-                        {
-                          value: '60',
-                          label: t('every60Min'),
-                          sublabel: 'รอบคิวทุกๆ 1 ชั่วโมง',
-                          icon: <Clock className="w-4 h-4 text-stone-400" strokeWidth={1.5} />,
-                        },
-                      ]}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, slot_interval_min: e.target.value.replace(/\D/g, '') })}
+                      inputClassName="font-mono tabular-nums"
                     />
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {(['15', '30', '45', '60'] as const).map((mins) => {
+                        const active = settingsForm.slot_interval_min === mins
+                        return (
+                          <button
+                            key={mins}
+                            type="button"
+                            onClick={() => setSettingsForm({ ...settingsForm, slot_interval_min: mins })}
+                            className={`h-7 px-2.5 rounded-lg text-xs tabular-nums transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#C2410C] text-white font-medium'
+                                : 'bg-[#FAF7F2] dark:bg-[#161412] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 border border-stone-900/10 dark:border-stone-100/10'
+                            }`}
+                          >
+                            {mins} {lang === 'th' ? 'น.' : 'm'}
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
                 </div>
 

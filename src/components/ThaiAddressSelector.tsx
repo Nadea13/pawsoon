@@ -227,20 +227,20 @@ export function ThaiAddressSelector({
 
       {mode === 'structured' ? (
         <div className="space-y-4">
-          {/* Detail: House number, Street, Building */}
-          <FloatingInput
-            id="branch-address-detail"
-            type="text"
-            surface="tinted"
-            label={lang === 'th' ? 'บ้านเลขที่ / อาคาร / ซอย / ถนน' : 'House No., Building, Street, Soi'}
-            value={addressState.addressDetail}
-            onChange={(e) => handleDetailChange(e.target.value)}
-          />
-
-          {/* Quick Zipcode Search */}
+          {/* Detail & Quick Zipcode Search on one line */}
           <div className="space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="w-full sm:w-56 relative flex items-center">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <FloatingInput
+                id="branch-address-detail"
+                type="text"
+                surface="tinted"
+                className="sm:col-span-8"
+                label={lang === 'th' ? 'บ้านเลขที่ / อาคาร / ซอย / ถนน' : 'House No., Building, Street, Soi'}
+                value={addressState.addressDetail}
+                onChange={(e) => handleDetailChange(e.target.value)}
+              />
+
+              <div className="sm:col-span-4 relative flex items-center">
                 <FloatingInput
                   id="branch-zipcode"
                   type="text"
@@ -249,7 +249,7 @@ export function ThaiAddressSelector({
                   maxLength={5}
                   surface="tinted"
                   className="w-full"
-                  label={lang === 'th' ? 'รหัสไปรษณีย์ (5 หลัก)' : '5-digit Zipcode'}
+                  label={lang === 'th' ? 'รหัสไปรษณีย์' : 'Zipcode'}
                   value={addressState.zipcode || ''}
                   onChange={(e) => handleZipcodeChange(e.target.value)}
                   inputClassName="pr-9 font-mono tabular-nums tracking-wider"
