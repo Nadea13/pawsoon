@@ -321,12 +321,12 @@ function ShopsPortalContent() {
 
               <div className="space-y-3 col-span-2 sm:col-span-1">
                 <h4 className="text-xs font-bold text-stone-900 dark:text-white uppercase tracking-wider">
-                  {lang === 'th' ? 'ทดลอง & ซัพพอร์ต' : 'Demo & Support'}
+                  {lang === 'th' ? 'เริ่มต้นใช้งาน' : 'Get Started'}
                 </h4>
                 <ul className="space-y-2 text-xs">
                   <li>
-                    <Link href="/demo/dashboard" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
-                      {lang === 'th' ? 'แดชบอร์ดหลังร้าน (Demo)' : 'Dashboard Demo'}
+                    <Link href="/create-shop" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
+                      {lang === 'th' ? 'เปิดร้านฟรี' : 'Create Shop'}
                     </Link>
                   </li>
                   <li>

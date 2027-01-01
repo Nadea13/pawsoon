@@ -650,11 +650,6 @@ export default function LandingPage() {
                         : `Available for ${selectedNights} ${selectedNights === 1 ? 'night' : 'nights'} • Automatic deposit verification`}
                   </span>
                 </div>
-                <div className="flex items-center gap-4">
-                  <Link href="/demo/dashboard" className="text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 font-medium transition-colors">
-                    {lang === 'th' ? 'ดูหลังร้านตัวอย่าง' : 'Admin demo'}
-                  </Link>
-                </div>
               </div>
             </div>
           </div>
@@ -941,11 +936,6 @@ export default function LandingPage() {
                 <li>
                   <Link href="/shops" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
                     {lang === 'th' ? 'ร้านค้าของฉัน' : 'My shops'}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/demo/dashboard" className="hover:text-stone-900 dark:hover:text-stone-100 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 rounded">
-                    {lang === 'th' ? 'หลังร้านตัวอย่าง' : 'Admin demo'}
                   </Link>
                 </li>
                 <li>
