@@ -446,7 +446,7 @@ export default function LandingPage() {
 
       <main id="main-content">
         {/* Scene + Product Hero (full-viewport & sticky; lower content slides over it) */}
-        <section className="sticky top-0 z-0 min-h-[100svh] flex flex-col overflow-hidden border-b border-stone-900/10 dark:border-stone-100/10">
+        <section className="sticky top-0 z-0 isolate min-h-[100svh] flex flex-col overflow-hidden border-b border-stone-900/10 dark:border-stone-100/10">
           {/* Editorial Scene Background */}
           <div className="absolute inset-0 pointer-events-none select-none">
             <img
@@ -656,7 +656,7 @@ export default function LandingPage() {
         </section>
 
         {/* Curtain Content Wrapper (slides up over sticky Hero) */}
-        <div className="relative z-10 bg-[#FAF7F2] dark:bg-[#161412] shadow-[0_-16px_40px_-16px_rgba(28,25,23,0.16)] dark:shadow-[0_-16px_40px_-16px_rgba(0,0,0,0.6)]">
+        <div className="relative z-10 isolate bg-[#FAF7F2] dark:bg-[#161412] shadow-[0_-16px_40px_-16px_rgba(28,25,23,0.16)] dark:shadow-[0_-16px_40px_-16px_rgba(0,0,0,0.6)]">
 
         {/* Quiet Facts Strip (derived from real system properties) */}
         <section className="border-b border-stone-900/10 dark:border-stone-100/10 bg-white dark:bg-[#1E1B18]">
@@ -808,7 +808,7 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="ps-section ps-container-narrow space-y-8 scroll-mt-20">
+        <section id="faq" className="ps-section ps-container-narrow space-y-8 scroll-mt-20 bg-[#FAF7F2] dark:bg-[#161412]">
           <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.015em] text-stone-900 dark:text-stone-100 font-heading leading-[1.25]">
             {lang === 'th' ? 'คำถามที่พบบ่อย' : 'Frequently asked questions'}
           </h2>

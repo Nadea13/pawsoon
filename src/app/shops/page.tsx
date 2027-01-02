@@ -253,7 +253,7 @@ function ShopsPortalContent() {
               </Link>
               <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 leading-relaxed max-w-sm">
                 {lang === 'th'
-                  ? 'ระบบจองคิวออนไลน์และตรวจสลิปมัดจำอัตโนมัติ 100% ผ่าน LINE OA & Web สำหรับร้านบริการ SME ยุคใหม่'
+                  ? 'ระบบจองรับฝากและอาบน้ำสัตว์เลี้ยงพร้อมตรวจสลิปมัดจำอัตโนมัติผ่าน LINE OA & Web สำหรับร้านกรูมมิ่งและโรงแรมสัตว์เลี้ยง'
                   : 'Automated pet boarding & grooming booking with instant deposit verification via LINE OA & Web.'}
               </p>
 
@@ -281,7 +281,7 @@ function ShopsPortalContent() {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/pricing" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
+                    <Link href="/#pricing" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
                       {lang === 'th' ? 'แพ็กเกจราคา' : 'Pricing Plans'}
                     </Link>
                   </li>
