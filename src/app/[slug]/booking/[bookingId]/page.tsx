@@ -36,6 +36,11 @@ interface PageProps {
   params: Promise<{ slug: string; bookingId: string }>
 }
 
+const formatPetName = (name: string) => {
+  const trimmed = name.trim()
+  return trimmed.startsWith('น้อง') ? trimmed : `น้อง${trimmed}`
+}
+
 export default function BookingDetailPage({ params }: PageProps) {
   const resolvedParams = use(params)
   const { slug, bookingId } = resolvedParams
@@ -290,7 +295,8 @@ export default function BookingDetailPage({ params }: PageProps) {
   }
 
   const isZeroDeposit = Number(booking.deposit_amount) <= 0
-  const isConfirmed = booking.status === 'confirmed' || isZeroDeposit
+  const isCompleted = booking.status === 'completed'
+  const isConfirmed = booking.status === 'confirmed' || isCompleted || isZeroDeposit
   const isCancelledOrExpired = !isZeroDeposit && (isExpired || booking.status === 'cancelled')
   const startTime = new Date(booking.start_time)
   const endTime = new Date(booking.end_time)
@@ -332,8 +338,8 @@ export default function BookingDetailPage({ params }: PageProps) {
             >
               <PawSoonLogo size={isScrolled ? 'sm' : 'md'} />
             </Link>
-            <span className="h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 shrink-0" aria-hidden="true" />
-            <span className="text-xs sm:text-sm font-medium text-stone-700 dark:text-stone-300 truncate">
+            <span className="hidden sm:inline h-4 w-px bg-stone-900/12 dark:bg-stone-100/12 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:block text-xs sm:text-sm font-medium text-stone-700 dark:text-stone-300 truncate">
               {merchant.name}
             </span>
           </div>
@@ -343,11 +349,13 @@ export default function BookingDetailPage({ params }: PageProps) {
               tone={isConfirmed ? 'success' : isCancelledOrExpired ? 'danger' : 'warning'}
               dot
             >
-              {isConfirmed
-                ? t('confirmedBooking')
-                : isCancelledOrExpired
-                  ? 'หลุดจอง / ยกเลิก'
-                  : t('pendingPayment')}
+              {isCompleted
+                ? (lang === 'th' ? 'เสร็จสิ้นแล้ว' : 'Completed')
+                : isConfirmed
+                  ? t('confirmedBooking')
+                  : isCancelledOrExpired
+                    ? 'หลุดจอง / ยกเลิก'
+                    : t('pendingPayment')}
             </Badge>
             <NavbarControls />
           </div>
@@ -478,7 +486,7 @@ export default function BookingDetailPage({ params }: PageProps) {
 
                           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-extrabold tracking-wider text-emerald-300">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                            {isConfirmed ? 'CONFIRMED' : 'PENDING'}
+                            {isCompleted ? 'COMPLETED' : isConfirmed ? 'CONFIRMED' : 'PENDING'}
                           </div>
                         </div>
 
@@ -562,7 +570,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                               {boardingPets
                                 .map(
                                   (p, i) =>
-                                    `${p.name ? `น้อง${p.name}` : `#${i + 1}`}${petTypeLabel(p.type, lang) ? ` · ${petTypeLabel(p.type, lang)}` : ''}${petSizeLabel(p.size, lang) ? ` (${petSizeLabel(p.size, lang)})` : ''}`
+                                    `${p.name ? formatPetName(p.name) : `#${i + 1}`}${petTypeLabel(p.type, lang) ? ` · ${petTypeLabel(p.type, lang)}` : ''}${petSizeLabel(p.size, lang) ? ` (${petSizeLabel(p.size, lang)})` : ''}`
                                 )
                                 .join(' · ')}
                             </p>
@@ -592,7 +600,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                             </span>
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                               <Check className="w-2.5 h-2.5 stroke-[3]" />
-                              {isConfirmed ? 'ยืนยันเรียบร้อย' : 'รอชำระ'}
+                              {isCompleted ? (lang === 'th' ? 'รับบริการเสร็จสิ้น' : 'Completed') : isConfirmed ? 'ยืนยันเรียบร้อย' : 'รอชำระ'}
                             </span>
                           </div>
 
@@ -794,7 +802,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold">{t('payWithin10Min')}</p>
-                        <p className="text-[11px] opacity-80 mt-0.5 truncate">{t('expiredWarning')}</p>
+                        <p className="text-[11px] opacity-80 mt-0.5 leading-snug">{t('expiredWarning')}</p>
                       </div>
                     </div>
 
@@ -882,7 +890,7 @@ export default function BookingDetailPage({ params }: PageProps) {
                           </span>
                           <span className="text-stone-800 dark:text-stone-200 font-medium text-right">
                             {boardingPets
-                              .map((p, i) => `${p.name ? `น้อง${p.name}` : `#${i + 1}`}${petTypeLabel(p.type, lang) ? ` (${petTypeLabel(p.type, lang)})` : ''}`)
+                              .map((p, i) => `${p.name ? formatPetName(p.name) : `#${i + 1}`}${petTypeLabel(p.type, lang) ? ` (${petTypeLabel(p.type, lang)})` : ''}`)
                               .join(', ')}
                           </span>
                         </div>
