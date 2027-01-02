@@ -19,7 +19,7 @@ import {
   Home,
   Coffee,
   X,
-  KeyRound,
+  Store,
   LogOut,
   Building2,
   PhoneCall,
@@ -53,7 +53,6 @@ import {
 } from '@/app/actions/dashboard'
 import {
   checkMerchantAuthAction,
-  verifyMerchantPinAction,
   verifyMerchantLiffAction,
   logoutMerchantAction
 } from '@/app/actions/auth'
@@ -118,9 +117,6 @@ export default function DashboardPage({ params }: PageProps) {
 
   // Authentication State
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null)
-  const [pinInput, setPinInput] = useState('')
-  const [pinError, setPinError] = useState<string | null>(null)
-  const [verifyingPin, setVerifyingPin] = useState(false)
   const [lineProfile, setLineProfile] = useState<{
     displayName: string
     pictureUrl?: string
@@ -473,31 +469,38 @@ export default function DashboardPage({ params }: PageProps) {
     },
   })
 
-  // Handle PIN Login
-  async function handleVerifyPin(e: React.FormEvent) {
-    e.preventDefault()
-    setVerifyingPin(true)
-    setPinError(null)
-
-    const res = await verifyMerchantPinAction(slug, pinInput)
-    setVerifyingPin(false)
-
-    if (!res.success) {
-      setPinError(res.error || 'รหัส PIN ไม่ถูกต้อง')
-      return
-    }
-
-    setIsAuthenticated(true)
-    await loadDashboardData()
-  }
-
   // Handle LINE Login on Desktop / Web
   const [loggingInWithLine, setLoggingInWithLine] = useState(false)
   async function handleLineLogin() {
     try {
       setLoggingInWithLine(true)
-      const { loginWithLine } = await import('@/lib/liff')
-      await loginWithLine()
+      const { initLiff, loginWithLine } = await import('@/lib/liff')
+      const result = await loginWithLine()
+      if (result === 'already_logged_in') {
+        const liffRes = await initLiff()
+        if (liffRes.success && liffRes.profile) {
+          const liffAuth = await verifyMerchantLiffAction(slug, liffRes.profile.userId, liffRes.idToken)
+          if (liffAuth.success) {
+            setLineProfile({
+              displayName: liffRes.profile.displayName,
+              pictureUrl: liffRes.profile.pictureUrl,
+              userId: liffRes.profile.userId,
+            })
+            setIsAuthenticated(true)
+            setLoggingInWithLine(false)
+            await loadDashboardData()
+            return
+          }
+          toast.error(liffAuth.error || (lang === 'th' ? 'บัญชี LINE นี้ไม่มีสิทธิ์จัดการร้านนี้' : 'This LINE account cannot access this shop'))
+        } else {
+          toast.error(liffRes.error || (lang === 'th' ? 'ไม่สามารถดึงข้อมูล LINE ได้' : 'Unable to load LINE profile'))
+        }
+        setLoggingInWithLine(false)
+        return
+      }
+      setTimeout(() => {
+        setLoggingInWithLine(false)
+      }, 6000)
     } catch (err: unknown) {
       setLoggingInWithLine(false)
       const msg = err instanceof Error ? err.message : String(err)
@@ -509,7 +512,6 @@ export default function DashboardPage({ params }: PageProps) {
   async function handleLogout() {
     await logoutMerchantAction(slug)
     setIsAuthenticated(false)
-    setPinInput('')
     toast.success('ออกจากระบบเรียบร้อยแล้ว')
   }
 
@@ -724,7 +726,7 @@ export default function DashboardPage({ params }: PageProps) {
     )
   }
 
-  // 2. AUTHENTICATION GATE SCREEN (PIN / LINE LOGIN)
+  // 2. AUTHENTICATION GATE SCREEN (LINE LOGIN ONLY)
   if (isAuthenticated === false) {
     return (
       <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#161412] text-stone-900 dark:text-stone-100 flex flex-col justify-between p-4 sm:p-6 transition-colors">
@@ -739,69 +741,24 @@ export default function DashboardPage({ params }: PageProps) {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-sm w-full mx-auto bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(28,25,23,0.1)] dark:shadow-none space-y-5"
+          className="max-w-sm w-full mx-auto bg-white dark:bg-[#1E1B18] border border-stone-900/10 dark:border-stone-100/10 rounded-2xl p-6 sm:p-8 shadow-[0_12px_32px_-16px_rgba(28,25,23,0.1)] dark:shadow-none space-y-5 text-center"
         >
-          <div className="text-center space-y-2">
+          <div className="space-y-2">
             <div className="w-11 h-11 bg-[#FAF7F2] dark:bg-[#161412] text-[#C2410C] dark:text-[#FB923C] border border-stone-900/10 dark:border-stone-100/10 rounded-xl flex items-center justify-center mx-auto">
-              <KeyRound className="w-5 h-5" strokeWidth={1.5} />
+              <Store className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <h1 className="text-xl font-semibold text-stone-900 dark:text-stone-100 font-heading">
-              {lang === 'th' ? 'ยืนยันตัวตนเจ้าของร้าน' : 'Merchant Authentication'}
+              {lang === 'th' ? 'เข้าสู่ระบบด้วย LINE' : 'Sign in with LINE'}
             </h1>
-            <p className="text-sm text-stone-600 dark:text-stone-400">
-              {merchant ? merchant.name : 'ร้านค้า'}
+            <p className="text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
+              {merchant
+                ? merchant.name
+                : lang === 'th'
+                  ? 'กรุณาเข้าสู่ระบบด้วยบัญชี LINE ของเจ้าของร้านเพื่อจัดการหลังร้าน'
+                  : 'Sign in with the shop owner LINE account to continue'}
             </p>
           </div>
 
-          <form onSubmit={handleVerifyPin} className="space-y-4">
-            <div>
-              <label htmlFor="merchant-pin" className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-2 text-center">
-                {lang === 'th' ? 'กรอกรหัส PIN ร้านค้า (4–6 หลัก)' : 'Enter Merchant PIN'}
-              </label>
-              <input
-                id="merchant-pin"
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                placeholder="••••"
-                className="w-full h-12 text-center tracking-[0.45em] text-2xl font-semibold rounded-xl bg-[#FAF7F2] dark:bg-[#161412] border border-stone-900/12 dark:border-stone-100/12 focus:bg-white dark:focus:bg-[#1E1B18] focus:border-[#C2410C] dark:focus:border-[#FB923C] focus:ring-2 focus:ring-[#C2410C]/15 focus:outline-none transition-colors"
-                autoFocus
-              />
-              {pinError && (
-                <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 text-center mt-2 font-medium">
-                  {pinError}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={verifyingPin || pinInput.length < 4}
-              className="w-full h-11 bg-[#C2410C] hover:bg-[#9A3412] dark:bg-[#EA580C] dark:hover:bg-[#C2410C] disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-xl transition-colors cursor-pointer text-sm"
-            >
-              {verifyingPin ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  {t('loading')}
-                </span>
-              ) : (
-                lang === 'th' ? 'เข้าสู่ระบบด้วยรหัส PIN' : 'Sign in with PIN'
-              )}
-            </button>
-          </form>
-
-          {/* Divider */}
-          <div className="relative flex items-center justify-center">
-            <div className="border-t border-stone-900/10 dark:border-stone-100/10 w-full" />
-            <span className="bg-white dark:bg-[#1E1B18] px-3 text-xs font-medium text-stone-400 dark:text-stone-500">
-              {lang === 'th' ? 'หรือ' : 'Or'}
-            </span>
-            <div className="border-t border-stone-900/10 dark:border-stone-100/10 w-full" />
-          </div>
-
-          {/* LINE Login Button */}
           <button
             type="button"
             onClick={handleLineLogin}
@@ -811,23 +768,24 @@ export default function DashboardPage({ params }: PageProps) {
             {loggingInWithLine ? (
               <span className="flex items-center justify-center gap-2">
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>กำลังเชื่อมต่อ LINE...</span>
+                <span>{lang === 'th' ? 'กำลังเชื่อมต่อ LINE...' : 'Connecting LINE...'}</span>
               </span>
             ) : (
               <>
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 4.269 8.846 10.035 9.608.391.082.922.258 1.057.592.122.303.079.778.039 1.085l-.171 1.027c-.053.303-.242 1.186 1.039.647 1.281-.54 6.911-4.069 9.428-6.967 1.739-1.907 2.573-3.844 2.573-5.292z" />
                 </svg>
-                <span>{lang === 'th' ? 'เข้าสู่ระบบด้วย LINE' : 'Log in with LINE'}</span>
+                <span>{lang === 'th' ? 'เข้าสู่ระบบด้วย LINE' : 'Continue with LINE'}</span>
               </>
             )}
           </button>
 
-          <p className="text-xs text-stone-500 dark:text-stone-400 text-center leading-relaxed">
-            {lang === 'th'
-              ? 'เข้าสู่ระบบสะดวกด้วยการสแกน QR Code ผ่านแอป LINE บนมือถือ'
-              : 'Scan QR code with your LINE app to log in instantly'}
-          </p>
+          <Link
+            href="/shops"
+            className="inline-block text-xs font-medium text-stone-500 dark:text-stone-400 hover:text-[#C2410C] dark:hover:text-[#FB923C] transition-colors"
+          >
+            {lang === 'th' ? 'กลับไปหน้ารวมร้านค้า' : 'Back to My Shops'}
+          </Link>
         </motion.div>
 
         <div className="text-center text-xs text-stone-500 dark:text-stone-400">
