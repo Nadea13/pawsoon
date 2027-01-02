@@ -79,6 +79,7 @@ export function computeAvailableSlots({
     // 2. Overlapping active bookings
     const overlappingBookings = existingBookings.filter((booking) => {
       if (booking.status === 'cancelled') return false
+      if (booking.booking_type === 'boarding') return false
       // Filter out expired pending_payment reservations (> 10 mins)
       if (booking.status === 'pending_payment' && booking.created_at) {
         const createdAt = new Date(booking.created_at).getTime()
@@ -113,6 +114,7 @@ export function computeAvailableSlots({
     // 3. Check if overlapping with blocked slots
     const isBlocked = blockedSlots.some((slot) => {
       if (!slot.is_blocked) return false
+      if (slot.service_id) return false
       const sStart = parseISO(slot.start_time)
       const sEnd = parseISO(slot.end_time)
       return currentSlotStart < sEnd && currentSlotEnd > sStart

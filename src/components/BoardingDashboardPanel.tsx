@@ -70,6 +70,11 @@ function calcNights(checkIn: string, checkOut: string): number {
   return Math.round((b - a) / (24 * 60 * 60 * 1000))
 }
 
+const formatPetName = (name: string) => {
+  const trimmed = name.trim()
+  return trimmed.startsWith('น้อง') ? trimmed : `น้อง${trimmed}`
+}
+
 interface BoardingDashboardPanelProps {
   slug: string
   lang: string
@@ -577,7 +582,7 @@ export function BoardingDashboardPanel({
                               bPets.length > 0
                                 ? bPets
                                     .map((p, idx) =>
-                                      `${p.name ? `น้อง${p.name}` : `#${idx + 1}`}${petTypeLabel(p.type, lang) ? ` · ${petTypeLabel(p.type, lang)}` : ''}${petSizeLabel(p.size, lang) ? ` (${petSizeLabel(p.size, lang)})` : ''}`
+                                      `${p.name ? formatPetName(p.name) : `#${idx + 1}`}${petTypeLabel(p.type, lang) ? ` · ${petTypeLabel(p.type, lang)}` : ''}${petSizeLabel(p.size, lang) ? ` (${petSizeLabel(p.size, lang)})` : ''}`
                                     )
                                     .join(', ')
                                 : b.customer_name
@@ -744,7 +749,7 @@ export function BoardingDashboardPanel({
                     const stayLabel = cIn === cOut ? 'Daycare' : `${b.nights || calcNights(cIn, cOut)} คืน`
                     const bPets = getBookingPets(b)
                     const petNamesLine = bPets
-                      .map((p, idx) => (p.name ? `น้อง${p.name}` : `#${idx + 1}`))
+                      .map((p, idx) => (p.name ? formatPetName(p.name) : `#${idx + 1}`))
                       .join(', ')
                     return (
                       <div

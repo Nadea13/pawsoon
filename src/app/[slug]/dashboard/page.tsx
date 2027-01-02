@@ -233,6 +233,7 @@ export default function DashboardPage({ params }: PageProps) {
     date: format(today, 'yyyy-MM-dd'),
     selectedSlot: null as TimeSlotOption | null,
     customer_name: '',
+    customer_phone: '',
     notes: 'ลูกค้าโทรจอง / หน้าร้าน',
     deposit_amount: '0',
     status: 'confirmed' as BookingStatus,
@@ -259,7 +260,8 @@ export default function DashboardPage({ params }: PageProps) {
 
 
   // Available Slots for Manual Booking Modal (Must be declared at top level)
-  const selectedManualService = services.find((s) => s.id === manualBookingForm.service_id) || services[0]
+  const manualGroomingServices = services.filter((s) => s.service_type !== 'boarding')
+  const selectedManualService = manualGroomingServices.find((s) => s.id === manualBookingForm.service_id) || manualGroomingServices[0]
   const selectedManualBranch = branches.find((b) => b.id === manualBookingForm.branch_id) || null
   const manualSlots = useMemo(() => {
     if (!merchant || !manualBookingForm.date) return []
@@ -279,8 +281,8 @@ export default function DashboardPage({ params }: PageProps) {
       staffList: activeStaff,
       dateStr: manualBookingForm.date,
       durationMin: duration,
-      existingBookings: bookings,
-      blockedSlots: slots,
+      existingBookings: bookings.filter((b) => b.booking_type !== 'boarding'),
+      blockedSlots: slots.filter((sl) => !sl.service_id),
     })
   }, [merchant, selectedManualBranch, manualBookingForm.staff_id, manualBookingForm.branch_id, manualBookingForm.date, selectedManualService, bookings, slots, staffList])
 
@@ -585,6 +587,7 @@ export default function DashboardPage({ params }: PageProps) {
       startTime: manualBookingForm.selectedSlot.startTime,
       endTime: manualBookingForm.selectedSlot.endTime,
       customerName: manualBookingForm.customer_name,
+      customerPhone: manualBookingForm.customer_phone.trim() || undefined,
       notes: manualBookingForm.notes,
       depositAmount: Number(manualBookingForm.deposit_amount) || 0,
       status: 'confirmed',
@@ -600,6 +603,7 @@ export default function DashboardPage({ params }: PageProps) {
         date: selectedDate,
         selectedSlot: null,
         customer_name: '',
+        customer_phone: '',
         notes: 'ลูกค้าโทรจอง / หน้าร้าน',
         deposit_amount: '0',
         status: 'confirmed',
@@ -835,12 +839,13 @@ export default function DashboardPage({ params }: PageProps) {
     : groomingBookings.filter((b) => b.branch_id === selectedBranchFilter)
 
   const todayBookings = branchBookings.filter((b) => b.start_time.startsWith(todayStr))
-  const todayConfirmed = todayBookings.filter((b) => b.status === 'confirmed')
+  const todayConfirmed = todayBookings.filter((b) => b.status === 'confirmed' || b.status === 'completed')
   const todayPendingCount = todayBookings.filter((b) => b.status === 'pending_payment').length
   const todayCompletedCount = todayBookings.filter((b) => b.status === 'completed').length
   const todayActiveCount = todayBookings.filter((b) => b.status !== 'cancelled').length
+  const todayRemainingCount = todayBookings.filter((b) => b.status === 'confirmed' || b.status === 'pending_payment').length
   const todayConfirmedRate = todayActiveCount > 0
-    ? Math.round(((todayConfirmed.length + todayCompletedCount) / todayActiveCount) * 100)
+    ? Math.round((todayConfirmed.length / todayActiveCount) * 100)
     : 0
   const todayDepositTotal = todayConfirmed.reduce((sum, b) => sum + Number(b.deposit_amount), 0)
   const todayExpectedTotal = todayBookings
@@ -902,6 +907,7 @@ export default function DashboardPage({ params }: PageProps) {
       date: selectedDate,
       selectedSlot: null,
       customer_name: '',
+      customer_phone: '',
       notes: 'ลูกค้าโทรจอง / หน้าร้าน',
       deposit_amount: String(repService?.deposit_amount ?? merchant.default_deposit ?? 0),
       status: 'confirmed',
@@ -1453,7 +1459,7 @@ export default function DashboardPage({ params }: PageProps) {
                   </Badge>
                 ) : (
                   <span className="text-stone-400 dark:text-stone-500">
-                    {lang === 'th' ? `ใช้งานอยู่ ${todayActiveCount}` : `Active ${todayActiveCount}`}
+                    {lang === 'th' ? `รอดำเนินการ ${todayRemainingCount}` : `Upcoming ${todayRemainingCount}`}
                   </span>
                 )}
               </div>
@@ -1508,7 +1514,7 @@ export default function DashboardPage({ params }: PageProps) {
                 <div className="text-stone-500 dark:text-stone-400 text-xs font-medium truncate">
                   {activeSelectedBranch ? `เวลาทำการ · ${activeSelectedBranch.name}` : t('shopHours')}
                 </div>
-                <div className="text-lg font-semibold text-stone-900 dark:text-stone-100 font-mono tabular-nums leading-tight mt-1">
+                <div className="text-base font-semibold text-stone-900 dark:text-stone-100 font-mono tabular-nums leading-tight mt-1 whitespace-nowrap">
                   {(activeSelectedBranch?.open_time || merchant.open_time).slice(0, 5)}–{(activeSelectedBranch?.close_time || merchant.close_time).slice(0, 5)}
                 </div>
               </div>
@@ -1580,7 +1586,7 @@ export default function DashboardPage({ params }: PageProps) {
 
                 const intervalMin = merchant.slot_interval_min || 30
                 const durationMin = intervalMin
-                const defaultService = services.find((s) => s.is_active !== false) || services[0]
+                const defaultService = groomingServices.find((s) => s.is_active !== false) || groomingServices[0]
 
                 const activeStaffList = staffList.filter((s) => {
                   if (!s.is_active) return false
@@ -1598,8 +1604,8 @@ export default function DashboardPage({ params }: PageProps) {
                   staffList: activeStaffList,
                   dateStr: selectedDate,
                   durationMin,
-                  existingBookings: bookings,
-                  blockedSlots: slots,
+                  existingBookings: groomingBookings,
+                  blockedSlots: groomingSlots,
                 })
 
                 // Metrics
@@ -1772,7 +1778,7 @@ export default function DashboardPage({ params }: PageProps) {
                                   const sTime = slot.startTime ? new Date(slot.startTime).getTime() : 0
                                   const eTime = slot.endTime ? new Date(slot.endTime).getTime() : 0
                                   const matchedBooking = isBooked
-                                    ? bookings.find((b) => {
+                                    ? groomingBookings.find((b) => {
                                         if (!b.start_time.startsWith(selectedDate) || b.status === 'cancelled') return false
                                         const bS = new Date(b.start_time).getTime()
                                         const bE = new Date(b.end_time).getTime()
@@ -1788,6 +1794,7 @@ export default function DashboardPage({ params }: PageProps) {
                                       date: selectedDate,
                                       selectedSlot: slot,
                                       customer_name: '',
+                                      customer_phone: '',
                                       notes: 'ลูกค้าโทรจอง / หน้าร้าน',
                                       deposit_amount: String(defaultService?.deposit_amount ?? merchant.default_deposit ?? 0),
                                       status: 'confirmed',
@@ -2098,11 +2105,11 @@ export default function DashboardPage({ params }: PageProps) {
                     onChange={(val) => setStatusFilter(val)}
                     className="w-full"
                     items={[
-                      { id: 'all', label: t('all') },
-                      { id: 'confirmed', label: t('statusConfirmed') },
-                      { id: 'pending_payment', label: t('statusPending') },
-                      { id: 'completed', label: t('statusCompleted') },
-                      { id: 'cancelled', label: t('statusCancelled') },
+                      { id: 'all', label: lang === 'th' ? 'ทั้งหมด' : 'All' },
+                      { id: 'confirmed', label: lang === 'th' ? 'ยืนยัน' : 'Confirmed' },
+                      { id: 'pending_payment', label: lang === 'th' ? 'รอสลิป' : 'Pending' },
+                      { id: 'completed', label: lang === 'th' ? 'เสร็จแล้ว' : 'Done' },
+                      { id: 'cancelled', label: lang === 'th' ? 'ยกเลิก' : 'Cancelled' },
                     ]}
                   />
                 </div>
@@ -2155,12 +2162,14 @@ export default function DashboardPage({ params }: PageProps) {
                               {b.customer_name}
                             </div>
                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <a
-                                href={`tel:${b.customer_phone}`}
-                                className="font-mono tabular-nums text-[#C2410C] dark:text-[#FB923C] hover:underline"
-                              >
-                                {b.customer_phone}
-                              </a>
+                              {b.customer_phone && b.customer_phone.trim() !== '' && b.customer_phone.trim() !== '-' && (
+                                <a
+                                  href={`tel:${b.customer_phone}`}
+                                  className="font-mono tabular-nums text-[#C2410C] dark:text-[#FB923C] hover:underline"
+                                >
+                                  {b.customer_phone}
+                                </a>
+                              )}
                               {b.customer_line_id && (
                                 <span className="text-stone-500 dark:text-stone-400 font-mono truncate">
                                   LINE: {b.customer_line_id}
@@ -2527,7 +2536,7 @@ export default function DashboardPage({ params }: PageProps) {
                               <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">
                                 {stf.name} {stf.nickname && <span className="text-[#C2410C] dark:text-[#FB923C]">({stf.nickname})</span>}
                               </h4>
-                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex items-center gap-1.5 truncate tabular-nums">
+                              <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
                                 <span className="shrink-0">{stf.role_title || 'ช่างประจำ'}</span>
                                 <span className="text-stone-300 dark:text-stone-600">·</span>
                                 <span className="truncate">{stfBranch ? `สาขา: ${stfBranch.name}` : 'ทุกสาขา'}</span>
@@ -3307,11 +3316,11 @@ export default function DashboardPage({ params }: PageProps) {
                     label={t('selectBranch')}
                     value={manualBookingForm.branch_id || ''}
                     onChange={(val) => {
-                      setManualBookingForm({
-                        ...manualBookingForm,
+                      setManualBookingForm((prev) => ({
+                        ...prev,
                         branch_id: val,
                         selectedSlot: null,
-                      })
+                      }))
                     }}
                     prefixIcon={<Building2 className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />}
                     dropdownWidth="w-full"
@@ -3336,11 +3345,11 @@ export default function DashboardPage({ params }: PageProps) {
                     label={t('selectStaff')}
                     value={manualBookingForm.staff_id || ''}
                     onChange={(val) => {
-                      setManualBookingForm({
-                        ...manualBookingForm,
+                      setManualBookingForm((prev) => ({
+                        ...prev,
                         staff_id: val,
                         selectedSlot: null,
-                      })
+                      }))
                     }}
                     prefixIcon={<Users className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />}
                     dropdownWidth="w-full"
@@ -3353,7 +3362,7 @@ export default function DashboardPage({ params }: PageProps) {
                         icon: <Users className="w-4 h-4 text-stone-500 dark:text-stone-400" strokeWidth={1.5} />,
                       },
                       ...staffList
-                        .filter((s) => !manualBookingForm.branch_id || s.branch_id === manualBookingForm.branch_id)
+                        .filter((s) => !manualBookingForm.branch_id || !s.branch_id || s.branch_id === manualBookingForm.branch_id)
                         .map((s) => ({
                           value: s.id,
                           label: s.nickname ? `${s.nickname} (${s.name})` : s.name,
@@ -3371,18 +3380,18 @@ export default function DashboardPage({ params }: PageProps) {
                   required
                   value={manualBookingForm.service_id || ''}
                   onChange={(svcId) => {
-                    const s = services.find((x) => x.id === svcId)
-                    setManualBookingForm({
-                      ...manualBookingForm,
+                    const s = groomingServices.find((x) => x.id === svcId)
+                    setManualBookingForm((prev) => ({
+                      ...prev,
                       service_id: svcId,
                       deposit_amount: String(s?.deposit_amount ?? merchant.default_deposit ?? 100),
                       selectedSlot: null,
-                    })
+                    }))
                   }}
                   prefixIcon={<Scissors className="w-4 h-4 text-stone-500" strokeWidth={1.5} />}
                   dropdownWidth="w-full"
                   className="w-full"
-                  options={services
+                  options={groomingServices
                     .filter((s) => {
                       if (!manualBookingForm.staff_id) return true
                       const stf = staffList.find((x) => x.id === manualBookingForm.staff_id)
@@ -3401,7 +3410,7 @@ export default function DashboardPage({ params }: PageProps) {
                   required
                   label={t('bookingDate')}
                   value={manualBookingForm.date}
-                  onChange={(val) => setManualBookingForm({ ...manualBookingForm, date: val, selectedSlot: null })}
+                  onChange={(val) => setManualBookingForm((prev) => ({ ...prev, date: val, selectedSlot: null }))}
                 />
 
                 {/* Time Slot Selection Grid */}
@@ -3432,7 +3441,7 @@ export default function DashboardPage({ params }: PageProps) {
                       variant="grid"
                       slots={manualSlots}
                       selectedSlot={manualBookingForm.selectedSlot}
-                      onSelectSlot={(slot) => setManualBookingForm({ ...manualBookingForm, selectedSlot: slot })}
+                      onSelectSlot={(slot) => setManualBookingForm((prev) => ({ ...prev, selectedSlot: slot }))}
                       durationMin={selectedManualService?.duration_min || 30}
                       accentColor="emerald"
                       lang={lang}
@@ -3440,21 +3449,29 @@ export default function DashboardPage({ params }: PageProps) {
                   )}
                 </div>
 
-                {/* Customer Name */}
-                <FloatingInput
-                  type="text"
-                  required
-                  label={`${t('customer')} (ชื่อลูกค้า)`}
-                  value={manualBookingForm.customer_name}
-                  onChange={(e) => setManualBookingForm({ ...manualBookingForm, customer_name: e.target.value })}
-                />
+                {/* Customer Name & Phone */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <FloatingInput
+                    type="text"
+                    required
+                    label={`${t('customer')} (ชื่อลูกค้า)`}
+                    value={manualBookingForm.customer_name}
+                    onChange={(e) => setManualBookingForm((prev) => ({ ...prev, customer_name: e.target.value }))}
+                  />
+                  <FloatingInput
+                    type="tel"
+                    label={lang === 'th' ? 'เบอร์โทรศัพท์ (ถ้ามี)' : 'Phone (optional)'}
+                    value={manualBookingForm.customer_phone}
+                    onChange={(e) => setManualBookingForm((prev) => ({ ...prev, customer_phone: e.target.value }))}
+                  />
+                </div>
 
                 {/* Notes */}
                 <FloatingInput
                   type="text"
                   label={`${t('notes')} / บันทึกเพิ่มเติม (ถ้ามี)`}
                   value={manualBookingForm.notes}
-                  onChange={(e) => setManualBookingForm({ ...manualBookingForm, notes: e.target.value })}
+                  onChange={(e) => setManualBookingForm((prev) => ({ ...prev, notes: e.target.value }))}
                 />
               </div>
 

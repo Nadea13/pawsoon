@@ -1210,7 +1210,7 @@ export default function SettingsPage({ params }: PageProps) {
                     <div className="text-stone-500 dark:text-stone-400 text-xs font-medium truncate">
                       {lang === 'th' ? 'เวลาทำการ' : 'Operating Hours'}
                     </div>
-                    <div className="text-lg font-semibold text-stone-900 dark:text-stone-100 font-mono tabular-nums leading-tight mt-1">
+                    <div className="text-base font-semibold text-stone-900 dark:text-stone-100 font-mono tabular-nums leading-tight mt-1 whitespace-nowrap">
                       {telemetryOpenTime}–{telemetryCloseTime}
                     </div>
                   </div>
